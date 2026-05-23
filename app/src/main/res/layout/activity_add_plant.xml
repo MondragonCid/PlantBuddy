@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#EDF4EE">
+
+    <!--
+    ═══════════════════════════════════════════
+    BACKGROUND IMAGE — replace src with your drawable
+    e.g. android:src="@drawable/bg_dashboard_leaves"
+    (same light leaf pattern as dashboard)
+    ═══════════════════════════════════════════
+    -->
+
+    <!-- ─── HEADER ─── -->
+    <TextView
+        android:id="@+id/tvTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="56dp"
+        android:text="New Plant"
+        android:textColor="#1A2F1D"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:letterSpacing="-0.02"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- ─── PHOTO PICKER ─── -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/cvImage"
+        android:layout_width="140dp"
+        android:layout_height="140dp"
+        android:layout_marginTop="28dp"
+        app:cardCornerRadius="70dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvTitle">
+
+        <!--
+        ═══════════════════════════════════════════
+        PLANT PHOTO — user-selected image shown here
+        Default placeholder: @drawable/ic_plant_placeholder
+        or keep @android:drawable/ic_menu_gallery
+        ═══════════════════════════════════════════
+        -->
+        <ImageView
+            android:id="@+id/ivPlantPhoto"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#E8F2E9"
+            android:scaleType="centerCrop"
+             />
+
+    </androidx.cardview.widget.CardView>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnPickImage"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_rounded_white"
+        android:paddingHorizontal="24dp"
+        android:text="Choose Photo"
+        android:textAllCaps="false"
+        android:textColor="#1A2F1D"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/cvImage" />
+
+    <!-- ─── INPUT FIELDS ─── -->
+    <LinearLayout
+        android:id="@+id/llInputs"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="24dp"
+        android:orientation="vertical"
+        app:layout_constraintTop_toBottomOf="@+id/btnPickImage"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <EditText
+            android:id="@+id/etPlantName"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_rounded_white"
+            android:hint="Plant Name"
+            android:paddingHorizontal="20dp"
+            android:textSize="15sp"
+            android:textColor="#111111"
+            android:textColorHint="#999999" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/etIntervalHours"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/bg_rounded_white"
+                android:hint="Hours"
+                android:inputType="number"
+                android:paddingHorizontal="20dp"
+                android:textSize="15sp"
+                android:textColor="#111111"
+                android:textColorHint="#999999" />
+
+            <EditText
+                android:id="@+id/etIntervalMinutes"
+                android:layout_width="0dp"
+                android:layout_height="54dp"
+                android:layout_weight="1"
+                android:layout_marginStart="7dp"
+                android:background="@drawable/bg_rounded_white"
+                android:hint="Minutes"
+                android:inputType="number"
+                android:paddingHorizontal="20dp"
+                android:textSize="15sp"
+                android:textColor="#111111"
+                android:textColorHint="#999999" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- ─── SAVE BUTTON ─── -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnSavePlant"
+        android:layout_width="0dp"
+        android:layout_height="54dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="40dp"
+        android:background="@drawable/bg_rounded_green"
+        android:text="Save Plant"
+        android:textAllCaps="false"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
