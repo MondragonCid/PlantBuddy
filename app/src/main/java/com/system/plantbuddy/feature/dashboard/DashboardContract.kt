@@ -1,17 +1,23 @@
-package com.system.plantbuddy.dashboard
+package com.system.plantbuddy.feature.dashboard
 
-import com.system.plantbuddy.model.Plant
+import com.system.plantbuddy.data.model.Plant
+
+data class PlantUiState(
+    val statusText: String,
+    val isWatered: Boolean,
+    val canUndoWatering: Boolean,
+)
 
 interface DashboardContract {
     interface View {
         fun showPlants(plants: List<Plant>)
-        fun showEmptyState()
-        fun requestExactAlarmPermission()
+        fun showEmptyState(isSearchActive: Boolean)
     }
+
     interface Presenter {
         fun loadPlants()
         fun calculateTimeRemaining(nextWateringTimeMillis: Long): String
-        fun getUpdatedStatus(plant: Plant): String
+        fun getPlantUiState(plant: Plant): PlantUiState
         fun waterPlant(plant: Plant)
         fun redoWatering(plant: Plant)
         fun deletePlant(plant: Plant)

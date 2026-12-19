@@ -1,4 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Plant Buddy</string>
     <string name="content_desc_logo">App Logo</string>
+
+    <!-- Login -->
+    <string name="login_logo_title">PlantBuddy.</string>
+    <string name="login_logo_subtitle">track your\nplant</string>
+    <string name="hint_email">Email</string>
+    <string name="hint_password">Password</string>
+    <string name="hint_confirm_password">Confirm Password</string>
+    <string name="link_signup_prompt">Don\'t have an account? Sign up here</string>
+    <string name="btn_login">Login</string>
+    <string name="btn_sign_in">Sign In</string>
+    <string name="btn_signup">Sign Up</string>
+    <string name="msg_login_success">Login Successful!</string>
+
+    <!-- Signup -->
+    <string name="signup_title">Join PlantBuddy.</string>
+    <string name="signup_subtitle">start tracking your plants</string>
+    <string name="btn_create_account">Create Account</string>
+    <string name="msg_signup_success">Account created! You can now log in.</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">My Plants</string>
+    <string name="hint_search_plants">Enter Plant Name</string>
+    <string name="empty_plants">No plants yet. Add one below!</string>
+    <string name="empty_search_plants">No matching plants found.</string>
+    <string name="btn_add_plant">+ Add Plant</string>
+    <string name="btn_water">Water</string>
+    <string name="btn_waiting">Waiting..</string>
+    <string name="content_desc_delete_plant">Delete plant</string>
+    <string name="content_desc_watering_status">Watering status</string>
+    <string name="content_desc_plant_photo">Plant photo</string>
+
+    <!-- Add Plant -->
+    <string name="add_plant_title">New Plant</string>
+    <string name="btn_choose_photo">Choose Photo</string>
+    <string name="hint_plant_name">Plant Name</string>
+    <string name="hint_interval_hours">Hours</string>
+    <string name="hint_interval_minutes">Minutes</string>
+    <string name="btn_save_plant">Save Plant</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Plant Care</string>
+    <string name="notification_channel_description">Notifications for plant watering</string>
+    <string name="notification_default_plant_name">Your plant</string>
+    <string name="notification_watering_title">Watering Time!</string>
+    <string name="notification_watering_body">%1$s needs some watering!</string>
 </resources>

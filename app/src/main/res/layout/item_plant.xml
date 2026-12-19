@@ -1,58 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
+    app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="#FFFFFF">
+    app:cardElevation="0dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="18dp"
-        android:paddingVertical="16dp">
+        android:paddingStart="18dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="16dp">
 
-        <!-- ─── DELETE BUTTON ─── -->
+        <!-- Delete button (48dp touch target, 24dp visible icon) -->
         <ImageView
             android:id="@+id/ivDeletePlant"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:padding="4dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/content_desc_delete_plant"
+            android:padding="12dp"
             android:src="@android:drawable/ic_menu_delete"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            android:contentDescription="Delete plant" />
+            app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- ─── PLANT NAME ─── -->
+        <!-- Plant name -->
         <TextView
             android:id="@+id/tvPlantName"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:text="my cutie patooti plant 🪴"
-            android:textColor="#1A2F1D"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/dark_forest"
             android:textSize="15sp"
             android:textStyle="bold"
-            android:maxLines="1"
-            android:ellipsize="end"
             app:layout_constraintEnd_toStartOf="@+id/ivDeletePlant"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toTopOf="parent"
+            tools:text="Monstera Deliciosa" />
 
-        <!-- ─── WATERING STATUS BADGE ─── -->
+        <!-- Watering status badge -->
         <LinearLayout
             android:id="@+id/llStatusBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:layout_marginEnd="12dp"
             android:background="@drawable/bg_status_badge"
-            android:orientation="horizontal"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="12dp"
             android:paddingVertical="6dp"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@+id/cvPlantImage"
+            app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/tvPlantName">
 
@@ -61,62 +68,64 @@
                 android:layout_width="14dp"
                 android:layout_height="14dp"
                 android:layout_marginEnd="6dp"
-                android:src="@drawable/ic_water_drop"
-                android:contentDescription="Watering status" />
+                android:contentDescription="@string/content_desc_watering_status"
+                android:src="@drawable/ic_water_drop" />
 
             <TextView
                 android:id="@+id/tvStatusText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="In 2 Days"
-                android:textColor="#4A8C5C"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/status_badge_text"
+                android:textSize="11sp"
                 android:textStyle="bold"
-                android:textSize="11sp" />
+                tools:text="In 2d 4h" />
 
         </LinearLayout>
 
-        <!-- ─── WATER BUTTON ─── -->
+        <!-- Water button -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnWaterNow"
             android:layout_width="wrap_content"
-            android:layout_height="32dp"
+            android:layout_height="36dp"
             android:layout_marginTop="10dp"
+            android:layout_marginEnd="12dp"
             android:background="@drawable/bg_rounded_green"
+            android:minWidth="88dp"
             android:paddingHorizontal="20dp"
-            android:text="Water"
+            android:text="@string/btn_water"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toStartOf="@+id/cvPlantImage"
+            app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/llStatusBadge" />
 
-        <!-- ─── PLANT THUMBNAIL ─── -->
+        <!-- Plant thumbnail -->
         <androidx.cardview.widget.CardView
             android:id="@+id/cvPlantImage"
             android:layout_width="68dp"
             android:layout_height="68dp"
+            android:layout_marginEnd="4dp"
+            app:cardBackgroundColor="@color/surface_plant_placeholder"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="#E8F2E9"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/ivDeletePlant"
             app:layout_constraintVertical_bias="1.0">
 
-            <!--
-            ═══════════════════════════════════════════
-            PLANT PHOTO — user's plant image shown here
-            Default: @drawable/ic_plant_placeholder
-            ═══════════════════════════════════════════
-            -->
             <ImageView
                 android:id="@+id/ivPlantPhoto"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:background="#E8F2E9"
-                                                     />
+                android:background="@color/surface_plant_placeholder"
+                android:contentDescription="@string/content_desc_plant_photo"
+                android:scaleType="centerCrop" />
 
         </androidx.cardview.widget.CardView>
 

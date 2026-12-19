@@ -1,47 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/dashboardRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#EDF4EE">
+    android:background="@color/surface_sage">
 
-    <!--
-    ═══════════════════════════════════════════
-    BACKGROUND IMAGE — replace src with your drawable
-    e.g. android:src="@drawable/bg_dashboard_leaves"
-    (light sage/leaf watermark pattern from Figma)
-    ═══════════════════════════════════════════
-    -->
+    <!-- Background watermark placeholder (set android:src when asset is ready) -->
     <ImageView
         android:id="@+id/ivBackground"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:scaleType="centerCrop"
         android:alpha="0.35"
-
-        app:layout_constraintTop_toTopOf="parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- ─── HEADER ─── -->
+    <!-- Header -->
     <TextView
         android:id="@+id/tvHeader"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="56dp"
-        android:text="My Plants"
-        android:textColor="#1A2F1D"
+        android:layout_marginTop="24dp"
+        android:letterSpacing="-0.02"
+        android:text="@string/dashboard_title"
+        android:textColor="@color/dark_forest"
         android:textSize="34sp"
         android:textStyle="bold"
-        android:letterSpacing="-0.02"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- ─── SEARCH ROW ─── -->
+    <!-- Search row -->
     <EditText
         android:id="@+id/etSearch"
         android:layout_width="0dp"
@@ -50,58 +44,64 @@
         android:layout_marginTop="16dp"
         android:layout_marginEnd="24dp"
         android:background="@drawable/bg_rounded_white"
-        android:hint="Enter Plant Name"
-        android:paddingHorizontal="20dp"
         android:drawableEnd="@android:drawable/ic_menu_search"
         android:drawablePadding="8dp"
+        android:hint="@string/hint_search_plants"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:paddingHorizontal="20dp"
+        android:singleLine="true"
+        android:textColor="@color/dark_forest"
+        android:textColorHint="@color/text_hint"
         android:textSize="14sp"
-        android:textColor="#1A2F1D"
-        android:textColorHint="#999999"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvHeader" />
 
-    <!-- ─── EMPTY STATE ─── -->
+    <!-- Empty state -->
     <TextView
         android:id="@+id/tvEmptyState"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="No plants yet. Add one below!"
+        android:text="@string/empty_plants"
+        android:textColor="@color/text_empty_state"
         android:textSize="15sp"
-        android:textColor="#7A9E82"
         android:visibility="gone"
-        app:layout_constraintTop_toBottomOf="@+id/etSearch"
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/etSearch" />
 
-    <!-- ─── PLANT LIST ─── -->
+    <!-- Plant list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlants"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
+        android:clipToPadding="false"
         android:paddingHorizontal="24dp"
         android:paddingBottom="16dp"
-        android:clipToPadding="false"
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/etSearch"
         tools:listitem="@layout/item_plant" />
 
-    <!-- ─── ADD PLANT BUTTON ─── -->
+    <!-- Add plant button -->
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnAddPlant"
         android:layout_width="0dp"
         android:layout_height="54dp"
         android:layout_marginStart="32dp"
         android:layout_marginEnd="32dp"
-        android:layout_marginBottom="32dp"
+        android:layout_marginBottom="24dp"
         android:background="@drawable/bg_rounded_green"
-        android:text="+ Add Plants"
-        android:textColor="#FFFFFF"
-        android:textStyle="bold"
-        android:textSize="16sp"
+        android:text="@string/btn_add_plant"
         android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />

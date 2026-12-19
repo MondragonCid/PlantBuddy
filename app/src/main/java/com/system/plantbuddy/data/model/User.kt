@@ -1,4 +1,4 @@
-package com.system.plantbuddy.model
+package com.system.plantbuddy.data.model
 
 data class User(
     val email: String,

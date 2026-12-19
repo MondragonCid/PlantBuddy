@@ -2,4 +2,19 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="brand_green">#FF00C853</color>
+    <color name="dark_forest">#FF1A2F1D</color>
+    <color name="surface_sage">#FFEDF4EE</color>
+    <color name="surface_plant_placeholder">#FFE8F2E9</color>
+    <color name="status_badge_text">#FF4A8C5C</color>
+
+    <color name="text_input_dark">#FF111111</color>
+    <color name="text_hint">#FF999999</color>
+    <color name="text_empty_state">#FF7A9E82</color>
+    <color name="text_white_secondary">#CCFFFFFF</color>
+    <color name="text_white_muted">#AAFFFFFF</color>
+
+    <color name="scrim_login">#55000000</color>
+    <color name="scrim_signup">#66000000</color>
 </resources>
