@@ -12,6 +12,9 @@ val localProps = Properties().apply {
     }
 }
 
+val useSupabase = localProps.getProperty("USE_SUPABASE", "false")
+    .trim()
+    .equals("true", ignoreCase = true)
 val supabaseUrl = localProps.getProperty("SUPABASE_URL", "").trim()
 val supabasePublishableKey = localProps.getProperty("SUPABASE_PUBLISHABLE_KEY", "").trim()
 
@@ -32,6 +35,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        buildConfigField("boolean", "USE_SUPABASE", useSupabase.toString())
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
     }

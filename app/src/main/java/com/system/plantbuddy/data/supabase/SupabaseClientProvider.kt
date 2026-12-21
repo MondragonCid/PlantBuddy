@@ -17,7 +17,8 @@ object SupabaseClientProvider {
     const val STORAGE_URI_PREFIX = "supabase-storage://"
 
     val isConfigured: Boolean
-        get() = BuildConfig.SUPABASE_URL.isNotBlank() &&
+        get() = BuildConfig.USE_SUPABASE &&
+            BuildConfig.SUPABASE_URL.isNotBlank() &&
             BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()
 
     val client: SupabaseClient by lazy {
