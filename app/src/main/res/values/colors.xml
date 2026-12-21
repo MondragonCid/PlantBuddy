@@ -14,6 +14,11 @@
     <color name="text_empty_state">#FF7A9E82</color>
     <color name="text_white_secondary">#CCFFFFFF</color>
     <color name="text_white_muted">#AAFFFFFF</color>
+    <color name="divider_white">#44FFFFFF</color>
+
+    <color name="requirement_met">#FF69F0AE</color>
+    <color name="requirement_unmet">#AAFFFFFF</color>
+    <color name="facebook_blue">#FF1877F2</color>
 
     <color name="scrim_login">#55000000</color>
     <color name="scrim_signup">#66000000</color>

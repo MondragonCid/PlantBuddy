@@ -1,13 +1,23 @@
 package com.system.plantbuddy.feature.auth.signup
 
+import com.system.plantbuddy.data.AuthProvider
 import com.system.plantbuddy.data.AuthRepository
+import com.system.plantbuddy.data.AuthResult
 import com.system.plantbuddy.data.MockAuthRepository
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.feature.auth.PasswordValidator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 class SignupPresenter(
     private val view: SignupContract.View,
-    private val authRepository: AuthRepository = MockAuthRepository()
+    private val scope: CoroutineScope,
+    private val authRepository: AuthRepository = MockAuthRepository(),
 ) : SignupContract.Presenter {
+
+    override fun onPasswordChanged(password: String) {
+        view.updatePasswordRequirements(PasswordValidator.validate(password))
+    }
 
     override fun attemptSignup(email: String, password: String, confirmPassword: String) {
         val trimmedEmail = email.trim()
@@ -21,16 +31,38 @@ class SignupPresenter(
             return
         }
 
+        val passwordResult = PasswordValidator.validate(password)
+        view.updatePasswordRequirements(passwordResult)
+        PasswordValidator.firstErrorMessage(passwordResult)?.let { error ->
+            view.showSignupError(error)
+            return
+        }
+
         if (password != confirmPassword) {
             view.showSignupError("Passwords do not match")
             return
         }
 
-        val isRegistered = authRepository.registerUser(User(trimmedEmail, password))
-        if (isRegistered) {
-            view.showSignupSuccess()
-        } else {
-            view.showSignupError("Email is already registered. Please log in.")
+        scope.launch {
+            when (val result = authRepository.registerUser(User(trimmedEmail, password))) {
+                is AuthResult.Authenticated -> view.showSignupSuccess(requiresEmailConfirmation = false)
+                is AuthResult.EmailConfirmationRequired ->
+                    view.showSignupSuccess(requiresEmailConfirmation = true)
+                is AuthResult.Error -> view.showSignupError(result.message)
+                AuthResult.OAuthLaunched -> view.onOAuthFlowLaunched()
+            }
+        }
+    }
+
+    override fun attemptProviderSignup(provider: AuthProvider) {
+        scope.launch {
+            when (val result = authRepository.signInWithProvider(provider)) {
+                is AuthResult.Authenticated -> view.showProviderSignupSuccess(result.provider)
+                AuthResult.OAuthLaunched -> view.onOAuthFlowLaunched()
+                is AuthResult.Error -> view.showSignupError(result.message)
+                is AuthResult.EmailConfirmationRequired ->
+                    view.showSignupSuccess(requiresEmailConfirmation = true)
+            }
         }
     }
 

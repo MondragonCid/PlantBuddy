@@ -12,6 +12,8 @@ interface DashboardContract {
     interface View {
         fun showPlants(plants: List<Plant>)
         fun showEmptyState(isSearchActive: Boolean)
+        fun showError(message: String)
+        fun navigateToLogin()
     }
 
     interface Presenter {
@@ -22,5 +24,6 @@ interface DashboardContract {
         fun redoWatering(plant: Plant)
         fun deletePlant(plant: Plant)
         fun searchPlants(query: String)
+        fun logout()
     }
 }

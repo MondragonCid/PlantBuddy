@@ -1,21 +1,38 @@
 package com.system.plantbuddy.feature.dashboard
 
+import com.system.plantbuddy.data.AuthRepository
+import com.system.plantbuddy.data.MockAuthRepository
 import com.system.plantbuddy.data.MockPlantRepository
+import com.system.plantbuddy.data.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.notification.WateringAlarmScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 class DashboardPresenter(
     private val view: DashboardContract.View,
     private val scheduler: WateringAlarmScheduler,
+    private val scope: CoroutineScope,
     private val plantRepository: PlantRepository = MockPlantRepository(),
+    private val authRepository: AuthRepository = MockAuthRepository(),
+    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : DashboardContract.Presenter {
 
+    private var cachedPlants: List<Plant> = emptyList()
     private var currentQuery: String = ""
 
     override fun loadPlants() {
-        applyFilterAndRender()
+        scope.launch {
+            try {
+                cachedPlants = plantRepository.getPlants()
+                applyFilterAndRender()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to load plants."))
+            }
+        }
     }
 
     override fun calculateTimeRemaining(nextWateringTimeMillis: Long): String =
@@ -38,9 +55,16 @@ class DashboardPresenter(
             lastWateredTimeMillis = now,
         )
 
-        plantRepository.updatePlant(updatedPlant)
-        scheduler.schedule(updatedPlant)
-        applyFilterAndRender()
+        scope.launch {
+            try {
+                plantRepository.updatePlant(updatedPlant)
+                cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
+                scheduler.schedule(updatedPlant)
+                applyFilterAndRender()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to update watering status."))
+            }
+        }
     }
 
     override fun redoWatering(plant: Plant) {
@@ -50,19 +74,36 @@ class DashboardPresenter(
             previousDeadlineMillis = null,
         )
 
-        plantRepository.updatePlant(updatedPlant)
-        if (oldDeadline > clock()) {
-            scheduler.schedule(updatedPlant)
-        } else {
-            scheduler.cancel(updatedPlant.id)
+        scope.launch {
+            try {
+                plantRepository.updatePlant(updatedPlant)
+                cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
+                if (oldDeadline > clock()) {
+                    scheduler.schedule(updatedPlant)
+                } else {
+                    scheduler.cancel(updatedPlant.id)
+                }
+                applyFilterAndRender()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to undo watering."))
+            }
         }
-        applyFilterAndRender()
     }
 
     override fun deletePlant(plant: Plant) {
-        scheduler.cancel(plant.id)
-        plantRepository.deletePlant(plant.id)
-        applyFilterAndRender()
+        scope.launch {
+            try {
+                scheduler.cancel(plant.id)
+                plantRepository.deletePlant(plant.id)
+                if (plant.imageUri.isNotBlank()) {
+                    photoStorage.deletePlantPhoto(plant.imageUri)
+                }
+                cachedPlants = cachedPlants.filterNot { it.id == plant.id }
+                applyFilterAndRender()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to delete plant."))
+            }
+        }
     }
 
     override fun searchPlants(query: String) {
@@ -70,16 +111,22 @@ class DashboardPresenter(
         applyFilterAndRender()
     }
 
+    override fun logout() {
+        scope.launch {
+            authRepository.signOut()
+            view.navigateToLogin()
+        }
+    }
+
     private fun applyFilterAndRender() {
-        val allPlants = plantRepository.getPlants()
         val filteredPlants = if (currentQuery.isEmpty()) {
-            allPlants
+            cachedPlants
         } else {
-            allPlants.filter { (_, name) -> name.contains(currentQuery, ignoreCase = true) }
+            cachedPlants.filter { (_, name) -> name.contains(currentQuery, ignoreCase = true) }
         }
 
         if (filteredPlants.isEmpty()) {
-            view.showEmptyState(isSearchActive = currentQuery.isNotEmpty() && allPlants.isNotEmpty())
+            view.showEmptyState(isSearchActive = currentQuery.isNotEmpty() && cachedPlants.isNotEmpty())
         } else {
             view.showPlants(filteredPlants)
         }
@@ -103,6 +150,9 @@ class DashboardPresenter(
             else -> "In ${seconds}s"
         }
     }
+
+    private fun friendlyError(error: Exception, fallback: String): String =
+        error.message?.lineSequence()?.firstOrNull()?.take(120)?.takeIf { it.isNotBlank() } ?: fallback
 
     companion object {
         private const val MILLIS_PER_MINUTE = 60_000L

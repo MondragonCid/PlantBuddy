@@ -10,11 +10,15 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.notification.WateringScheduler
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
 
@@ -23,6 +27,7 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
     private lateinit var etPlantName: EditText
     private lateinit var etIntervalHours: EditText
     private lateinit var etIntervalMinutes: EditText
+    private lateinit var btnSave: Button
     private var selectedImageUri: String = ""
     private var isSaving = false
 
@@ -50,6 +55,9 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
         presenter = AddPlantPresenter(
             view = this,
             scheduler = WateringScheduler(applicationContext),
+            scope = lifecycleScope,
+            plantRepository = RepositoryProvider.plantRepository(),
+            photoStorage = RepositoryProvider.plantPhotoStorage(),
         )
 
         findViewById<View>(R.id.scrollAddPlant).applyEdgeToEdgePadding(includeIme = true)
@@ -58,7 +66,7 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
         etPlantName = findViewById(R.id.etPlantName)
         etIntervalHours = findViewById(R.id.etIntervalHours)
         etIntervalMinutes = findViewById(R.id.etIntervalMinutes)
-        val btnSave = findViewById<Button>(R.id.btnSavePlant)
+        btnSave = findViewById(R.id.btnSavePlant)
         val btnPickImage = findViewById<Button>(R.id.btnPickImage)
 
         selectedImageUri = savedInstanceState?.getString(KEY_SELECTED_IMAGE_URI).orEmpty()
@@ -93,7 +101,18 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
         val name = etPlantName.text?.toString().orEmpty()
         val hours = etIntervalHours.text?.toString().orEmpty()
         val minutes = etIntervalMinutes.text?.toString().orEmpty()
-        presenter.savePlant(name, hours, minutes, selectedImageUri)
+        val imageUri = selectedImageUri
+        presenter.savePlant(
+            name = name,
+            hours = hours,
+            minutes = minutes,
+            imageUri = imageUri,
+            photoBytesProvider = {
+                withContext(Dispatchers.IO) {
+                    PlantImageLoader.compressForUpload(applicationContext, imageUri)
+                }
+            },
+        )
     }
 
     private fun renderSelectedImage() {
@@ -101,12 +120,18 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
         PlantImageLoader.loadThumbnail(ivPlantPhoto, selectedImageUri, targetSizePx)
     }
 
+    override fun setSaving(isSaving: Boolean) {
+        this.isSaving = isSaving
+        btnSave.isEnabled = !isSaving
+        btnSave.setText(if (isSaving) R.string.btn_saving_plant else R.string.btn_save_plant)
+    }
+
     override fun showSuccess(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     override fun showError(message: String) {
-        isSaving = false
+        setSaving(false)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 

@@ -55,7 +55,7 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintVertical_bias="0.3"
+                app:layout_constraintVertical_bias="0.2"
                 app:layout_constraintVertical_chainStyle="packed">
 
                 <TextView
@@ -85,10 +85,10 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="32dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="20dp"
                 android:layout_marginEnd="32dp"
                 android:orientation="vertical"
-                app:layout_constraintBottom_toTopOf="@+id/btnRegister"
+                app:layout_constraintBottom_toTopOf="@+id/llSignupActions"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/llSignupHeader">
@@ -97,7 +97,7 @@
                     android:id="@+id/etSignupEmail"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="12dp"
                     android:autofillHints="emailAddress"
                     android:background="@drawable/bg_rounded_white"
                     android:hint="@string/hint_email"
@@ -113,7 +113,7 @@
                     android:id="@+id/etSignupPassword"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
-                    android:layout_marginBottom="14dp"
+                    android:layout_marginBottom="8dp"
                     android:autofillHints="newPassword"
                     android:background="@drawable/bg_rounded_white"
                     android:hint="@string/hint_password"
@@ -124,6 +124,55 @@
                     android:textColor="@color/text_input_dark"
                     android:textColorHint="@color/text_hint"
                     android:textSize="15sp" />
+
+                <!-- Live password requirements checklist -->
+                <LinearLayout
+                    android:id="@+id/llPasswordRequirements"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginBottom="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvReqLength"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/requirement_unmet"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvReqUpper"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/requirement_unmet"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvReqLower"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/requirement_unmet"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvReqDigit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/requirement_unmet"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvReqSpecial"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/requirement_unmet"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <EditText
                     android:id="@+id/etSignupConfirmPassword"
@@ -142,26 +191,94 @@
 
             </LinearLayout>
 
-            <!-- Create account button -->
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnRegister"
+            <!-- Create account & social auth actions -->
+            <LinearLayout
+                android:id="@+id/llSignupActions"
                 android:layout_width="0dp"
-                android:layout_height="54dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="32dp"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="20dp"
                 android:layout_marginEnd="32dp"
-                android:layout_marginBottom="24dp"
-                android:background="@drawable/bg_rounded_green"
-                android:text="@string/btn_create_account"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:textStyle="bold"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/llSignupInputs"
-                app:layout_constraintVertical_bias="1.0" />
+                app:layout_constraintVertical_bias="1.0">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnRegister"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@drawable/bg_rounded_green"
+                    android:text="@string/btn_create_account"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/divider_white" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="12dp"
+                        android:text="@string/auth_divider_or"
+                        android:textColor="@color/text_white_muted"
+                        android:textSize="12sp" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1"
+                        android:background="@color/divider_white" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnGoogleSignup"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_rounded_white"
+                    android:drawableStart="@drawable/ic_google"
+                    android:drawablePadding="12dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/btn_continue_google"
+                    android:textAllCaps="false"
+                    android:textColor="@color/text_input_dark"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnFacebookSignup"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:background="@drawable/bg_rounded_facebook"
+                    android:drawableStart="@drawable/ic_facebook"
+                    android:drawablePadding="12dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="@string/btn_continue_facebook"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 

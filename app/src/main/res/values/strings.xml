@@ -9,20 +9,34 @@
     <string name="hint_email">Email</string>
     <string name="hint_password">Password</string>
     <string name="hint_confirm_password">Confirm Password</string>
+    <string name="login_password_hint">Passwords use 8+ characters, 1 uppercase, 1 lowercase, 1 number, and 1 special character.</string>
     <string name="link_signup_prompt">Don\'t have an account? Sign up here</string>
     <string name="btn_login">Login</string>
     <string name="btn_sign_in">Sign In</string>
     <string name="btn_signup">Sign Up</string>
+    <string name="auth_divider_or">or continue with</string>
+    <string name="btn_continue_google">Continue with Google</string>
+    <string name="btn_continue_facebook">Continue with Facebook</string>
     <string name="msg_login_success">Login Successful!</string>
+    <string name="msg_provider_login_success">Signed in with %1$s!</string>
 
     <!-- Signup -->
     <string name="signup_title">Join PlantBuddy.</string>
     <string name="signup_subtitle">start tracking your plants</string>
     <string name="btn_create_account">Create Account</string>
     <string name="msg_signup_success">Account created! You can now log in.</string>
+    <string name="msg_signup_confirm_email">Account created! Please check your email to confirm, then log in.</string>
+    <string name="pwd_req_min_length">At least 8 characters</string>
+    <string name="pwd_req_uppercase">At least 1 uppercase letter (A–Z)</string>
+    <string name="pwd_req_lowercase">At least 1 lowercase letter (a–z)</string>
+    <string name="pwd_req_digit">At least 1 number (0–9)</string>
+    <string name="pwd_req_special">At least 1 special character (!@#$%…)</string>
+    <string name="pwd_req_met_format">✓ %1$s</string>
+    <string name="pwd_req_unmet_format">• %1$s</string>
 
     <!-- Dashboard -->
     <string name="dashboard_title">My Plants</string>
+    <string name="btn_logout">Log out</string>
     <string name="hint_search_plants">Enter Plant Name</string>
     <string name="empty_plants">No plants yet. Add one below!</string>
     <string name="empty_search_plants">No matching plants found.</string>
@@ -40,6 +54,7 @@
     <string name="hint_interval_hours">Hours</string>
     <string name="hint_interval_minutes">Minutes</string>
     <string name="btn_save_plant">Save Plant</string>
+    <string name="btn_saving_plant">Saving…</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name">Plant Care</string>

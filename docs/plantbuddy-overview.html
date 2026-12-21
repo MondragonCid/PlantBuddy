@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PlantBuddy — Application Architecture &amp; Technical Guide</title>
+    <style>
+        :root {
+            --forest: #1A2F1D;
+            --forest-mid: #244028;
+            --brand: #00C853;
+            --brand-dark: #009B40;
+            --sage: #EDF4EE;
+            --sage-card: #E2EFE4;
+            --badge-text: #3B7A4D;
+            --white: #FFFFFF;
+            --ink: #17231A;
+            --muted: #546858;
+            --border: #D2E3D5;
+            --fb-blue: #1877F2;
+            --amber-bg: #FFF6E0;
+            --amber-ink: #8A5A00;
+            --radius: 16px;
+            --shadow: 0 8px 24px rgba(26, 47, 29, 0.08);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: var(--sage);
+            color: var(--ink);
+            line-height: 1.65;
+        }
+
+        /* Navigation */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(26, 47, 29, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .nav-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--white);
+            letter-spacing: -0.02em;
+            text-decoration: none;
+        }
+
+        .brand span { color: var(--brand); }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: rgba(255, 255, 255, 0.85);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+            transition: color 0.15s ease;
+        }
+
+        .nav-links a:hover { color: var(--brand); }
+
+        /* Hero */
+        header {
+            background: linear-gradient(135deg, var(--forest) 0%, #234329 65%, #16301B 100%);
+            color: var(--white);
+            padding: 64px 24px 56px;
+        }
+
+        .hero-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: rgba(0, 200, 83, 0.16);
+            color: #69F0AE;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        header h1 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 12px;
+        }
+
+        header p {
+            max-width: 720px;
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 1.05rem;
+            margin-bottom: 24px;
+        }
+
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .meta-chip {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            color: var(--white);
+        }
+
+        .meta-chip strong { color: #69F0AE; }
+
+        /* Main content */
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 40px 24px 72px;
+            display: grid;
+            gap: 36px;
+        }
+
+        section {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 32px;
+            box-shadow: var(--shadow);
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            color: var(--forest);
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .section-sub {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-bottom: 24px;
+        }
+
+        h3 {
+            font-size: 1.08rem;
+            color: var(--forest);
+            margin-bottom: 8px;
+        }
+
+        /* Architecture diagram */
+        .arch-flow {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            align-items: stretch;
+        }
+
+        .arch-box {
+            background: var(--sage);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            position: relative;
+        }
+
+        .arch-box.highlight {
+            background: #E8F8EE;
+            border-color: var(--brand);
+        }
+
+        .arch-tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--badge-text);
+            margin-bottom: 6px;
+        }
+
+        .arch-box p {
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        /* Grids & Cards */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 18px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--sage);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .card ul {
+            padding-left: 18px;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 0.92rem;
+        }
+
+        .card li { margin-bottom: 6px; }
+
+        /* Code / folder tree */
+        pre {
+            background: #142217;
+            color: #DFF5E4;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-x: auto;
+            font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+            font-size: 0.86rem;
+            line-height: 1.6;
+        }
+
+        code {
+            background: var(--sage-card);
+            color: var(--forest);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 0.86em;
+        }
+
+        pre code { background: none; color: inherit; padding: 0; }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            background: var(--sage);
+            color: var(--forest);
+            font-weight: 700;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .badge-green { background: #D9F7E4; color: #0B6E34; }
+        .badge-amber { background: var(--amber-bg); color: var(--amber-ink); }
+        .badge-blue { background: #E3F0FF; color: #1256B3; }
+
+        .callout {
+            margin-top: 18px;
+            padding: 16px 18px;
+            border-radius: 12px;
+            border-left: 4px solid var(--brand);
+            background: #F0FAF3;
+            font-size: 0.92rem;
+            color: var(--ink);
+        }
+
+        .callout.warn {
+            border-left-color: #E09F1F;
+            background: var(--amber-bg);
+            color: #5C3D00;
+        }
+
+        .checklist {
+            list-style: none;
+            padding: 0;
+            margin-top: 10px;
+        }
+
+        .checklist li {
+            padding: 6px 0;
+            font-size: 0.92rem;
+            color: var(--ink);
+        }
+
+        .checklist li::before {
+            content: "✓ ";
+            color: var(--brand-dark);
+            font-weight: 800;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            padding: 24px;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a class="brand" href="#">PlantBuddy<span>.</span> Docs</a>
+        <ul class="nav-links">
+            <li><a href="#architecture">Architecture</a></li>
+            <li><a href="#structure">Folders</a></li>
+            <li><a href="#screens">Screens &amp; Mechanics</a></li>
+            <li><a href="#auth">Auth &amp; Security</a></li>
+            <li><a href="#notifications">Notifications</a></li>
+            <li><a href="#database">Free Databases</a></li>
+            <li><a href="#roadmap">Feature Roadmap</a></li>
+        </ul>
+    </div>
+</nav>
+
+<header>
+    <div class="hero-inner">
+        <span class="pill">Android Kotlin • XML Views • MVP Architecture</span>
+        <h1>How PlantBuddy Works</h1>
+        <p>
+            A complete technical guide to the PlantBuddy Android application — covering its MVP architecture,
+            live watering countdown mechanics, alarm &amp; notification scheduling, password validation rules,
+            social sign-in hooks, free database options, and feature roadmap.
+        </p>
+        <div class="meta-row">
+            <div class="meta-chip"><strong>Package:</strong> com.system.plantbuddy</div>
+            <div class="meta-chip"><strong>SDK:</strong> minSdk 24 → targetSdk 36</div>
+            <div class="meta-chip"><strong>Data Layer:</strong> Supabase (Auth, PostgreSQL RLS &amp; Storage) + Mock Fallback</div>
+            <div class="meta-chip"><strong>UI:</strong> Edge-to-Edge XML + Material 3</div>
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <!-- 1. Architecture -->
+    <section id="architecture">
+        <h2>1. System Architecture (MVP + Repository)</h2>
+        <p class="section-sub">
+            PlantBuddy separates UI rendering, business logic, data persistence, and OS alarm scheduling into clean layers so
+            swapping in a real cloud database later requires zero changes to Activities or Presenters.
+        </p>
+
+        <div class="arch-flow">
+            <div class="arch-box">
+                <span class="arch-tag">1. View Layer</span>
+                <h3>Activities &amp; Adapter</h3>
+                <p>Renders XML layouts, handles edge-to-edge &amp; IME insets, forwards user events to Presenters, and updates widgets.</p>
+            </div>
+            <div class="arch-box">
+                <span class="arch-tag">2. Logic Layer</span>
+                <h3>Presenters &amp; Contracts</h3>
+                <p>Pure-Kotlin business logic (validation, countdown formatting, search filtering, watering/undo). 100% JVM unit-testable.</p>
+            </div>
+            <div class="arch-box highlight">
+                <span class="arch-tag">3. Data Boundary</span>
+                <h3>Repositories</h3>
+                <p><code>AuthRepository</code> &amp; <code>PlantRepository</code> interfaces currently backed by <code>DatabaseMock</code> — drop-in ready for Firebase or Supabase.</p>
+            </div>
+            <div class="arch-box">
+                <span class="arch-tag">4. System Services</span>
+                <h3>Scheduler &amp; Loader</h3>
+                <p><code>WateringScheduler</code> manages <code>AlarmManager</code> &amp; notifications; <code>PlantImageLoader</code> decodes EXIF-safe thumbnails off the main thread.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Folder Structure -->
+    <section id="structure">
+        <h2>2. Folder &amp; Package Structure</h2>
+        <p class="section-sub">Organized by responsibility (<code>data</code>, <code>feature</code>, <code>notification</code>, <code>ui</code>) under <code>app/src/main/java/com/system/plantbuddy/</code>.</p>
+<pre><code>com.system.plantbuddy/
+├── data/
+│   ├── model/
+│   │   ├── Plant.kt                # Immutable plant entity + deadline helper methods
+│   │   └── User.kt                 # User credentials data class
+│   ├── AuthRepository.kt           # AuthProvider (EMAIL, GOOGLE, FACEBOOK) + AuthRepository
+│   ├── PlantRepository.kt          # CRUD interface (get, add, update, delete)
+│   └── DatabaseMock.kt             # In-memory store (case-insensitive email, defensive copies)
+├── feature/
+│   ├── auth/
+│   │   ├── PasswordValidator.kt    # Pure-Kotlin strong password rules &amp; error messages
+│   │   ├── login/                  # LoginActivity, LoginContract, LoginPresenter
+│   │   └── signup/                 # SignupActivity, SignupContract, SignupPresenter
+│   ├── dashboard/                  # DashboardActivity, DashboardContract, DashboardPresenter, PlantAdapter
+│   └── addplant/                   # AddPlantActivity, AddPlantContract, AddPlantPresenter
+├── notification/
+│   ├── WateringScheduler.kt        # Centralized AlarmManager + NotificationChannel management
+│   └── WateringReceiver.kt         # BroadcastReceiver that posts watering reminders
+└── ui/
+    ├── EdgeToEdgeInsets.kt         # System bar, display cutout, IME padding &amp; hideKeyboard helpers
+    └── PlantImageLoader.kt         # Memory-bounded LruCache + ImageDecoder (EXIF-aware) thumbnail loader</code></pre>
+    </section>
+
+    <!-- 3. Screens & Mechanics -->
+    <section id="screens">
+        <h2>3. Screens &amp; Core Mechanics</h2>
+        <p class="section-sub">How each screen operates under the hood and how state flows through the app.</p>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>Login Screen (<code>LoginActivity</code>)</h3>
+                <ul>
+                    <li>Starts in a clean landing mode showing the PlantBuddy logo, <strong>Login</strong>, <strong>Sign Up</strong>, and <strong>Google / Facebook</strong> buttons.</li>
+                    <li>Tapping <strong>Login</strong> animates open the email/password fields; pressing Back collapses them and dismisses the keyboard via <code>OnBackPressedCallback</code>.</li>
+                    <li>Preserves expanded login state across screen rotation via <code>onSaveInstanceState</code> and guards against rapid double-taps.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>Sign Up Screen (<code>SignupActivity</code>)</h3>
+                <ul>
+                    <li>Validates non-empty fields, email format, strong password requirements, password confirmation, and duplicate emails (case-insensitive).</li>
+                    <li>Displays a <strong>live 5-point password checklist</strong> that turns green with checkmarks as each rule is satisfied.</li>
+                    <li>Also provides <strong>Continue with Google</strong> and <strong>Continue with Facebook</strong> hooks routed through <code>AuthRepository</code>.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>Dashboard Screen (<code>DashboardActivity</code>)</h3>
+                <ul>
+                    <li>Displays plants in a <code>RecyclerView</code> backed by <code>DiffUtil</code> and a 1-second <code>PAYLOAD_TICK</code> partial bind (never re-decodes photos during ticks).</li>
+                    <li>Countdown uses ceiling-second rounding (<code>In 3d 4h</code>, <code>In 2h 15m</code>, <code>In 5m 10s</code>, <code>In 1s</code> → <code>Needs Water!</code>) and computes badge + button state atomically via <code>PlantUiState</code>.</li>
+                    <li>Tapping <strong>Water</strong> updates the plant via <code>PlantRepository.updatePlant()</code> and reschedules the alarm; tapping <strong>Waiting..</strong> reverts to the previous deadline if available.</li>
+                    <li>Search filtering persists across watering, undo, delete, and <code>onResume()</code>, with IME padding so results scroll above the keyboard.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>Add Plant Screen (<code>AddPlantActivity</code>)</h3>
+                <ul>
+                    <li>Uses <code>ActivityResultContracts.OpenDocument</code> to pick a plant photo and requests persistable URI read permission.</li>
+                    <li><code>PlantImageLoader</code> decodes downsampled thumbnails off the main thread using <code>ImageDecoder</code> (API 28+) for proper EXIF orientation and memory-bounded caching.</li>
+                    <li>Validates trimmed plant name and hours/minutes bounds (1 minute to 365 days, overflow-safe), saves once, schedules the alarm, and closes cleanly.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Auth & Security -->
+    <section id="auth">
+        <h2>4. Authentication, Password Rules &amp; Social Sign-In</h2>
+        <p class="section-sub">Built-in validation standards and OAuth integration architecture.</p>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>Password Standard (<code>PasswordValidator</code>)</h3>
+                <ul class="checklist">
+                    <li>Minimum <strong>8 characters</strong></li>
+                    <li>At least <strong>1 uppercase letter</strong> (A–Z)</li>
+                    <li>At least <strong>1 lowercase letter</strong> (a–z)</li>
+                    <li>At least <strong>1 number</strong> (0–9)</li>
+                    <li>At least <strong>1 special character</strong> (!@#$%^&amp;…)</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>Google &amp; Facebook Sign-In Architecture</h3>
+                <ul>
+                    <li><code>AuthProvider</code> enum defines <code>EMAIL</code>, <code>GOOGLE</code>, and <code>FACEBOOK</code>.</li>
+                    <li><code>AuthRepository.signInWithProvider(provider)</code> abstracts provider authentication away from UI code.</li>
+                    <li>Currently uses <code>MockAuthRepository</code> so the full UI flow is testable right away.</li>
+                    <li>When ready for production, replace <code>MockAuthRepository</code> with <code>FirebaseAuthRepository</code> using Android Credential Manager (Google) and the Facebook Login SDK.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="callout warn">
+            <strong>Production Security Note:</strong> Never store plain-text passwords in a production database. When you connect Firebase Auth or Supabase Auth, those services automatically hash passwords (scrypt/bcrypt), manage OAuth tokens, and handle password resets securely.
+        </div>
+    </section>
+
+    <!-- 5. Notifications -->
+    <section id="notifications">
+        <h2>5. Alarm &amp; Notification Lifecycle</h2>
+        <p class="section-sub">How PlantBuddy delivers watering reminders reliably across Android 7 through Android 16 (API 24–36).</p>
+
+        <div class="grid-3">
+            <div class="card">
+                <h3>1. Channel &amp; Permission</h3>
+                <p style="font-size:0.9rem;color:var(--muted);">
+                    <code>WateringScheduler.ensureNotificationChannel()</code> creates <code>PLANT_CARE_CHANNEL</code> (High importance).
+                    <code>DashboardActivity</code> requests <code>POST_NOTIFICATIONS</code> once on API 33+.
+                </p>
+            </div>
+            <div class="card">
+                <h3>2. Exact + Inexact Fallback</h3>
+                <p style="font-size:0.9rem;color:var(--muted);">
+                    Uses <code>setExactAndAllowWhileIdle()</code> when exact alarms are allowed, and automatically falls back to
+                    <code>setAndAllowWhileIdle()</code> if <code>SCHEDULE_EXACT_ALARM</code> is denied on API 33+, avoiding crashes or duplicate saves.
+                </p>
+            </div>
+            <div class="card">
+                <h3>3. Receiver &amp; Cancellation</h3>
+                <p style="font-size:0.9rem;color:var(--muted);">
+                    <code>WateringReceiver</code> verifies permission, posts the notification with <code>ic_water_drop</code>, and launches the app safely.
+                    Deleting a plant or undoing to a past deadline cancels the pending alarm cleanly.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Free Databases -->
+    <section id="database">
+        <h2>6. Free Database Recommendations (For Public Download)</h2>
+        <p class="section-sub">Best zero-cost backends that support Email/Password, Google, and Facebook sign-in for downloadable Android APKs.</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Database / Platform</th>
+                        <th>Free Tier Quotas</th>
+                        <th>Google &amp; Facebook Auth</th>
+                        <th>Offline &amp; Sync</th>
+                        <th>Recommendation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Firebase (Spark Plan)</strong><br />Auth + Cloud Firestore</td>
+                        <td>1 GiB storage, 50K reads / 20K writes / 20K deletes per day; 50K MAU Auth free</td>
+                        <td><span class="badge badge-green">Built-in Native SDK</span></td>
+                        <td>Built-in offline cache + real-time sync; never pauses</td>
+                        <td><span class="badge badge-green">Best Overall</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Supabase</strong><br />PostgreSQL + Auth</td>
+                        <td>500 MB Postgres DB, 1 GB storage, 50K MAU Auth free</td>
+                        <td><span class="badge badge-blue">Built-in OAuth</span></td>
+                        <td>Needs local Room cache; free project pauses after 7 idle days</td>
+                        <td><span class="badge badge-blue">Best for SQL</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Android Room (SQLite)</strong><br />Local On-Device DB</td>
+                        <td>Unlimited (device storage only, $0 forever)</td>
+                        <td><span class="badge badge-amber">None (Local Only)</span></td>
+                        <td>100% offline; no cross-device sync without a cloud DB</td>
+                        <td><span class="badge badge-amber">Great Local Cache</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="callout">
+            <strong>How to plug in Firebase later (3 steps):</strong>
+            1) Create a free Firebase project and download <code>google-services.json</code> into <code>app/</code>.
+            2) Enable Email/Password, Google (with your SHA-1), and Facebook (with your Meta App ID) in Firebase Console.
+            3) Create <code>FirebaseAuthRepository</code> and <code>FirestorePlantRepository</code> implementing your existing <code>AuthRepository</code> and <code>PlantRepository</code> interfaces — no UI rewrite needed.
+        </div>
+    </section>
+
+    <!-- 7. Feature Roadmap -->
+    <section id="roadmap">
+        <h2>7. Suggested Feature Roadmap</h2>
+        <p class="section-sub">Recommended order of development: polish the essential basics first, then layer in growth features once the database is connected.</p>
+
+        <div class="grid-2">
+            <div class="card">
+                <h3>Phase 1 — Essential Basics</h3>
+                <ul>
+                    <li><strong>Edit Plant:</strong> Tap a card to update name, photo, or watering interval.</li>
+                    <li><strong>Delete Confirmation / Undo:</strong> Prevent accidental one-tap plant deletion.</li>
+                    <li><strong>Logout &amp; Session Persistence:</strong> Sign out from Dashboard and remember logged-in users.</li>
+                    <li><strong>Overdue Visual Highlighting &amp; Sorting:</strong> Sort thirsty plants to the top with an amber/coral badge tint.</li>
+                    <li><strong>Quick Interval Presets:</strong> One-tap Daily, Every 2 Days, and Weekly buttons on Add Plant.</li>
+                    <li><strong>Show/Hide Password Toggle:</strong> Eye icon on password fields for easier typing.</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3>Phase 2 — Cloud &amp; Growth Features</h3>
+                <ul>
+                    <li><strong>Firebase Auth + Firestore Sync:</strong> Real accounts, Google/Facebook OAuth, and multi-device backup.</li>
+                    <li><strong>Plant Care Notes &amp; Sunlight Tags:</strong> Store light level (Low/Medium/Bright), soil type, and custom notes.</li>
+                    <li><strong>Watering History &amp; Streaks:</strong> Log every watering event and display a care streak.</li>
+                    <li><strong>Reboot Alarm Restore (<code>BOOT_COMPLETED</code>):</strong> Automatically reschedule reminders after phone restarts.</li>
+                    <li><strong>Home Screen Widget (Jetpack Glance):</strong> Check thirsty plants right from the Android home screen.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    PlantBuddy Technical Documentation • Generated from the live Android codebase (<code>com.system.plantbuddy</code>)
+</footer>
+
+</body>
+</html>

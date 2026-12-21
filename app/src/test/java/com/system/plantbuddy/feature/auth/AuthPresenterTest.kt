@@ -1,24 +1,50 @@
 package com.system.plantbuddy.feature.auth
 
+import com.system.plantbuddy.data.AuthProvider
+import com.system.plantbuddy.data.AuthRepository
+import com.system.plantbuddy.data.AuthResult
 import com.system.plantbuddy.data.DatabaseMock
+import com.system.plantbuddy.data.model.User
 import com.system.plantbuddy.feature.auth.login.LoginContract
 import com.system.plantbuddy.feature.auth.login.LoginPresenter
 import com.system.plantbuddy.feature.auth.signup.SignupContract
 import com.system.plantbuddy.feature.auth.signup.SignupPresenter
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AuthPresenterTest {
 
     private class FakeSignupView : SignupContract.View {
         var succeeded = false
+        var requiresConfirmation = false
+        var providerSucceeded: AuthProvider? = null
+        var oauthLaunched = false
         var lastError: String? = null
+        var lastRequirements: PasswordValidationResult? = null
 
-        override fun showSignupSuccess() {
+        override fun updatePasswordRequirements(result: PasswordValidationResult) {
+            lastRequirements = result
+        }
+
+        override fun showSignupSuccess(requiresEmailConfirmation: Boolean) {
             succeeded = true
+            requiresConfirmation = requiresEmailConfirmation
+        }
+
+        override fun showProviderSignupSuccess(provider: AuthProvider) {
+            providerSucceeded = provider
+        }
+
+        override fun onOAuthFlowLaunched() {
+            oauthLaunched = true
         }
 
         override fun showSignupError(message: String) {
@@ -27,11 +53,24 @@ class AuthPresenterTest {
     }
 
     private class FakeLoginView : LoginContract.View {
-        var succeeded = false
+        var succeededProvider: AuthProvider? = null
+        var existingSessionFound = false
+        var oauthLaunched = false
         var lastError: String? = null
 
-        override fun showLoginSuccess() {
-            succeeded = true
+        val succeeded: Boolean
+            get() = succeededProvider != null
+
+        override fun showLoginSuccess(provider: AuthProvider) {
+            succeededProvider = provider
+        }
+
+        override fun onExistingSessionFound() {
+            existingSessionFound = true
+        }
+
+        override fun onOAuthFlowLaunched() {
+            oauthLaunched = true
         }
 
         override fun showLoginError(message: String) {
@@ -45,68 +84,134 @@ class AuthPresenterTest {
     }
 
     @Test
-    fun signup_rejectsEmptyFields() {
+    fun signup_rejectsEmptyFields() = runTest {
         val view = FakeSignupView()
-        val presenter = SignupPresenter(view)
+        val presenter = SignupPresenter(view, this)
 
-        presenter.attemptSignup("   ", "secret", "secret")
+        presenter.attemptSignup("   ", "Plant@123", "Plant@123")
+        advanceUntilIdle()
 
         assertFalse(view.succeeded)
         assertEquals("Please fill in all fields", view.lastError)
     }
 
     @Test
-    fun signup_rejectsInvalidEmail() {
+    fun signup_rejectsInvalidEmail() = runTest {
         val view = FakeSignupView()
-        val presenter = SignupPresenter(view)
+        val presenter = SignupPresenter(view, this)
 
-        presenter.attemptSignup("not-an-email", "secret", "secret")
+        presenter.attemptSignup("not-an-email", "Plant@123", "Plant@123")
+        advanceUntilIdle()
 
         assertFalse(view.succeeded)
         assertEquals("Please enter a valid email address", view.lastError)
     }
 
     @Test
-    fun signup_rejectsPasswordMismatch() {
+    fun signup_rejectsWeakPasswordAndUpdatesChecklist() = runTest {
         val view = FakeSignupView()
-        val presenter = SignupPresenter(view)
+        val presenter = SignupPresenter(view, this)
 
-        presenter.attemptSignup("user@example.com", "secret1", "secret2")
+        presenter.attemptSignup("user@example.com", "weakpass", "weakpass")
+        advanceUntilIdle()
+
+        assertFalse(view.succeeded)
+        assertNotNull(view.lastRequirements)
+        assertFalse(view.lastRequirements!!.isValid)
+        assertEquals("Password must include at least 1 uppercase letter", view.lastError)
+    }
+
+    @Test
+    fun signup_onPasswordChangedUpdatesRequirementsLive() = runTest {
+        val view = FakeSignupView()
+        val presenter = SignupPresenter(view, this)
+
+        presenter.onPasswordChanged("Plant@123")
+
+        assertNotNull(view.lastRequirements)
+        assertTrue(view.lastRequirements!!.isValid)
+    }
+
+    @Test
+    fun signup_rejectsPasswordMismatch() = runTest {
+        val view = FakeSignupView()
+        val presenter = SignupPresenter(view, this)
+
+        presenter.attemptSignup("user@example.com", "Plant@123", "Plant@456")
+        advanceUntilIdle()
 
         assertFalse(view.succeeded)
         assertEquals("Passwords do not match", view.lastError)
     }
 
     @Test
-    fun signup_rejectsDuplicateEmailIgnoringCase() {
+    fun signup_rejectsDuplicateEmailIgnoringCase() = runTest {
         val firstView = FakeSignupView()
-        SignupPresenter(firstView).attemptSignup("Alice@Example.com", "secret", "secret")
+        SignupPresenter(firstView, this).attemptSignup("Alice@Example.com", "Plant@123", "Plant@123")
+        advanceUntilIdle()
         assertTrue(firstView.succeeded)
 
         val secondView = FakeSignupView()
-        SignupPresenter(secondView).attemptSignup("  alice@example.com ", "other", "other")
+        SignupPresenter(secondView, this).attemptSignup("  alice@example.com ", "Other@123", "Other@123")
+        advanceUntilIdle()
         assertFalse(secondView.succeeded)
         assertEquals("Email is already registered. Please log in.", secondView.lastError)
     }
 
     @Test
-    fun login_acceptsRegisteredEmailIgnoringCaseAndWhitespace() {
-        SignupPresenter(FakeSignupView()).attemptSignup("Alice@Example.com", "secret", "secret")
+    fun login_acceptsRegisteredEmailIgnoringCaseAndWhitespace() = runTest {
+        SignupPresenter(FakeSignupView(), this).attemptSignup("Alice@Example.com", "Plant@123", "Plant@123")
+        advanceUntilIdle()
 
         val loginView = FakeLoginView()
-        LoginPresenter(loginView).attemptLogin("  alice@example.com ", "secret")
+        LoginPresenter(loginView, this).attemptLogin("  alice@example.com ", "Plant@123")
+        advanceUntilIdle()
 
         assertTrue(loginView.succeeded)
+        assertEquals(AuthProvider.EMAIL, loginView.succeededProvider)
     }
 
     @Test
-    fun login_rejectsWrongPassword() {
-        SignupPresenter(FakeSignupView()).attemptSignup("alice@example.com", "secret", "secret")
+    fun login_rejectsWrongPassword() = runTest {
+        SignupPresenter(FakeSignupView(), this).attemptSignup("alice@example.com", "Plant@123", "Plant@123")
+        advanceUntilIdle()
 
         val loginView = FakeLoginView()
-        LoginPresenter(loginView).attemptLogin("alice@example.com", "wrong")
+        LoginPresenter(loginView, this).attemptLogin("alice@example.com", "Wrong@123")
+        advanceUntilIdle()
 
         assertFalse(loginView.succeeded)
         assertEquals("Invalid credentials. Please sign up.", loginView.lastError)
+    }
+
+    @Test
+    fun socialProviders_andOAuthFlow_delegateThroughAuthRepository() = runTest {
+        val oauthRepo = object : AuthRepository {
+            override suspend fun registerUser(user: User): AuthResult =
+                AuthResult.EmailConfirmationRequired(user.email)
+            override suspend fun loginWithEmail(email: String, password: String): AuthResult =
+                AuthResult.Authenticated(AuthProvider.EMAIL)
+            override suspend fun signInWithProvider(provider: AuthProvider): AuthResult =
+                AuthResult.OAuthLaunched
+            override suspend fun hasActiveSession(): Boolean = true
+            override suspend fun signOut() = Unit
+        }
+
+        val loginView = FakeLoginView()
+        val loginPresenter = LoginPresenter(loginView, this, oauthRepo)
+        loginPresenter.checkExistingSession()
+        loginPresenter.attemptProviderLogin(AuthProvider.GOOGLE)
+        advanceUntilIdle()
+        assertTrue(loginView.existingSessionFound)
+        assertTrue(loginView.oauthLaunched)
+
+        val signupView = FakeSignupView()
+        val signupPresenter = SignupPresenter(signupView, this, oauthRepo)
+        signupPresenter.attemptSignup("new@example.com", "Plant@123", "Plant@123")
+        signupPresenter.attemptProviderSignup(AuthProvider.FACEBOOK)
+        advanceUntilIdle()
+        assertTrue(signupView.succeeded)
+        assertTrue(signupView.requiresConfirmation)
+        assertTrue(signupView.oauthLaunched)
     }
 }

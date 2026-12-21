@@ -14,14 +14,18 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.feature.addplant.AddPlantActivity
+import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.notification.WateringScheduler
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.applyImeBottomPadding
@@ -36,6 +40,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private lateinit var tvEmptyState: TextView
     private lateinit var etSearch: EditText
     private var isOpeningAddPlant = false
+    private var isLoggingOut = false
 
     private val handler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -57,6 +62,10 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         presenter = DashboardPresenter(
             view = this,
             scheduler = WateringScheduler(applicationContext),
+            scope = lifecycleScope,
+            plantRepository = RepositoryProvider.plantRepository(),
+            authRepository = RepositoryProvider.authRepository(),
+            photoStorage = RepositoryProvider.plantPhotoStorage(),
         )
 
         findViewById<View>(R.id.dashboardRoot).applyEdgeToEdgePadding(includeIme = false)
@@ -65,6 +74,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         tvEmptyState = findViewById(R.id.tvEmptyState)
         etSearch = findViewById(R.id.etSearch)
         val btnAddPlant = findViewById<Button>(R.id.btnAddPlant)
+        val btnLogout = findViewById<Button>(R.id.btnLogout)
 
         rvPlants.applyImeBottomPadding()
         adapter = PlantAdapter(presenter)
@@ -75,6 +85,13 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
             if (!isOpeningAddPlant) {
                 isOpeningAddPlant = true
                 startActivity(Intent(this, AddPlantActivity::class.java))
+            }
+        }
+
+        btnLogout.setOnClickListener {
+            if (!isLoggingOut) {
+                isLoggingOut = true
+                presenter.logout()
             }
         }
 
@@ -138,6 +155,18 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         tvEmptyState.visibility = View.VISIBLE
         rvPlants.visibility = View.GONE
         adapter.updateData(emptyList())
+    }
+
+    override fun showError(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun navigateToLogin() {
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        finish()
     }
 
     companion object {

@@ -1,0 +1,66 @@
+package com.system.plantbuddy.data.supabase
+
+import com.system.plantbuddy.data.PlantRepository
+import com.system.plantbuddy.data.model.Plant
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+class SupabasePlantRepository(
+    private val client: SupabaseClient = SupabaseClientProvider.client,
+) : PlantRepository {
+
+    private fun requireUserId(): String =
+        client.auth.currentUserOrNull()?.id
+            ?: throw IllegalStateException("Please log in to sync your plants.")
+
+    override suspend fun getPlants(): List<Plant> = withContext(Dispatchers.IO) {
+        val userId = requireUserId()
+        client.from(TABLE_PLANTS)
+            .select {
+                filter {
+                    eq("user_id", userId)
+                }
+            }
+            .decodeList<PlantDto>()
+            .map { it.toDomain() }
+    }
+
+    override suspend fun addPlant(plant: Plant) {
+        withContext(Dispatchers.IO) {
+            val dto = PlantDto.fromDomain(plant, requireUserId())
+            client.from(TABLE_PLANTS).insert(dto)
+        }
+    }
+
+    override suspend fun updatePlant(plant: Plant) {
+        withContext(Dispatchers.IO) {
+            val userId = requireUserId()
+            val dto = PlantDto.fromDomain(plant, userId)
+            client.from(TABLE_PLANTS).update(dto) {
+                filter {
+                    eq("id", plant.id)
+                    eq("user_id", userId)
+                }
+            }
+        }
+    }
+
+    override suspend fun deletePlant(plantId: String) {
+        withContext(Dispatchers.IO) {
+            val userId = requireUserId()
+            client.from(TABLE_PLANTS).delete {
+                filter {
+                    eq("id", plantId)
+                    eq("user_id", userId)
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TABLE_PLANTS = "plants"
+    }
+}

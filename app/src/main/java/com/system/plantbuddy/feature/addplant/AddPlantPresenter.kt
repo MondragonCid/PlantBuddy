@@ -1,20 +1,32 @@
 package com.system.plantbuddy.feature.addplant
 
 import com.system.plantbuddy.data.MockPlantRepository
+import com.system.plantbuddy.data.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 class AddPlantPresenter(
     private val view: AddPlantContract.View,
     private val scheduler: WateringAlarmScheduler,
+    private val scope: CoroutineScope,
     private val plantRepository: PlantRepository = MockPlantRepository(),
+    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
     private val clock: () -> Long = { System.currentTimeMillis() },
 ) : AddPlantContract.Presenter {
 
-    override fun savePlant(name: String, hours: String, minutes: String, imageUri: String) {
+    override fun savePlant(
+        name: String,
+        hours: String,
+        minutes: String,
+        imageUri: String,
+        photoBytesProvider: suspend () -> ByteArray?,
+    ) {
         val trimmedName = name.trim()
         val trimmedHours = hours.trim()
         val trimmedMinutes = minutes.trim()
@@ -43,24 +55,52 @@ class AddPlantPresenter(
             return
         }
 
-        val nextWateringTime = clock() + (totalMinutes * MILLIS_PER_MINUTE)
-        val newPlant = Plant(
-            id = UUID.randomUUID().toString(),
-            name = trimmedName,
-            imageUri = imageUri,
-            nextWateringTimeMillis = nextWateringTime,
-            intervalMinutes = totalMinutes.toInt(),
-        )
+        scope.launch {
+            view.setSaving(true)
+            try {
+                val plantId = UUID.randomUUID().toString()
+                val storedImageUri = if (imageUri.isNotBlank()) {
+                    try {
+                        val bytes = photoBytesProvider()
+                        if (bytes != null) {
+                            photoStorage.uploadPlantPhoto(plantId, bytes) ?: imageUri
+                        } else {
+                            imageUri
+                        }
+                    } catch (_: Exception) {
+                        // Fall back to local URI if cloud photo upload fails.
+                        imageUri
+                    }
+                } else {
+                    ""
+                }
 
-        plantRepository.addPlant(newPlant)
-        val scheduleResult = scheduler.schedule(newPlant)
-        val successMessage = if (scheduleResult == ScheduleResult.INEXACT_FALLBACK) {
-            "Plant saved! Reminders may be slightly delayed."
-        } else {
-            "Plant saved successfully!"
+                val nextWateringTime = clock() + (totalMinutes * MILLIS_PER_MINUTE)
+                val newPlant = Plant(
+                    id = plantId,
+                    name = trimmedName,
+                    imageUri = storedImageUri,
+                    nextWateringTimeMillis = nextWateringTime,
+                    intervalMinutes = totalMinutes.toInt(),
+                )
+
+                plantRepository.addPlant(newPlant)
+                val scheduleResult = scheduler.schedule(newPlant)
+                val successMessage = if (scheduleResult == ScheduleResult.INEXACT_FALLBACK) {
+                    "Plant saved! Reminders may be slightly delayed."
+                } else {
+                    "Plant saved successfully!"
+                }
+                view.showSuccess(successMessage)
+                view.closeScreen()
+            } catch (e: Exception) {
+                view.setSaving(false)
+                val message = e.message?.lineSequence()?.firstOrNull()?.take(120)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "Could not save plant. Please check your connection."
+                view.showError(message)
+            }
         }
-        view.showSuccess(successMessage)
-        view.closeScreen()
     }
 
     companion object {
