@@ -18,6 +18,8 @@ interface DashboardContract {
 
     interface Presenter {
         fun loadPlants()
+        fun verifySessionIfNeeded()
+        fun isPlantActionInFlight(plantId: String): Boolean
         fun calculateTimeRemaining(nextWateringTimeMillis: Long): String
         fun getPlantUiState(plant: Plant): PlantUiState
         fun waterPlant(plant: Plant)

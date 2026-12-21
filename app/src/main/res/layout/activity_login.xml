@@ -4,9 +4,9 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/dark_forest">
+    android:background="@drawable/bg_auth_gradient">
 
-    <!-- Background image placeholder (set android:src when asset is ready) -->
+    <!-- Optional background photo placeholder (set android:src when asset is ready) -->
     <ImageView
         android:id="@+id/ivBackground"
         android:layout_width="0dp"
@@ -18,7 +18,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- Dark scrim for text legibility -->
+    <!-- Subtle organic botanical accent -->
+    <ImageView
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:layout_marginTop="-36dp"
+        android:layout_marginEnd="-40dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/bg_botanical_accent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Soft scrim for text legibility if a background photo is added later -->
     <View
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -44,53 +55,91 @@
             android:layout_height="wrap_content"
             android:paddingVertical="24dp">
 
+            <!-- Back button (shown when email login form is expanded) -->
+            <ImageButton
+                android:id="@+id/btnBackLogin"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="28dp"
+                android:background="@drawable/bg_auth_circle_button"
+                android:contentDescription="@string/content_desc_back"
+                android:padding="12dp"
+                android:src="@drawable/ic_back"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:tint="@color/white" />
+
             <!-- Logo block -->
             <LinearLayout
                 android:id="@+id/llLogo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="32dp"
-                android:layout_marginEnd="32dp"
-                android:background="@null"
+                android:layout_marginStart="28dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="28dp"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toTopOf="@+id/llInputs"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintTop_toBottomOf="@+id/btnBackLogin"
                 app:layout_constraintVertical_chainStyle="packed">
+
+                <!-- App Logo slot: replace @drawable/ic_brand_logo when your final app logo is ready -->
+                <FrameLayout
+                    android:id="@+id/flLogoBadge"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_logo_badge">
+
+                    <ImageView
+                        android:id="@+id/ivLogo"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/content_desc_logo"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_brand_logo" />
+                </FrameLayout>
 
                 <TextView
                     android:id="@+id/tvLogoTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="-0.02"
+                    android:letterSpacing="-0.025"
                     android:text="@string/login_logo_title"
                     android:textColor="@color/white"
-                    android:textSize="44sp"
+                    android:textSize="40sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvLogoSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:lineSpacingMultiplier="1.1"
+                    android:layout_marginTop="6dp"
+                    android:lineSpacingMultiplier="1.15"
                     android:text="@string/login_logo_subtitle"
-                    android:textColor="@color/brand_green"
-                    android:textSize="18sp"
+                    android:textColor="@color/brand_mint_subtitle"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
             </LinearLayout>
 
-            <!-- Login form (shown when user taps login) -->
+            <!-- Login form (frosted-forest card shown when user taps Login) -->
             <LinearLayout
                 android:id="@+id/llInputs"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="32dp"
+                android:layout_marginStart="28dp"
                 android:layout_marginTop="24dp"
-                android:layout_marginEnd="32dp"
+                android:layout_marginEnd="28dp"
+                android:background="@drawable/bg_auth_frosted_card"
                 android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="6dp"
                 android:visibility="gone"
                 app:layout_constraintBottom_toTopOf="@+id/llButtons"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -100,14 +149,14 @@
                 <EditText
                     android:id="@+id/etEmail"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="52dp"
                     android:layout_marginBottom="12dp"
                     android:autofillHints="emailAddress"
-                    android:background="@drawable/bg_rounded_white"
+                    android:background="@drawable/bg_auth_input_field"
                     android:hint="@string/hint_email"
                     android:imeOptions="actionNext"
                     android:inputType="textEmailAddress"
-                    android:paddingHorizontal="20dp"
+                    android:paddingHorizontal="18dp"
                     android:singleLine="true"
                     android:textColor="@color/text_input_dark"
                     android:textColorHint="@color/text_hint"
@@ -116,14 +165,14 @@
                 <EditText
                     android:id="@+id/etPassword"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
-                    android:layout_marginBottom="6dp"
+                    android:layout_height="52dp"
+                    android:layout_marginBottom="8dp"
                     android:autofillHints="password"
-                    android:background="@drawable/bg_rounded_white"
+                    android:background="@drawable/bg_auth_input_field"
                     android:hint="@string/hint_password"
                     android:imeOptions="actionDone"
                     android:inputType="textPassword"
-                    android:paddingHorizontal="20dp"
+                    android:paddingHorizontal="18dp"
                     android:singleLine="true"
                     android:textColor="@color/text_input_dark"
                     android:textColorHint="@color/text_hint"
@@ -133,8 +182,8 @@
                     android:id="@+id/tvLoginPasswordHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="8dp"
-                    android:layout_marginBottom="6dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:layout_marginBottom="4dp"
                     android:text="@string/login_password_hint"
                     android:textColor="@color/text_white_muted"
                     android:textSize="12sp" />
@@ -144,8 +193,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="12dp"
                     android:gravity="center"
                     android:minHeight="48dp"
                     android:paddingHorizontal="8dp"
@@ -160,9 +207,9 @@
                 android:id="@+id/llButtons"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="32dp"
+                android:layout_marginStart="28dp"
                 android:layout_marginTop="24dp"
-                android:layout_marginEnd="32dp"
+                android:layout_marginEnd="28dp"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -173,8 +220,10 @@
                     android:id="@+id/btnLogin"
                     android:layout_width="match_parent"
                     android:layout_height="54dp"
-                    android:layout_marginBottom="14dp"
-                    android:background="@drawable/bg_rounded_white"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/bg_auth_white_button"
+                    android:elevation="0dp"
+                    android:stateListAnimator="@null"
                     android:text="@string/btn_login"
                     android:textAllCaps="false"
                     android:textColor="@color/text_input_dark"
@@ -187,6 +236,8 @@
                     android:layout_height="54dp"
                     android:layout_marginBottom="16dp"
                     android:background="@drawable/bg_rounded_green"
+                    android:elevation="0dp"
+                    android:stateListAnimator="@null"
                     android:text="@string/btn_signup"
                     android:textAllCaps="false"
                     android:textColor="@color/white"
@@ -228,11 +279,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginBottom="10dp"
-                    android:background="@drawable/bg_rounded_white"
+                    android:background="@drawable/bg_auth_white_button"
                     android:drawableStart="@drawable/ic_google"
                     android:drawablePadding="12dp"
+                    android:elevation="0dp"
                     android:gravity="center"
                     android:paddingHorizontal="20dp"
+                    android:stateListAnimator="@null"
                     android:text="@string/btn_continue_google"
                     android:textAllCaps="false"
                     android:textColor="@color/text_input_dark"
@@ -247,8 +300,10 @@
                     android:background="@drawable/bg_rounded_facebook"
                     android:drawableStart="@drawable/ic_facebook"
                     android:drawablePadding="12dp"
+                    android:elevation="0dp"
                     android:gravity="center"
                     android:paddingHorizontal="20dp"
+                    android:stateListAnimator="@null"
                     android:text="@string/btn_continue_facebook"
                     android:textAllCaps="false"
                     android:textColor="@color/white"

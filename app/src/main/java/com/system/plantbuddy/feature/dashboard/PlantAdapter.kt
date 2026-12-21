@@ -1,11 +1,13 @@
 package com.system.plantbuddy.feature.dashboard
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
@@ -21,6 +23,7 @@ class PlantAdapter(
     class PlantViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvPlantName: TextView = view.findViewById(R.id.tvPlantName)
         val tvStatusText: TextView = view.findViewById(R.id.tvStatusText)
+        val ivStatusIcon: ImageView = view.findViewById(R.id.ivStatusIcon)
         val ivPlantPhoto: ImageView = view.findViewById(R.id.ivPlantPhoto)
         val btnWaterNow: TextView = view.findViewById(R.id.btnWaterNow)
         val ivDeletePlant: View = view.findViewById(R.id.ivDeletePlant)
@@ -44,7 +47,13 @@ class PlantAdapter(
         holder.ivDeletePlant.setOnClickListener {
             val adapterPosition = holder.bindingAdapterPosition
             if (adapterPosition != RecyclerView.NO_POSITION) {
-                presenter.deletePlant(plants[adapterPosition])
+                val current = plants[adapterPosition]
+                if (!presenter.isPlantActionInFlight(current.id)) {
+                    holder.ivDeletePlant.isEnabled = false
+                    holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
+                    holder.btnWaterNow.isEnabled = false
+                    presenter.deletePlant(current)
+                }
             }
         }
 
@@ -66,35 +75,69 @@ class PlantAdapter(
     private fun bindDynamicState(holder: PlantViewHolder, plant: Plant) {
         val context = holder.itemView.context
         val uiState = presenter.getPlantUiState(plant)
+        val isBusy = presenter.isPlantActionInFlight(plant.id)
 
         holder.tvStatusText.text = uiState.statusText
         holder.llStatusBadge.visibility = View.VISIBLE
+        holder.ivDeletePlant.isEnabled = !isBusy
+        holder.ivDeletePlant.alpha = if (isBusy) DISABLED_DELETE_ALPHA else 1.0f
 
         if (uiState.isWatered) {
+            val statusColor = ContextCompat.getColor(context, R.color.status_badge_text)
+            holder.llStatusBadge.setBackgroundResource(R.drawable.bg_status_badge)
+            holder.tvStatusText.setTextColor(statusColor)
+            ImageViewCompat.setImageTintList(holder.ivStatusIcon, ColorStateList.valueOf(statusColor))
+
             holder.btnWaterNow.setText(R.string.btn_waiting)
             holder.btnWaterNow.setBackgroundResource(R.drawable.bg_rounded_light_green)
-            holder.btnWaterNow.setTextColor(ContextCompat.getColor(context, R.color.status_badge_text))
-            holder.btnWaterNow.isEnabled = uiState.canUndoWatering
-            holder.btnWaterNow.alpha = if (uiState.canUndoWatering) 1.0f else 0.7f
+            holder.btnWaterNow.setTextColor(ContextCompat.getColor(context, R.color.brand_green_tonal_text))
+            holder.btnWaterNow.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+            val canTap = !isBusy && uiState.canUndoWatering
+            holder.btnWaterNow.isEnabled = canTap
+            holder.btnWaterNow.alpha = if (canTap) 1.0f else DISABLED_BUTTON_ALPHA
             holder.btnWaterNow.setOnClickListener {
                 val adapterPosition = holder.bindingAdapterPosition
                 if (adapterPosition != RecyclerView.NO_POSITION) {
                     val current = plants[adapterPosition]
-                    if (presenter.getPlantUiState(current).canUndoWatering) {
+                    if (!presenter.isPlantActionInFlight(current.id) &&
+                        presenter.getPlantUiState(current).canUndoWatering
+                    ) {
+                        holder.btnWaterNow.isEnabled = false
+                        holder.btnWaterNow.alpha = DISABLED_BUTTON_ALPHA
+                        holder.ivDeletePlant.isEnabled = false
+                        holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
                         presenter.redoWatering(current)
                     }
                 }
             }
         } else {
+            val urgentColor = ContextCompat.getColor(context, R.color.status_urgent_text)
+            holder.llStatusBadge.setBackgroundResource(R.drawable.bg_status_badge_urgent)
+            holder.tvStatusText.setTextColor(urgentColor)
+            ImageViewCompat.setImageTintList(holder.ivStatusIcon, ColorStateList.valueOf(urgentColor))
+
             holder.btnWaterNow.setText(R.string.btn_water)
             holder.btnWaterNow.setBackgroundResource(R.drawable.bg_rounded_green)
             holder.btnWaterNow.setTextColor(ContextCompat.getColor(context, R.color.white))
-            holder.btnWaterNow.isEnabled = true
-            holder.btnWaterNow.alpha = 1.0f
+            holder.btnWaterNow.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                R.drawable.ic_water_drop_white,
+                0,
+                0,
+                0,
+            )
+            holder.btnWaterNow.isEnabled = !isBusy
+            holder.btnWaterNow.alpha = if (isBusy) DISABLED_BUTTON_ALPHA else 1.0f
             holder.btnWaterNow.setOnClickListener {
                 val adapterPosition = holder.bindingAdapterPosition
                 if (adapterPosition != RecyclerView.NO_POSITION) {
-                    presenter.waterPlant(plants[adapterPosition])
+                    val current = plants[adapterPosition]
+                    if (!presenter.isPlantActionInFlight(current.id)) {
+                        holder.btnWaterNow.isEnabled = false
+                        holder.btnWaterNow.alpha = DISABLED_BUTTON_ALPHA
+                        holder.ivDeletePlant.isEnabled = false
+                        holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
+                        presenter.waterPlant(current)
+                    }
                 }
             }
         }
@@ -105,26 +148,28 @@ class PlantAdapter(
     fun updateData(newPlants: List<Plant>) {
         val oldPlants = plants
         val updatedPlants = newPlants.toList()
-        val diffResult = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
-            override fun getOldListSize(): Int = oldPlants.size
-            override fun getNewListSize(): Int = updatedPlants.size
+        val diffResult = DiffUtil.calculateDiff(
+            object : DiffUtil.Callback() {
+                override fun getOldListSize(): Int = oldPlants.size
+                override fun getNewListSize(): Int = updatedPlants.size
 
-            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                oldPlants[oldItemPosition].id == updatedPlants[newItemPosition].id
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    oldPlants[oldItemPosition].id == updatedPlants[newItemPosition].id
 
-            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                oldPlants[oldItemPosition] == updatedPlants[newItemPosition]
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    oldPlants[oldItemPosition] == updatedPlants[newItemPosition]
 
-            override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any? {
-                val old = oldPlants[oldItemPosition]
-                val new = updatedPlants[newItemPosition]
-                return if ((old.name == new.name) && (old.imageUri == new.imageUri)) {
-                    PAYLOAD_TICK
-                } else {
-                    null
+                override fun getChangePayload(oldItemPosition: Int, newItemPosition: Int): Any? {
+                    val old = oldPlants[oldItemPosition]
+                    val new = updatedPlants[newItemPosition]
+                    return if ((old.name == new.name) && (old.imageUri == new.imageUri)) {
+                        PAYLOAD_TICK
+                    } else {
+                        null
+                    }
                 }
-            }
-        })
+            },
+        )
         plants = updatedPlants
         diffResult.dispatchUpdatesTo(this)
     }
@@ -137,6 +182,8 @@ class PlantAdapter(
 
     companion object {
         private const val PAYLOAD_TICK = "payload_tick"
-        private const val THUMBNAIL_SIZE_DP = 68
+        private const val THUMBNAIL_SIZE_DP = 76
+        private const val DISABLED_BUTTON_ALPHA = 0.7f
+        private const val DISABLED_DELETE_ALPHA = 0.4f
     }
 }

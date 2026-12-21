@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.AuthProvider
@@ -34,6 +35,7 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
     private lateinit var etPassword: EditText
     private lateinit var btnLogin: Button
     private lateinit var btnSignup: Button
+    private lateinit var btnBackLogin: View
 
     private var isLoginMode = false
     private var isSubmitting = false
@@ -66,11 +68,17 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
         etPassword = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
         btnSignup = findViewById(R.id.btnSignup)
+        btnBackLogin = findViewById(R.id.btnBackLogin)
         val tvSignupLink = findViewById<TextView>(R.id.tvSignupLink)
         val btnGoogleLogin = findViewById<Button>(R.id.btnGoogleLogin)
         val btnFacebookLogin = findViewById<Button>(R.id.btnFacebookLogin)
 
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
+
+        btnBackLogin.setOnClickListener {
+            hideKeyboard(rootContainer)
+            setLoginMode(enabled = false, animate = true)
+        }
 
         isLoginMode = savedInstanceState?.getBoolean(KEY_IS_LOGIN_MODE, false) ?: false
         setLoginMode(enabled = isLoginMode, animate = false)
@@ -101,8 +109,10 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
         btnGoogleLogin.setOnClickListener { submitProviderLogin(AuthProvider.GOOGLE) }
         btnFacebookLogin.setOnClickListener { submitProviderLogin(AuthProvider.FACEBOOK) }
 
-        handleOAuthCallback(intent)
-        presenter.checkExistingSession()
+        val isHandlingOAuth = handleOAuthCallback(intent)
+        if (!isHandlingOAuth) {
+            presenter.checkExistingSession()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -121,16 +131,56 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
         outState.putBoolean(KEY_IS_LOGIN_MODE, isLoginMode)
     }
 
-    private fun handleOAuthCallback(incomingIntent: Intent?) {
-        if (!SupabaseClientProvider.isConfigured || incomingIntent?.data == null) return
-        SupabaseClientProvider.client.handleDeeplinks(incomingIntent) {
-            runOnUiThread {
-                if (!hasNavigatedToDashboard) {
-                    Toast.makeText(this, R.string.msg_login_success, Toast.LENGTH_SHORT).show()
-                    navigateToDashboard()
-                }
-            }
+    private fun handleOAuthCallback(incomingIntent: Intent?): Boolean {
+        val data = incomingIntent?.data ?: return false
+        if ((data.scheme != SupabaseClientProvider.OAUTH_SCHEME) ||
+            (data.host != SupabaseClientProvider.OAUTH_HOST)
+        ) {
+            return false
         }
+
+        val callbackIntent = Intent(incomingIntent)
+        setIntent(Intent(this, LoginActivity::class.java))
+
+        val fragmentUri = data.encodedFragment
+            ?.takeIf { it.isNotBlank() }
+            ?.let { "plantbuddy://callback?$it".toUri() }
+        val oauthError = data.getQueryParameter("error")
+            ?: fragmentUri?.getQueryParameter("error")
+        if (oauthError != null) {
+            val message = if (oauthError.equals("access_denied", ignoreCase = true)) {
+                getString(R.string.msg_oauth_cancelled)
+            } else {
+                val description = data.getQueryParameter("error_description")
+                    ?: fragmentUri?.getQueryParameter("error_description")
+                description?.replace('+', ' ')?.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.msg_oauth_failed)
+            }
+            showLoginError(message)
+            return true
+        }
+
+        if (!SupabaseClientProvider.isConfigured) return false
+        SupabaseClientProvider.client.handleDeeplinks(
+            intent = callbackIntent,
+            onSessionSuccess = {
+                runOnUiThread {
+                    if (!hasNavigatedToDashboard) {
+                        Toast.makeText(this, R.string.msg_login_success, Toast.LENGTH_SHORT).show()
+                        navigateToDashboard()
+                    }
+                }
+            },
+            onError = { error ->
+                runOnUiThread {
+                    val message = error.message?.lineSequence()?.firstOrNull()?.take(120)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: getString(R.string.msg_oauth_failed)
+                    showLoginError(message)
+                }
+            },
+        )
+        return true
     }
 
     private fun setLoginMode(enabled: Boolean, animate: Boolean) {
@@ -141,6 +191,7 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
         }
         llInputs.visibility = if (enabled) View.VISIBLE else View.GONE
         btnSignup.visibility = if (enabled) View.GONE else View.VISIBLE
+        btnBackLogin.visibility = if (enabled) View.VISIBLE else View.GONE
         btnLogin.setText(if (enabled) R.string.btn_sign_in else R.string.btn_login)
     }
 
@@ -185,7 +236,10 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
     private fun navigateToDashboard() {
         if (hasNavigatedToDashboard) return
         hasNavigatedToDashboard = true
-        startActivity(Intent(this, DashboardActivity::class.java))
+        val intent = Intent(this, DashboardActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
         finish()
     }
 

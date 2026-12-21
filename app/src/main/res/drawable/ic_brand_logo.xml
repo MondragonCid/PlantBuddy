@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Placeholder brand logo: replace this drawable (or swap android:src on ivLogo in activity_login.xml) when your final app logo is ready -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M11,20C6.5,20 4,16.5 4,12.5C4,8.5 6.8,6.5 9.8,6.1C15.5,5 17,4.48 19,2C20,4 21,6.18 21,10C21,15.5 16.22,20 11,20Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="@color/requirement_met"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M2,21C2,18 3.85,15.64 7.08,15C9.5,14.52 12,13 13,12"
+        android:strokeWidth="1.9"
+        android:strokeColor="@color/requirement_met"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

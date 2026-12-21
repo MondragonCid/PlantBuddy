@@ -4,6 +4,7 @@ import com.system.plantbuddy.data.MockPlantRepository
 import com.system.plantbuddy.data.NoOpPlantPhotoStorage
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
+import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
@@ -56,20 +57,45 @@ class AddPlantPresenter(
         }
 
         scope.launch {
-            view.setSaving(true)
+            view.setSaving(isSaving = true)
             try {
                 val plantId = UUID.randomUUID().toString()
                 val storedImageUri = if (imageUri.isNotBlank()) {
-                    try {
+                    if (photoStorage.isCloudStorage) {
                         val bytes = photoBytesProvider()
-                        if (bytes != null) {
-                            photoStorage.uploadPlantPhoto(plantId, bytes) ?: imageUri
+                        if ((bytes == null) || bytes.isEmpty()) {
+                            view.setSaving(isSaving = false)
+                            view.showError("Unable to process selected photo. Please choose another image.")
+                            return@launch
+                        }
+                        val uploadedRef = try {
+                            photoStorage.uploadPlantPhoto(plantId, bytes)
+                        } catch (e: SessionExpiredException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (uploadedRef.isNullOrBlank()) {
+                            view.setSaving(isSaving = false)
+                            view.showError("Could not upload plant photo. Please check your connection and try again.")
+                            return@launch
+                        }
+                        uploadedRef
+                    } else {
+                        val bytes = try {
+                            photoBytesProvider()
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if ((bytes != null) && bytes.isNotEmpty()) {
+                            try {
+                                photoStorage.uploadPlantPhoto(plantId, bytes) ?: imageUri
+                            } catch (_: Exception) {
+                                imageUri
+                            }
                         } else {
                             imageUri
                         }
-                    } catch (_: Exception) {
-                        // Fall back to local URI if cloud photo upload fails.
-                        imageUri
                     }
                 } else {
                     ""
@@ -94,7 +120,7 @@ class AddPlantPresenter(
                 view.showSuccess(successMessage)
                 view.closeScreen()
             } catch (e: Exception) {
-                view.setSaving(false)
+                view.setSaving(isSaving = false)
                 val message = e.message?.lineSequence()?.firstOrNull()?.take(120)
                     ?.takeIf { it.isNotBlank() }
                     ?: "Could not save plant. Please check your connection."

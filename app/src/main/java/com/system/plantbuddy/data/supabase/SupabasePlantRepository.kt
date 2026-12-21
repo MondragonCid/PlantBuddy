@@ -1,6 +1,7 @@
 package com.system.plantbuddy.data.supabase
 
 import com.system.plantbuddy.data.PlantRepository
+import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -12,9 +13,11 @@ class SupabasePlantRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client,
 ) : PlantRepository {
 
-    private fun requireUserId(): String =
-        client.auth.currentUserOrNull()?.id
-            ?: throw IllegalStateException("Please log in to sync your plants.")
+    private suspend fun requireUserId(): String {
+        client.auth.awaitInitialization()
+        return client.auth.currentUserOrNull()?.id
+            ?: throw SessionExpiredException()
+    }
 
     override suspend fun getPlants(): List<Plant> = withContext(Dispatchers.IO) {
         val userId = requireUserId()

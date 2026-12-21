@@ -6,6 +6,7 @@ import com.system.plantbuddy.data.model.User
 object DatabaseMock {
     private val userList = mutableListOf<User>()
     private val plantList = mutableListOf<Plant>()
+    private var activeSession: Boolean = false
 
     fun registerUser(newUser: User): Boolean {
         val normalizedEmail = normalizeEmail(newUser.email)
@@ -13,14 +14,29 @@ object DatabaseMock {
             return false
         }
         userList.add(newUser.copy(email = normalizedEmail))
+        activeSession = true
         return true
     }
 
     fun validateLogin(email: String, password: String): Boolean {
         val normalizedEmail = normalizeEmail(email)
-        return userList.any { (storedEmail, storedPassword) ->
+        val matched = userList.any { (storedEmail, storedPassword) ->
             (storedEmail == normalizedEmail) && (storedPassword == password)
         }
+        if (matched) {
+            activeSession = true
+        }
+        return matched
+    }
+
+    fun startProviderSession() {
+        activeSession = true
+    }
+
+    fun hasActiveSession(): Boolean = activeSession
+
+    fun signOut() {
+        activeSession = false
     }
 
     fun addPlant(plant: Plant) {
@@ -43,6 +59,7 @@ object DatabaseMock {
     fun clear() {
         userList.clear()
         plantList.clear()
+        activeSession = false
     }
 
     private fun normalizeEmail(email: String): String = email.trim().lowercase()

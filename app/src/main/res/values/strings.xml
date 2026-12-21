@@ -19,12 +19,14 @@
     <string name="btn_continue_facebook">Continue with Facebook</string>
     <string name="msg_login_success">Login Successful!</string>
     <string name="msg_provider_login_success">Signed in with %1$s!</string>
+    <string name="msg_oauth_cancelled">Sign-in was cancelled.</string>
+    <string name="msg_oauth_failed">Sign-in could not be completed. Please try again.</string>
 
     <!-- Signup -->
     <string name="signup_title">Join PlantBuddy.</string>
     <string name="signup_subtitle">start tracking your plants</string>
     <string name="btn_create_account">Create Account</string>
-    <string name="msg_signup_success">Account created! You can now log in.</string>
+    <string name="msg_signup_success">Account created! Welcome to PlantBuddy.</string>
     <string name="msg_signup_confirm_email">Account created! Please check your email to confirm, then log in.</string>
     <string name="pwd_req_min_length">At least 8 characters</string>
     <string name="pwd_req_uppercase">At least 1 uppercase letter (A–Z)</string>
@@ -46,10 +48,14 @@
     <string name="content_desc_delete_plant">Delete plant</string>
     <string name="content_desc_watering_status">Watering status</string>
     <string name="content_desc_plant_photo">Plant photo</string>
+    <string name="content_desc_back">Go back</string>
+    <string name="content_desc_clear_search">Clear search</string>
 
     <!-- Add Plant -->
     <string name="add_plant_title">New Plant</string>
     <string name="btn_choose_photo">Choose Photo</string>
+    <string name="label_plant_name">Plant Name</string>
+    <string name="label_watering_interval">Watering Interval</string>
     <string name="hint_plant_name">Plant Name</string>
     <string name="hint_interval_hours">Hours</string>
     <string name="hint_interval_minutes">Minutes</string>

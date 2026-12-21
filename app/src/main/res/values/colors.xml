@@ -3,23 +3,49 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="brand_green">#FF00C853</color>
-    <color name="dark_forest">#FF1A2F1D</color>
-    <color name="surface_sage">#FFEDF4EE</color>
-    <color name="surface_plant_placeholder">#FFE8F2E9</color>
-    <color name="status_badge_text">#FF4A8C5C</color>
+    <!-- Calm Botanical Minimal palette -->
+    <color name="brand_green">#FF2E7D52</color>
+    <color name="brand_green_pressed">#FF236340</color>
+    <color name="brand_green_tonal">#FFE3F0E8</color>
+    <color name="brand_green_tonal_text">#FF245B3D</color>
+    <color name="brand_mint_subtitle">#FF8CE5B0</color>
 
-    <color name="text_input_dark">#FF111111</color>
-    <color name="text_hint">#FF999999</color>
-    <color name="text_empty_state">#FF7A9E82</color>
-    <color name="text_white_secondary">#CCFFFFFF</color>
-    <color name="text_white_muted">#AAFFFFFF</color>
-    <color name="divider_white">#44FFFFFF</color>
+    <color name="dark_forest">#FF1B2E20</color>
+    <color name="dark_forest_top">#FF132318</color>
+    <color name="dark_forest_mid">#FF193021</color>
+    <color name="dark_forest_bottom">#FF1F3826</color>
 
-    <color name="requirement_met">#FF69F0AE</color>
-    <color name="requirement_unmet">#AAFFFFFF</color>
+    <color name="surface_sage">#FFF4F7F4</color>
+    <color name="surface_card_border">#FFE2EAE3</color>
+    <color name="surface_plant_placeholder">#FFEBF2EC</color>
+    <color name="surface_photo_ring_border">#FF9BB8A4</color>
+
+    <!-- Watering status badges -->
+    <color name="status_badge_bg">#FFEBF3EC</color>
+    <color name="status_badge_text">#FF2E6B47</color>
+    <color name="status_urgent_bg">#FFFEF3E2</color>
+    <color name="status_urgent_text">#FFB45309</color>
+
+    <!-- Typography & icons -->
+    <color name="text_input_dark">#FF1B2E20</color>
+    <color name="text_hint">#FF8FA394</color>
+    <color name="text_muted">#FF6B7F70</color>
+    <color name="text_empty_state">#FF6B7F70</color>
+    <color name="icon_muted">#FF6B7F70</color>
+    <color name="text_white_secondary">#D9FFFFFF</color>
+    <color name="text_white_muted">#A8FFFFFF</color>
+    <color name="divider_white">#33FFFFFF</color>
+
+    <!-- Dark auth surfaces -->
+    <color name="auth_card_surface">#14FFFFFF</color>
+    <color name="auth_card_border">#24FFFFFF</color>
+    <color name="auth_logo_badge_bg">#2474E3A3</color>
+    <color name="auth_logo_badge_border">#4074E3A3</color>
+
+    <color name="requirement_met">#FF74E3A3</color>
+    <color name="requirement_unmet">#A6FFFFFF</color>
     <color name="facebook_blue">#FF1877F2</color>
 
-    <color name="scrim_login">#55000000</color>
-    <color name="scrim_signup">#66000000</color>
+    <color name="scrim_login">#33000000</color>
+    <color name="scrim_signup">#44000000</color>
 </resources>

@@ -27,6 +27,7 @@ import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.feature.addplant.AddPlantActivity
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.notification.WateringScheduler
+import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.applyImeBottomPadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
@@ -37,8 +38,10 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private lateinit var presenter: DashboardContract.Presenter
     private lateinit var rvPlants: RecyclerView
     private lateinit var adapter: PlantAdapter
+    private lateinit var llEmptyState: View
     private lateinit var tvEmptyState: TextView
     private lateinit var etSearch: EditText
+    private lateinit var btnClearSearch: View
     private var isOpeningAddPlant = false
     private var isLoggingOut = false
 
@@ -71,8 +74,10 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         findViewById<View>(R.id.dashboardRoot).applyEdgeToEdgePadding(includeIme = false)
 
         rvPlants = findViewById(R.id.rvPlants)
+        llEmptyState = findViewById(R.id.llEmptyState)
         tvEmptyState = findViewById(R.id.tvEmptyState)
         etSearch = findViewById(R.id.etSearch)
+        btnClearSearch = findViewById(R.id.btnClearSearch)
         val btnAddPlant = findViewById<Button>(R.id.btnAddPlant)
         val btnLogout = findViewById<Button>(R.id.btnLogout)
 
@@ -95,11 +100,19 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
             }
         }
 
+        btnClearSearch.setOnClickListener {
+            etSearch.text?.clear()
+            etSearch.clearFocus()
+            hideKeyboard(etSearch)
+        }
+
         etSearch.addTextChangedListener(
             object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                    presenter.searchPlants(s?.toString().orEmpty())
+                    val query = s?.toString().orEmpty()
+                    btnClearSearch.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
+                    presenter.searchPlants(query)
                 }
                 override fun afterTextChanged(s: Editable?) = Unit
             },
@@ -116,6 +129,20 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         }
 
         requestNotificationPermissionIfNeeded()
+        handleNotificationIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(incomingIntent: Intent?) {
+        if (incomingIntent?.getBooleanExtra(EXTRA_FROM_NOTIFICATION, false) == true) {
+            incomingIntent.removeExtra(EXTRA_FROM_NOTIFICATION)
+            presenter.verifySessionIfNeeded()
+        }
     }
 
     override fun onResume() {
@@ -143,7 +170,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     }
 
     override fun showPlants(plants: List<Plant>) {
-        tvEmptyState.visibility = View.GONE
+        llEmptyState.visibility = View.GONE
         rvPlants.visibility = View.VISIBLE
         adapter.updateData(plants)
     }
@@ -152,7 +179,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         tvEmptyState.setText(
             if (isSearchActive) R.string.empty_search_plants else R.string.empty_plants,
         )
-        tvEmptyState.visibility = View.VISIBLE
+        llEmptyState.visibility = View.VISIBLE
         rvPlants.visibility = View.GONE
         adapter.updateData(emptyList())
     }
@@ -162,6 +189,8 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     }
 
     override fun navigateToLogin() {
+        if (isFinishing) return
+        PlantImageLoader.clearCache()
         val intent = Intent(this, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
@@ -170,6 +199,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     }
 
     companion object {
+        const val EXTRA_FROM_NOTIFICATION = "extra_from_notification"
         private const val TICK_INTERVAL_MS = 1000L
     }
 }

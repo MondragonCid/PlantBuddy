@@ -11,7 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.system.plantbuddy.R
-import com.system.plantbuddy.feature.auth.login.LoginActivity
+import com.system.plantbuddy.feature.dashboard.DashboardActivity
 
 class WateringReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -31,13 +31,11 @@ class WateringReceiver : BroadcastReceiver() {
             ?: context.getString(R.string.notification_default_plant_name)
         val plantId = intent.getStringExtra(WateringScheduler.EXTRA_PLANT_ID) ?: plantName
 
-        val openAppIntent = (
-            context.packageManager.getLaunchIntentForPackage(context.packageName)
-                ?: Intent(context, LoginActivity::class.java)
-            ).apply {
+        val openAppIntent = Intent(context, DashboardActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(DashboardActivity.EXTRA_FROM_NOTIFICATION, true)
         }
         val contentIntent = PendingIntent.getActivity(
             context,

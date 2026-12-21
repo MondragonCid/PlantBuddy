@@ -12,59 +12,89 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Header -->
-        <TextView
-            android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+        <!-- Back button -->
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="24dp"
-            android:letterSpacing="-0.02"
-            android:text="@string/add_plant_title"
-            android:textColor="@color/dark_forest"
-            android:textSize="34sp"
-            android:textStyle="bold"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_light_circle_button"
+            android:contentDescription="@string/content_desc_back"
+            android:padding="12dp"
+            android:src="@drawable/ic_back"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Photo picker -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/cvImage"
-            android:layout_width="140dp"
-            android:layout_height="140dp"
+        <!-- Header -->
+        <TextView
+            android:id="@+id/tvTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="24dp"
+            android:letterSpacing="-0.02"
+            android:text="@string/add_plant_title"
+            android:textColor="@color/dark_forest"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@+id/btnBack"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/btnBack"
+            app:layout_constraintTop_toTopOf="@+id/btnBack" />
+
+        <!-- Dashed botanical photo picker container -->
+        <FrameLayout
+            android:id="@+id/flPhotoRing"
+            android:layout_width="144dp"
+            android:layout_height="144dp"
             android:layout_marginTop="28dp"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="70dp"
-            app:cardElevation="4dp"
+            android:background="@drawable/bg_photo_ring"
+            android:padding="6dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvTitle">
+            app:layout_constraintTop_toBottomOf="@+id/btnBack">
 
-            <ImageView
-                android:id="@+id/ivPlantPhoto"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvImage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/surface_plant_placeholder"
-                android:contentDescription="@string/content_desc_plant_photo"
-                android:scaleType="centerCrop" />
+                app:cardBackgroundColor="@color/surface_plant_placeholder"
+                app:cardCornerRadius="66dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-        </androidx.cardview.widget.CardView>
+                <ImageView
+                    android:id="@+id/ivPlantPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside" />
+
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnPickImage"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_rounded_white"
-            android:paddingHorizontal="24dp"
+            android:layout_height="40dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_rounded_light_green"
+            android:drawableStart="@drawable/ic_camera"
+            android:drawablePadding="8dp"
+            android:elevation="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="20dp"
+            android:stateListAnimator="@null"
             android:text="@string/btn_choose_photo"
             android:textAllCaps="false"
-            android:textColor="@color/dark_forest"
+            android:textColor="@color/brand_green_tonal_text"
             android:textSize="13sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/cvImage" />
+            app:layout_constraintTop_toBottomOf="@+id/flPhotoRing" />
 
         <!-- Input fields -->
         <LinearLayout
@@ -72,29 +102,53 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="24dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="28dp"
             android:layout_marginEnd="24dp"
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/btnPickImage">
 
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:letterSpacing="0.06"
+                android:text="@string/label_plant_name"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
             <EditText
                 android:id="@+id/etPlantName"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
-                android:layout_marginBottom="14dp"
-                android:background="@drawable/bg_rounded_white"
+                android:layout_marginBottom="18dp"
+                android:background="@drawable/bg_input_field"
                 android:hint="@string/hint_plant_name"
                 android:imeOptions="actionNext"
                 android:importantForAutofill="no"
                 android:inputType="textCapWords"
                 android:maxLength="60"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="18dp"
                 android:singleLine="true"
                 android:textColor="@color/text_input_dark"
                 android:textColorHint="@color/text_hint"
                 android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginBottom="8dp"
+                android:letterSpacing="0.06"
+                android:text="@string/label_watering_interval"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -105,15 +159,15 @@
                     android:id="@+id/etIntervalHours"
                     android:layout_width="0dp"
                     android:layout_height="54dp"
-                    android:layout_marginEnd="7dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_rounded_white"
+                    android:background="@drawable/bg_input_field"
                     android:hint="@string/hint_interval_hours"
                     android:imeOptions="actionNext"
                     android:importantForAutofill="no"
                     android:inputType="number"
                     android:maxLength="4"
-                    android:paddingHorizontal="20dp"
+                    android:paddingHorizontal="18dp"
                     android:singleLine="true"
                     android:textColor="@color/text_input_dark"
                     android:textColorHint="@color/text_hint"
@@ -123,15 +177,15 @@
                     android:id="@+id/etIntervalMinutes"
                     android:layout_width="0dp"
                     android:layout_height="54dp"
-                    android:layout_marginStart="7dp"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_rounded_white"
+                    android:background="@drawable/bg_input_field"
                     android:hint="@string/hint_interval_minutes"
                     android:imeOptions="actionDone"
                     android:importantForAutofill="no"
                     android:inputType="number"
                     android:maxLength="4"
-                    android:paddingHorizontal="20dp"
+                    android:paddingHorizontal="18dp"
                     android:singleLine="true"
                     android:textColor="@color/text_input_dark"
                     android:textColorHint="@color/text_hint"
@@ -150,6 +204,7 @@
             android:layout_marginEnd="24dp"
             android:layout_marginBottom="24dp"
             android:background="@drawable/bg_rounded_green"
+            android:elevation="3dp"
             android:text="@string/btn_save_plant"
             android:textAllCaps="false"
             android:textColor="@color/white"

@@ -58,11 +58,16 @@ class AddPlantPresenterTest {
 
     private class FakePhotoStorage(
         private val uploadedRef: String? = "supabase-storage://plant-photos/user-1/plant.jpg",
+        override val isCloudStorage: Boolean = true,
+        private val throwOnUpload: Boolean = false,
     ) : PlantPhotoStorage {
         var uploadCount = 0
 
         override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String? {
             uploadCount++
+            if (throwOnUpload) {
+                throw RuntimeException("Storage upload failed")
+            }
             return uploadedRef
         }
 
@@ -151,5 +156,93 @@ class AddPlantPresenterTest {
         assertEquals(1, scheduler.scheduledPlants.size)
         assertTrue(view.closed)
         assertEquals("Plant saved! Reminders may be slightly delayed.", view.successMessage)
+    }
+
+    @Test
+    fun savePlant_cloudStorageAbortsWhenPhotoCompressionReturnsNull() = runTest {
+        val view = FakeAddPlantView()
+        val scheduler = FakeScheduler()
+        val photoStorage = FakePhotoStorage(isCloudStorage = true)
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+            photoStorage = photoStorage,
+        )
+
+        presenter.savePlant(
+            name = "Fern",
+            hours = "1",
+            minutes = "0",
+            imageUri = "content://img/bad",
+            photoBytesProvider = { null },
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, DatabaseMock.getPlants().size)
+        assertEquals(0, photoStorage.uploadCount)
+        assertEquals(0, scheduler.scheduledPlants.size)
+        assertFalse(view.closed)
+        assertEquals(
+            "Unable to process selected photo. Please choose another image.",
+            view.errorMessage,
+        )
+    }
+
+    @Test
+    fun savePlant_cloudStorageAbortsWhenUploadFailsWithoutSavingLocalUri() = runTest {
+        val view = FakeAddPlantView()
+        val scheduler = FakeScheduler()
+        val photoStorage = FakePhotoStorage(isCloudStorage = true, throwOnUpload = true)
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+            photoStorage = photoStorage,
+        )
+
+        presenter.savePlant(
+            name = "Fern",
+            hours = "1",
+            minutes = "0",
+            imageUri = "content://img/local",
+            photoBytesProvider = { byteArrayOf(1, 2, 3) },
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, DatabaseMock.getPlants().size)
+        assertEquals(1, photoStorage.uploadCount)
+        assertEquals(0, scheduler.scheduledPlants.size)
+        assertFalse(view.closed)
+        assertEquals(
+            "Could not upload plant photo. Please check your connection and try again.",
+            view.errorMessage,
+        )
+    }
+
+    @Test
+    fun savePlant_mockNoOpStoragePreservesLocalContentUri() = runTest {
+        val view = FakeAddPlantView()
+        val scheduler = FakeScheduler()
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+        )
+
+        presenter.savePlant(
+            name = "Pothos",
+            hours = "2",
+            minutes = "0",
+            imageUri = "content://img/local",
+            photoBytesProvider = { null },
+        )
+        advanceUntilIdle()
+
+        val plants = DatabaseMock.getPlants()
+        assertEquals(1, plants.size)
+        assertEquals("content://img/local", plants.first().imageUri)
+        assertEquals(1, scheduler.scheduledPlants.size)
+        assertTrue(view.closed)
     }
 }

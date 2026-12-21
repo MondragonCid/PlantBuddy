@@ -4,6 +4,7 @@ import com.system.plantbuddy.data.AuthProvider
 import com.system.plantbuddy.data.AuthRepository
 import com.system.plantbuddy.data.AuthResult
 import com.system.plantbuddy.data.DatabaseMock
+import com.system.plantbuddy.data.MockAuthRepository
 import com.system.plantbuddy.data.model.User
 import com.system.plantbuddy.feature.auth.login.LoginContract
 import com.system.plantbuddy.feature.auth.login.LoginPresenter
@@ -213,5 +214,32 @@ class AuthPresenterTest {
         assertTrue(signupView.succeeded)
         assertTrue(signupView.requiresConfirmation)
         assertTrue(signupView.oauthLaunched)
+    }
+
+    @Test
+    fun mockAuthRepository_tracksActiveSessionAcrossLoginSignupProviderAndSignOut() = runTest {
+        val repo = MockAuthRepository()
+        assertFalse(repo.hasActiveSession())
+
+        val signupResult = repo.registerUser(User("alice@example.com", "Plant@123"))
+        assertTrue(signupResult is AuthResult.Authenticated)
+        assertTrue(repo.hasActiveSession())
+
+        repo.signOut()
+        assertFalse(repo.hasActiveSession())
+
+        val loginResult = repo.loginWithEmail("alice@example.com", "Plant@123")
+        assertTrue(loginResult is AuthResult.Authenticated)
+        assertTrue(repo.hasActiveSession())
+
+        repo.signOut()
+        assertFalse(repo.hasActiveSession())
+
+        val providerResult = repo.signInWithProvider(AuthProvider.GOOGLE)
+        assertTrue(providerResult is AuthResult.Authenticated)
+        assertTrue(repo.hasActiveSession())
+
+        repo.signOut()
+        assertFalse(repo.hasActiveSession())
     }
 }

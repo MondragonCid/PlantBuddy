@@ -6,9 +6,12 @@ import com.system.plantbuddy.data.MockPlantRepository
 import com.system.plantbuddy.data.NoOpPlantPhotoStorage
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
+import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.notification.WateringAlarmScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class DashboardPresenter(
@@ -23,17 +26,38 @@ class DashboardPresenter(
 
     private var cachedPlants: List<Plant> = emptyList()
     private var currentQuery: String = ""
+    private var loadJob: Job? = null
+    private val inFlightPlantIds = mutableSetOf<String>()
 
     override fun loadPlants() {
-        scope.launch {
+        loadJob?.cancel()
+        loadJob = scope.launch {
             try {
-                cachedPlants = plantRepository.getPlants()
+                val plants = plantRepository.getPlants()
+                cachedPlants = plants
+                scheduler.syncAlarms(plants)
                 applyFilterAndRender()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
             } catch (e: Exception) {
                 view.showError(friendlyError(e, "Unable to load plants."))
             }
         }
     }
+
+    override fun verifySessionIfNeeded() {
+        scope.launch {
+            if (!authRepository.hasActiveSession()) {
+                loadJob?.cancel()
+                scheduler.cancelAll()
+                view.navigateToLogin()
+            }
+        }
+    }
+
+    override fun isPlantActionInFlight(plantId: String): Boolean = plantId in inFlightPlantIds
 
     override fun calculateTimeRemaining(nextWateringTimeMillis: Long): String =
         formatTime(nextWateringTimeMillis - clock())
@@ -48,10 +72,12 @@ class DashboardPresenter(
     }
 
     override fun waterPlant(plant: Plant) {
+        if (!inFlightPlantIds.add(plant.id)) return
+        val target = cachedPlants.find { it.id == plant.id } ?: plant
         val now = clock()
-        val updatedPlant = plant.copy(
-            previousDeadlineMillis = plant.nextWateringTimeMillis,
-            nextWateringTimeMillis = now + (plant.intervalMinutes * MILLIS_PER_MINUTE),
+        val updatedPlant = target.copy(
+            previousDeadlineMillis = target.nextWateringTimeMillis,
+            nextWateringTimeMillis = now + (target.intervalMinutes * MILLIS_PER_MINUTE),
             lastWateredTimeMillis = now,
         )
 
@@ -61,15 +87,23 @@ class DashboardPresenter(
                 cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
                 scheduler.schedule(updatedPlant)
                 applyFilterAndRender()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
             } catch (e: Exception) {
                 view.showError(friendlyError(e, "Unable to update watering status."))
+            } finally {
+                inFlightPlantIds.remove(target.id)
             }
         }
     }
 
     override fun redoWatering(plant: Plant) {
-        val oldDeadline = plant.previousDeadlineMillis ?: return
-        val updatedPlant = plant.copy(
+        val target = cachedPlants.find { it.id == plant.id } ?: plant
+        val oldDeadline = target.previousDeadlineMillis ?: return
+        if (!inFlightPlantIds.add(target.id)) return
+        val updatedPlant = target.copy(
             nextWateringTimeMillis = oldDeadline,
             previousDeadlineMillis = null,
         )
@@ -84,24 +118,37 @@ class DashboardPresenter(
                     scheduler.cancel(updatedPlant.id)
                 }
                 applyFilterAndRender()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
             } catch (e: Exception) {
                 view.showError(friendlyError(e, "Unable to undo watering."))
+            } finally {
+                inFlightPlantIds.remove(target.id)
             }
         }
     }
 
     override fun deletePlant(plant: Plant) {
+        if (!inFlightPlantIds.add(plant.id)) return
         scope.launch {
             try {
-                scheduler.cancel(plant.id)
                 plantRepository.deletePlant(plant.id)
+                scheduler.cancel(plant.id)
                 if (plant.imageUri.isNotBlank()) {
                     photoStorage.deletePlantPhoto(plant.imageUri)
                 }
-                cachedPlants = cachedPlants.filterNot { it.id == plant.id }
+                cachedPlants = cachedPlants.filter { item -> item.id != plant.id }
                 applyFilterAndRender()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
             } catch (e: Exception) {
                 view.showError(friendlyError(e, "Unable to delete plant."))
+            } finally {
+                inFlightPlantIds.remove(plant.id)
             }
         }
     }
@@ -112,17 +159,27 @@ class DashboardPresenter(
     }
 
     override fun logout() {
+        loadJob?.cancel()
+        inFlightPlantIds.clear()
         scope.launch {
+            scheduler.cancelAll()
             authRepository.signOut()
             view.navigateToLogin()
         }
+    }
+
+    private fun handleSessionExpired() {
+        cachedPlants = emptyList()
+        inFlightPlantIds.clear()
+        scheduler.cancelAll()
+        view.navigateToLogin()
     }
 
     private fun applyFilterAndRender() {
         val filteredPlants = if (currentQuery.isEmpty()) {
             cachedPlants
         } else {
-            cachedPlants.filter { (_, name) -> name.contains(currentQuery, ignoreCase = true) }
+            cachedPlants.filter { item -> item.name.contains(currentQuery, ignoreCase = true) }
         }
 
         if (filteredPlants.isEmpty()) {

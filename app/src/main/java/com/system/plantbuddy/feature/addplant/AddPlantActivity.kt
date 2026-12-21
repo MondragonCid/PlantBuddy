@@ -68,13 +68,21 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
         etIntervalMinutes = findViewById(R.id.etIntervalMinutes)
         btnSave = findViewById(R.id.btnSavePlant)
         val btnPickImage = findViewById<Button>(R.id.btnPickImage)
+        val btnBack = findViewById<View>(R.id.btnBack)
+        val flPhotoRing = findViewById<View>(R.id.flPhotoRing)
 
         selectedImageUri = savedInstanceState?.getString(KEY_SELECTED_IMAGE_URI).orEmpty()
         renderSelectedImage()
 
-        btnPickImage.setOnClickListener {
+        btnBack.setOnClickListener {
+            finish()
+        }
+
+        val openPhotoPicker = View.OnClickListener {
             pickImageLauncher.launch(arrayOf("image/*"))
         }
+        btnPickImage.setOnClickListener(openPhotoPicker)
+        flPhotoRing.setOnClickListener(openPhotoPicker)
 
         btnSave.setOnClickListener {
             submitPlant()
@@ -107,12 +115,11 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
             hours = hours,
             minutes = minutes,
             imageUri = imageUri,
-            photoBytesProvider = {
-                withContext(Dispatchers.IO) {
-                    PlantImageLoader.compressForUpload(applicationContext, imageUri)
-                }
-            },
-        )
+        ) {
+            withContext(Dispatchers.IO) {
+                PlantImageLoader.compressForUpload(applicationContext, imageUri)
+            }
+        }
     }
 
     private fun renderSelectedImage() {
@@ -131,7 +138,7 @@ class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
     }
 
     override fun showError(message: String) {
-        setSaving(false)
+        setSaving(isSaving = false)
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 

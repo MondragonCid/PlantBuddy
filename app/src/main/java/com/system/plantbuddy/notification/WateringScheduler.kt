@@ -9,6 +9,8 @@ import android.content.Intent
 import android.os.Build
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 enum class ScheduleResult {
     EXACT,
@@ -19,11 +21,16 @@ enum class ScheduleResult {
 interface WateringAlarmScheduler {
     fun schedule(plant: Plant): ScheduleResult
     fun cancel(plantId: String)
+    fun cancelAll() = Unit
+    fun syncAlarms(plants: List<Plant>) = Unit
+    fun reschedulePersistedAlarms() = Unit
 }
 
 class WateringScheduler(context: Context) : WateringAlarmScheduler {
 
     private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val json = Json { ignoreUnknownKeys = true }
 
     override fun schedule(plant: Plant): ScheduleResult {
         if (plant.nextWateringTimeMillis <= System.currentTimeMillis()) {
@@ -38,7 +45,7 @@ class WateringScheduler(context: Context) : WateringAlarmScheduler {
             flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         ) ?: return ScheduleResult.CANCELLED
 
-        return if (canScheduleExactAlarms(alarmManager)) {
+        val result = if (canScheduleExactAlarms(alarmManager)) {
             try {
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
@@ -54,9 +61,76 @@ class WateringScheduler(context: Context) : WateringAlarmScheduler {
             scheduleInexact(alarmManager, plant.nextWateringTimeMillis, pendingIntent)
             ScheduleResult.INEXACT_FALLBACK
         }
+
+        val persisted = PersistedAlarm(
+            plantId = plant.id,
+            plantName = plant.name,
+            triggerAtMillis = plant.nextWateringTimeMillis,
+        )
+        prefs.edit().putString(plant.id, json.encodeToString(persisted)).apply()
+        return result
     }
 
     override fun cancel(plantId: String) {
+        prefs.edit().remove(plantId).apply()
+        cancelSystemAlarm(plantId)
+    }
+
+    override fun cancelAll() {
+        val persistedIds = prefs.all.keys.toList()
+        persistedIds.forEach { plantId ->
+            cancelSystemAlarm(plantId)
+        }
+        prefs.edit().clear().apply()
+    }
+
+    override fun syncAlarms(plants: List<Plant>) {
+        val incomingIds = plants.mapTo(mutableSetOf()) { it.id }
+        val staleIds = prefs.all.keys.filter { it !in incomingIds }
+        staleIds.forEach { staleId ->
+            cancel(staleId)
+        }
+
+        val now = System.currentTimeMillis()
+        plants.forEach { plant ->
+            if (plant.nextWateringTimeMillis > now) {
+                schedule(plant)
+            } else {
+                cancel(plant.id)
+            }
+        }
+    }
+
+    override fun reschedulePersistedAlarms() {
+        val now = System.currentTimeMillis()
+        val entries = prefs.all.toMap()
+        entries.forEach { entry ->
+            val key = entry.key
+            val raw = entry.value as? String
+            val persisted = raw?.let {
+                try {
+                    json.decodeFromString<PersistedAlarm>(it)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            if ((persisted == null) || persisted.plantId.isBlank() || (persisted.triggerAtMillis <= now)) {
+                cancel(key)
+            } else {
+                schedule(
+                    Plant(
+                        id = persisted.plantId,
+                        name = persisted.plantName,
+                        imageUri = "",
+                        nextWateringTimeMillis = persisted.triggerAtMillis,
+                        intervalMinutes = 1,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun cancelSystemAlarm(plantId: String) {
         val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pendingIntent = buildPendingIntent(
             plantId = plantId,
@@ -99,7 +173,15 @@ class WateringScheduler(context: Context) : WateringAlarmScheduler {
         )
     }
 
+    @Serializable
+    private data class PersistedAlarm(
+        val plantId: String,
+        val plantName: String,
+        val triggerAtMillis: Long,
+    )
+
     companion object {
+        private const val PREFS_NAME = "watering_alarm_registry"
         const val CHANNEL_ID = "PLANT_CARE_CHANNEL"
         const val EXTRA_PLANT_ID = "PLANT_ID"
         const val EXTRA_PLANT_NAME = "PLANT_NAME"

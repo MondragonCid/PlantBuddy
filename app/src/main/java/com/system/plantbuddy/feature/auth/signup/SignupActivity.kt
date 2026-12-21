@@ -59,6 +59,7 @@ class SignupActivity : AppCompatActivity(), SignupContract.View {
         val btnRegister = findViewById<Button>(R.id.btnRegister)
         val btnGoogleSignup = findViewById<Button>(R.id.btnGoogleSignup)
         val btnFacebookSignup = findViewById<Button>(R.id.btnFacebookSignup)
+        findViewById<View>(R.id.btnBackSignup).setOnClickListener { finish() }
 
         presenter.onPasswordChanged(etPassword.text?.toString().orEmpty())
 
@@ -123,13 +124,17 @@ class SignupActivity : AppCompatActivity(), SignupContract.View {
     }
 
     override fun showSignupSuccess(requiresEmailConfirmation: Boolean) {
-        val msgRes = if (requiresEmailConfirmation) {
-            R.string.msg_signup_confirm_email
+        if (requiresEmailConfirmation) {
+            Toast.makeText(this, R.string.msg_signup_confirm_email, Toast.LENGTH_LONG).show()
+            finish()
         } else {
-            R.string.msg_signup_success
+            Toast.makeText(this, R.string.msg_signup_success, Toast.LENGTH_SHORT).show()
+            val intent = Intent(this, DashboardActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+            finish()
         }
-        Toast.makeText(this, msgRes, Toast.LENGTH_LONG).show()
-        finish()
     }
 
     override fun showProviderSignupSuccess(provider: AuthProvider) {

@@ -44,11 +44,14 @@ class MockAuthRepository : AuthRepository {
         return if (provider == AuthProvider.EMAIL) {
             AuthResult.Error("Unsupported provider")
         } else {
+            DatabaseMock.startProviderSession()
             AuthResult.Authenticated(provider)
         }
     }
 
-    override suspend fun hasActiveSession(): Boolean = false
+    override suspend fun hasActiveSession(): Boolean = DatabaseMock.hasActiveSession()
 
-    override suspend fun signOut() = Unit
+    override suspend fun signOut() {
+        DatabaseMock.signOut()
+    }
 }

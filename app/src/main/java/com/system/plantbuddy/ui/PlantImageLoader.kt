@@ -10,7 +10,9 @@ import android.os.Looper
 import android.util.LruCache
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
+import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import kotlinx.coroutines.runBlocking
@@ -19,6 +21,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 object PlantImageLoader {
 
@@ -38,11 +41,15 @@ object PlantImageLoader {
     private val executor = Executors.newFixedThreadPool(2)
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    fun clearCache() {
+        cache.evictAll()
+    }
+
     fun loadThumbnail(
         imageView: ImageView,
         uriString: String,
         targetSizePx: Int,
-        @DrawableRes placeholderRes: Int = android.R.drawable.ic_menu_gallery,
+        @DrawableRes placeholderRes: Int = R.drawable.ic_plant_placeholder,
     ) {
         imageView.tag = uriString
 
@@ -85,15 +92,23 @@ object PlantImageLoader {
         jpegQuality: Int = UPLOAD_JPEG_QUALITY,
     ): ByteArray? {
         if (uriString.isBlank()) return null
-        val bitmap = decodeLocalUriBitmap(context.applicationContext, uriString, maxEdgePx)
-            ?: return null
+        val bitmap = decodeLocalUriBitmap(
+            context = context.applicationContext,
+            uriString = uriString,
+            targetSizePx = maxEdgePx,
+            requireSoftware = true,
+            fitWithinMaxEdge = true,
+        ) ?: return null
         return try {
             ByteArrayOutputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, out)
-                out.toByteArray()
+                val compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, out)
+                if (!compressed) return null
+                out.toByteArray().takeIf { it.isNotEmpty() }
             }
         } catch (_: Exception) {
             null
+        } finally {
+            bitmap.recycle()
         }
     }
 
@@ -110,13 +125,33 @@ object PlantImageLoader {
             } catch (_: Exception) {
                 null
             }
-            bytes?.let { decodeByteArrayBitmap(it, targetSizePx) }
+            bytes?.let {
+                decodeByteArrayBitmap(
+                    bytes = it,
+                    targetSizePx = targetSizePx,
+                    requireSoftware = false,
+                    fitWithinMaxEdge = false,
+                )
+            }
         }
         uriString.startsWith("http://") || uriString.startsWith("https://") -> {
             val bytes = downloadHttpBytes(uriString)
-            bytes?.let { decodeByteArrayBitmap(it, targetSizePx) }
+            bytes?.let {
+                decodeByteArrayBitmap(
+                    bytes = it,
+                    targetSizePx = targetSizePx,
+                    requireSoftware = false,
+                    fitWithinMaxEdge = false,
+                )
+            }
         }
-        else -> decodeLocalUriBitmap(context, uriString, targetSizePx)
+        else -> decodeLocalUriBitmap(
+            context = context,
+            uriString = uriString,
+            targetSizePx = targetSizePx,
+            requireSoftware = false,
+            fitWithinMaxEdge = false,
+        )
     }
 
     private fun downloadHttpBytes(urlString: String): ByteArray? {
@@ -140,21 +175,43 @@ object PlantImageLoader {
         }
     }
 
-    private fun decodeByteArrayBitmap(bytes: ByteArray, targetSizePx: Int): Bitmap? {
+    private fun decodeByteArrayBitmap(
+        bytes: ByteArray,
+        targetSizePx: Int,
+        requireSoftware: Boolean,
+        fitWithinMaxEdge: Boolean,
+    ): Bitmap? {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
                 ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    applyTargetSize(decoder, info.size.width, info.size.height, targetSizePx)
+                    configureDecoder(
+                        decoder = decoder,
+                        srcWidth = info.size.width,
+                        srcHeight = info.size.height,
+                        targetSizePx = targetSizePx,
+                        requireSoftware = requireSoftware,
+                        fitWithinMaxEdge = fitWithinMaxEdge,
+                    )
                 }
             } else {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 if ((bounds.outWidth <= 0) || (bounds.outHeight <= 0)) return null
                 val options = BitmapFactory.Options().apply {
-                    inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, targetSizePx)
+                    inSampleSize = calculateInSampleSize(
+                        width = bounds.outWidth,
+                        height = bounds.outHeight,
+                        reqSize = targetSizePx,
+                        fitWithinMaxEdge = fitWithinMaxEdge,
+                    )
                 }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                if (fitWithinMaxEdge && (decoded != null)) {
+                    scaleDownWithinMaxEdge(decoded, targetSizePx)
+                } else {
+                    decoded
+                }
             }
         } catch (_: Exception) {
             null
@@ -167,13 +224,22 @@ object PlantImageLoader {
         context: Context,
         uriString: String,
         targetSizePx: Int,
+        requireSoftware: Boolean,
+        fitWithinMaxEdge: Boolean,
     ): Bitmap? {
         return try {
             val uri = uriString.toUri()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val source = ImageDecoder.createSource(context.contentResolver, uri)
                 ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                    applyTargetSize(decoder, info.size.width, info.size.height, targetSizePx)
+                    configureDecoder(
+                        decoder = decoder,
+                        srcWidth = info.size.width,
+                        srcHeight = info.size.height,
+                        targetSizePx = targetSizePx,
+                        requireSoftware = requireSoftware,
+                        fitWithinMaxEdge = fitWithinMaxEdge,
+                    )
                 }
             } else {
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -182,10 +248,20 @@ object PlantImageLoader {
                 }
                 if ((bounds.outWidth <= 0) || (bounds.outHeight <= 0)) return null
                 val options = BitmapFactory.Options().apply {
-                    inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, targetSizePx)
+                    inSampleSize = calculateInSampleSize(
+                        width = bounds.outWidth,
+                        height = bounds.outHeight,
+                        reqSize = targetSizePx,
+                        fitWithinMaxEdge = fitWithinMaxEdge,
+                    )
                 }
-                context.contentResolver.openInputStream(uri)?.use { stream ->
+                val decoded = context.contentResolver.openInputStream(uri)?.use { stream ->
                     BitmapFactory.decodeStream(stream, null, options)
+                }
+                if (fitWithinMaxEdge && (decoded != null)) {
+                    scaleDownWithinMaxEdge(decoded, targetSizePx)
+                } else {
+                    decoded
                 }
             }
         } catch (_: Exception) {
@@ -195,22 +271,51 @@ object PlantImageLoader {
         }
     }
 
-    private fun applyTargetSize(
+    @RequiresApi(Build.VERSION_CODES.P)
+    private fun configureDecoder(
         decoder: ImageDecoder,
         srcWidth: Int,
         srcHeight: Int,
         targetSizePx: Int,
+        requireSoftware: Boolean,
+        fitWithinMaxEdge: Boolean,
     ) {
-        if ((srcWidth > 0) && (srcHeight > 0)) {
-            val minEdge = minOf(srcWidth, srcHeight)
-            if (minEdge > targetSizePx) {
-                val scale = targetSizePx.toFloat() / minEdge.toFloat()
-                val maxEdge = targetSizePx * 2
-                val dstWidth = (srcWidth * scale).toInt().coerceIn(1, maxEdge)
-                val dstHeight = (srcHeight * scale).toInt().coerceIn(1, maxEdge)
-                decoder.setTargetSize(dstWidth, dstHeight)
-            }
+        if (requireSoftware) {
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
+        if ((srcWidth <= 0) || (srcHeight <= 0)) return
+
+        val scale = if (fitWithinMaxEdge) {
+            val longestEdge = maxOf(srcWidth, srcHeight)
+            if (longestEdge > targetSizePx) targetSizePx.toFloat() / longestEdge.toFloat() else 1f
+        } else {
+            val shortestEdge = minOf(srcWidth, srcHeight)
+            val longestEdge = maxOf(srcWidth, srcHeight)
+            val maxAllowedEdge = targetSizePx * 4
+            minOf(
+                if (shortestEdge > targetSizePx) targetSizePx.toFloat() / shortestEdge.toFloat() else 1f,
+                if (longestEdge > maxAllowedEdge) maxAllowedEdge.toFloat() / longestEdge.toFloat() else 1f,
+            )
+        }
+
+        if (scale < 1f) {
+            val dstWidth = (srcWidth * scale).roundToInt().coerceAtLeast(1)
+            val dstHeight = (srcHeight * scale).roundToInt().coerceAtLeast(1)
+            decoder.setTargetSize(dstWidth, dstHeight)
+        }
+    }
+
+    private fun scaleDownWithinMaxEdge(bitmap: Bitmap, maxEdgePx: Int): Bitmap {
+        val longestEdge = maxOf(bitmap.width, bitmap.height)
+        if ((longestEdge <= maxEdgePx) || (longestEdge <= 0)) return bitmap
+        val scale = maxEdgePx.toFloat() / longestEdge.toFloat()
+        val dstWidth = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+        val dstHeight = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+        val scaled = Bitmap.createScaledBitmap(bitmap, dstWidth, dstHeight, true)
+        if (scaled !== bitmap) {
+            bitmap.recycle()
+        }
+        return scaled
     }
 
     private fun showBitmap(imageView: ImageView, bitmap: Bitmap) {
@@ -223,9 +328,19 @@ object PlantImageLoader {
         imageView.setImageResource(placeholderRes)
     }
 
-    private fun calculateInSampleSize(width: Int, height: Int, reqSize: Int): Int {
+    private fun calculateInSampleSize(
+        width: Int,
+        height: Int,
+        reqSize: Int,
+        fitWithinMaxEdge: Boolean,
+    ): Int {
         var inSampleSize = 1
-        if ((height > reqSize) || (width > reqSize)) {
+        if (fitWithinMaxEdge) {
+            val longestEdge = maxOf(width, height)
+            while ((longestEdge / (inSampleSize * 2)) >= reqSize) {
+                inSampleSize *= 2
+            }
+        } else if ((height > reqSize) || (width > reqSize)) {
             val halfHeight = height / 2
             val halfWidth = width / 2
             while (((halfHeight / inSampleSize) >= reqSize) && ((halfWidth / inSampleSize) >= reqSize)) {

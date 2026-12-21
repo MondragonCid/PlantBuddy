@@ -7,12 +7,12 @@
     android:layout_height="match_parent"
     android:background="@color/surface_sage">
 
-    <!-- Background watermark placeholder (set android:src when asset is ready) -->
+    <!-- Optional background watermark (set android:src when asset is ready) -->
     <ImageView
         android:id="@+id/ivBackground"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:alpha="0.35"
+        android:alpha="0.30"
         android:importantForAccessibility="no"
         android:scaleType="centerCrop"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -28,10 +28,10 @@
         android:layout_marginStart="24dp"
         android:layout_marginTop="24dp"
         android:layout_marginEnd="12dp"
-        android:letterSpacing="-0.02"
+        android:letterSpacing="-0.025"
         android:text="@string/dashboard_title"
         android:textColor="@color/dark_forest"
-        android:textSize="34sp"
+        android:textSize="32sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@+id/btnLogout"
         app:layout_constraintStart_toStartOf="parent"
@@ -44,8 +44,12 @@
         android:layout_height="40dp"
         android:layout_marginEnd="24dp"
         android:background="@drawable/bg_rounded_white"
-        android:minWidth="76dp"
-        android:paddingHorizontal="16dp"
+        android:drawableStart="@drawable/ic_logout"
+        android:drawablePadding="6dp"
+        android:elevation="0dp"
+        android:minWidth="0dp"
+        android:paddingHorizontal="14dp"
+        android:stateListAnimator="@null"
         android:text="@string/btn_logout"
         android:textAllCaps="false"
         android:textColor="@color/dark_forest"
@@ -56,56 +60,107 @@
         app:layout_constraintTop_toTopOf="@+id/tvHeader" />
 
     <!-- Search row -->
-    <EditText
-        android:id="@+id/etSearch"
+    <LinearLayout
+        android:id="@+id/llSearchBar"
         android:layout_width="0dp"
-        android:layout_height="52dp"
+        android:layout_height="50dp"
         android:layout_marginStart="24dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="24dp"
-        android:background="@drawable/bg_rounded_white"
-        android:drawableEnd="@android:drawable/ic_menu_search"
-        android:drawablePadding="8dp"
-        android:hint="@string/hint_search_plants"
-        android:imeOptions="actionSearch"
-        android:importantForAutofill="no"
-        android:inputType="text"
-        android:paddingHorizontal="20dp"
-        android:singleLine="true"
-        android:textColor="@color/dark_forest"
-        android:textColorHint="@color/text_hint"
-        android:textSize="14sp"
+        android:background="@drawable/bg_input_field"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvHeader" />
+        app:layout_constraintTop_toBottomOf="@+id/tvHeader">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_marginEnd="10dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search" />
+
+        <EditText
+            android:id="@+id/etSearch"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/hint_search_plants"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textColor="@color/dark_forest"
+            android:textColorHint="@color/text_hint"
+            android:textSize="14sp" />
+
+        <ImageButton
+            android:id="@+id/btnClearSearch"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/content_desc_clear_search"
+            android:padding="9dp"
+            android:src="@drawable/ic_close"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <!-- Empty state -->
-    <TextView
-        android:id="@+id/tvEmptyState"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/llEmptyState"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="@string/empty_plants"
-        android:textColor="@color/text_empty_state"
-        android:textSize="15sp"
+        android:layout_marginHorizontal="36dp"
+        android:gravity="center"
+        android:orientation="vertical"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/etSearch" />
+        app:layout_constraintTop_toBottomOf="@+id/llSearchBar">
+
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_empty_state_circle">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_plant_placeholder" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tvEmptyState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/empty_plants"
+            android:textColor="@color/text_empty_state"
+            android:textSize="15sp" />
+    </LinearLayout>
 
     <!-- Plant list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlants"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="14dp"
         android:clipToPadding="false"
         android:paddingHorizontal="24dp"
+        android:paddingTop="2dp"
         android:paddingBottom="16dp"
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/etSearch"
+        app:layout_constraintTop_toBottomOf="@+id/llSearchBar"
         tools:listitem="@layout/item_plant" />
 
     <!-- Add plant button -->
@@ -113,10 +168,11 @@
         android:id="@+id/btnAddPlant"
         android:layout_width="0dp"
         android:layout_height="54dp"
-        android:layout_marginStart="32dp"
-        android:layout_marginEnd="32dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
         android:layout_marginBottom="24dp"
         android:background="@drawable/bg_rounded_green"
+        android:elevation="3dp"
         android:text="@string/btn_add_plant"
         android:textAllCaps="false"
         android:textColor="@color/white"
