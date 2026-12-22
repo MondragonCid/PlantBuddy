@@ -26,7 +26,7 @@ import com.system.plantbuddy.ui.configureEdgeToEdge
 import com.system.plantbuddy.ui.hideKeyboard
 import io.github.jan.supabase.auth.handleDeeplinks
 
-class LoginActivity : AppCompatActivity(), LoginContract.View {
+class gitLoginActivity : AppCompatActivity(), LoginContract.View {
 
     private lateinit var presenter: LoginContract.Presenter
     private lateinit var rootContainer: ViewGroup
