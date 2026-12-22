@@ -132,7 +132,7 @@ object DatabaseMock {
 
     fun deletePlantPhoto(photoId: String) {
         plantPhotoList.removeAll { photo -> photo.id == photoId }
-    }
+    }   
 
     fun deletePhotosForPlant(plantId: String) {
         plantPhotoList.removeAll { photo -> photo.plantId == plantId }
