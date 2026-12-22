@@ -1,14 +1,21 @@
 package com.system.plantbuddy.data
 
+import com.system.plantbuddy.data.model.CircleChatRealtimeEvent
 import com.system.plantbuddy.data.model.CircleFeedData
 import com.system.plantbuddy.data.model.CircleMember
+import com.system.plantbuddy.data.model.CircleMessage
 import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.model.SharedCirclePlant
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.domain.CircleChatValidator
 import com.system.plantbuddy.domain.GardenCircleValidator
 import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 object DatabaseMock {
@@ -18,8 +25,21 @@ object DatabaseMock {
     private val circleList = mutableListOf<StoredCircle>()
     private val circleMembers = mutableListOf<CircleMember>()
     private val circlePlantLinks = mutableListOf<StoredCirclePlantLink>()
+    private val circleMessages = mutableListOf<StoredCircleMessage>()
+    private val circleChatEvents = MutableSharedFlow<Pair<String, CircleChatRealtimeEvent>>(extraBufferCapacity = 32)
     private var activeSession: Boolean = false
     private var currentUserEmail: String = ""
+
+    private data class StoredCircleMessage(
+        val id: String,
+        val circleId: String,
+        val senderUserId: String,
+        val senderDisplayName: String,
+        val body: String,
+        val plantId: String?,
+        val plantName: String,
+        val createdAtMillis: Long,
+    )
 
     private data class StoredCircle(
         val id: String,
@@ -211,6 +231,7 @@ object DatabaseMock {
         circleList.removeAll { it.id == circleId }
         circleMembers.removeAll { it.circleId == circleId }
         circlePlantLinks.removeAll { it.circleId == circleId }
+        circleMessages.removeAll { it.circleId == circleId }
     }
 
     fun setSharedPlants(
@@ -298,6 +319,77 @@ object DatabaseMock {
         )
     }
 
+    fun getCircleMessages(
+        circleId: String,
+        limit: Int = 100,
+        userId: String = getCurrentUserId(),
+    ): List<CircleMessage> =
+        circleMessages
+            .filter { it.circleId == circleId }
+            .sortedWith(compareBy<StoredCircleMessage> { it.createdAtMillis }.thenBy { it.id })
+            .takeLast(limit.coerceAtLeast(1))
+            .map { it.toDomain(userId) }
+
+    fun sendCircleMessage(
+        circleId: String,
+        body: String,
+        plantId: String? = null,
+        plantName: String = "",
+        nowMillis: Long = System.currentTimeMillis(),
+        senderUserId: String = getCurrentUserId(),
+        senderDisplayNameOverride: String? = null,
+    ): CircleMessage {
+        if (circleList.none { it.id == circleId }) {
+            throw IllegalArgumentException("Garden Circle could not be found.")
+        }
+        val member = circleMembers.firstOrNull { it.circleId == circleId && it.userId == senderUserId }
+        val resolvedName = senderDisplayNameOverride?.takeIf { it.isNotBlank() }
+            ?: member?.displayName
+            ?: getSuggestedDisplayName()
+        val stored = StoredCircleMessage(
+            id = UUID.randomUUID().toString(),
+            circleId = circleId,
+            senderUserId = senderUserId,
+            senderDisplayName = GardenCircleValidator.sanitizeDisplayName(resolvedName),
+            body = body,
+            plantId = plantId?.trim()?.takeIf { it.isNotBlank() },
+            plantName = CircleChatValidator.sanitizePlantName(plantName),
+            createdAtMillis = nowMillis,
+        )
+        circleMessages.add(stored)
+        val domainForCurrent = stored.toDomain(getCurrentUserId())
+        circleChatEvents.tryEmit(circleId to CircleChatRealtimeEvent.MessageInserted(domainForCurrent))
+        return stored.toDomain(senderUserId)
+    }
+
+    fun deleteCircleMessage(
+        circleId: String,
+        messageId: String,
+        requesterUserId: String = getCurrentUserId(),
+    ) {
+        val target = circleMessages.firstOrNull { it.id == messageId && it.circleId == circleId } ?: return
+        if (target.senderUserId != requesterUserId) {
+            throw IllegalStateException("You can only delete your own messages.")
+        }
+        circleMessages.removeAll { it.id == messageId }
+        circleChatEvents.tryEmit(circleId to CircleChatRealtimeEvent.MessageDeleted(messageId))
+    }
+
+    fun observeCircleMessages(circleId: String): Flow<CircleChatRealtimeEvent> =
+        circleChatEvents
+            .filter { (targetCircleId, _) -> targetCircleId == circleId }
+            .map { (_, event) ->
+                when (event) {
+                    is CircleChatRealtimeEvent.MessageInserted -> {
+                        val currentUser = getCurrentUserId()
+                        event.copy(
+                            message = event.message.copy(isMine = event.message.senderUserId == currentUser),
+                        )
+                    }
+                    is CircleChatRealtimeEvent.MessageDeleted -> event
+                }
+            }
+
     fun clear() {
         userList.clear()
         plantList.clear()
@@ -305,9 +397,22 @@ object DatabaseMock {
         circleList.clear()
         circleMembers.clear()
         circlePlantLinks.clear()
+        circleMessages.clear()
         activeSession = false
         currentUserEmail = ""
     }
+
+    private fun StoredCircleMessage.toDomain(currentUserId: String): CircleMessage = CircleMessage(
+        id = id,
+        circleId = circleId,
+        senderUserId = senderUserId,
+        senderDisplayName = senderDisplayName,
+        body = body,
+        plantId = plantId,
+        plantName = plantName,
+        createdAtMillis = createdAtMillis,
+        isMine = senderUserId == currentUserId,
+    )
 
     private fun toGardenCircle(circle: StoredCircle, userId: String): GardenCircle = GardenCircle(
         id = circle.id,

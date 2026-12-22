@@ -73,7 +73,12 @@ class GardenCirclePresenterTest {
         )
 
         val view = FakeCircleView()
-        val presenter = GardenCirclePresenter(view = view, scope = this, clock = { now })
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            realtimeScope = backgroundScope,
+            clock = { now },
+        )
         presenter.loadCircle(circle.id)
         advanceUntilIdle()
 
@@ -114,7 +119,12 @@ class GardenCirclePresenterTest {
         DatabaseMock.setSharedPlants(circle.id, setOf("mp1"), now)
 
         val view = FakeCircleView()
-        val presenter = GardenCirclePresenter(view = view, scope = this, clock = { now })
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            realtimeScope = backgroundScope,
+            clock = { now },
+        )
         presenter.loadCircle(circle.id)
         advanceUntilIdle()
 

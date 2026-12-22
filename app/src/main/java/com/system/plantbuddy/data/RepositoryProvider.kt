@@ -2,6 +2,7 @@ package com.system.plantbuddy.data
 
 import android.content.Context
 import com.system.plantbuddy.data.supabase.SupabaseAuthRepository
+import com.system.plantbuddy.data.supabase.SupabaseCircleChatRepository
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.data.supabase.SupabaseGardenCircleRepository
 import com.system.plantbuddy.data.supabase.SupabasePlantJournalRepository
@@ -14,6 +15,7 @@ object RepositoryProvider {
         val appContext = context.applicationContext
         LocalPlantJournalCache.init(appContext)
         LocalGardenCircleCache.init(appContext)
+        LocalCircleChatCache.init(appContext)
     }
 
     fun authRepository(): AuthRepository =
@@ -49,5 +51,12 @@ object RepositoryProvider {
             SupabaseGardenCircleRepository()
         } else {
             MockGardenCircleRepository()
+        }
+
+    fun circleChatRepository(): CircleChatRepository =
+        if (SupabaseClientProvider.isConfigured) {
+            SupabaseCircleChatRepository()
+        } else {
+            MockCircleChatRepository()
         }
 }

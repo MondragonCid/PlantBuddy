@@ -4,12 +4,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.text.InputFilter
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -21,6 +23,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -30,27 +33,54 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.CircleMember
+import com.system.plantbuddy.data.model.CircleMessage
+import com.system.plantbuddy.data.model.SharedCirclePlant
 import com.system.plantbuddy.domain.GardenCircleValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
+import com.system.plantbuddy.ui.hideKeyboard
 
 class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
 
     private lateinit var presenter: GardenCircleContract.Presenter
     private lateinit var adapter: SharedCirclePlantAdapter
+    private lateinit var chatAdapter: CircleChatAdapter
+
+    private lateinit var rootView: View
     private lateinit var tvTitle: TextView
     private lateinit var tvHeaderMeta: TextView
     private lateinit var btnRenameCircle: ImageButton
     private lateinit var btnLeaveOrDeleteCircle: ImageButton
+
+    private lateinit var tabCirclePlants: View
+    private lateinit var ivTabCirclePlantsIcon: ImageView
+    private lateinit var tvTabCirclePlantsLabel: TextView
+    private lateinit var tabCircleChat: View
+    private lateinit var ivTabCircleChatIcon: ImageView
+    private lateinit var tvTabCircleChatLabel: TextView
+    private lateinit var tvCircleChatCountBadge: TextView
+
+    private lateinit var clCirclePlantsPanel: View
+    private lateinit var clCircleChatPanel: View
+
     private lateinit var tvInviteCode: TextView
     private lateinit var llMemberPebbles: LinearLayout
     private lateinit var btnOpenSharePlants: Button
     private lateinit var pbLoading: ProgressBar
     private lateinit var llEmptyFeed: View
     private lateinit var rvSharedPlants: RecyclerView
+
+    private lateinit var llCircleChatEmpty: View
+    private lateinit var rvCircleChatMessages: RecyclerView
+    private lateinit var llAttachedPlantPreview: View
+    private lateinit var tvAttachedPlantLabel: TextView
+    private lateinit var btnClearAttachedPlant: ImageButton
+    private lateinit var btnAttachSharedPlant: ImageButton
+    private lateinit var etCircleChatInput: EditText
+    private lateinit var btnSendCircleMessage: ImageButton
 
     private var circleId: String = ""
     private var latestState: GardenCircleUiState? = null
@@ -69,12 +99,25 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         configureEdgeToEdge(isDarkBackground = false)
         setContentView(R.layout.activity_garden_circle)
 
-        findViewById<View>(R.id.circleRoot).applyEdgeToEdgePadding(includeIme = true)
+        rootView = findViewById(R.id.circleRoot)
+        rootView.applyEdgeToEdgePadding(includeIme = true)
 
         tvTitle = findViewById(R.id.tvCircleTitle)
         tvHeaderMeta = findViewById(R.id.tvCircleHeaderMeta)
         btnRenameCircle = findViewById(R.id.btnRenameCircle)
         btnLeaveOrDeleteCircle = findViewById(R.id.btnLeaveOrDeleteCircle)
+
+        tabCirclePlants = findViewById(R.id.tabCirclePlants)
+        ivTabCirclePlantsIcon = findViewById(R.id.ivTabCirclePlantsIcon)
+        tvTabCirclePlantsLabel = findViewById(R.id.tvTabCirclePlantsLabel)
+        tabCircleChat = findViewById(R.id.tabCircleChat)
+        ivTabCircleChatIcon = findViewById(R.id.ivTabCircleChatIcon)
+        tvTabCircleChatLabel = findViewById(R.id.tvTabCircleChatLabel)
+        tvCircleChatCountBadge = findViewById(R.id.tvCircleChatCountBadge)
+
+        clCirclePlantsPanel = findViewById(R.id.clCirclePlantsPanel)
+        clCircleChatPanel = findViewById(R.id.clCircleChatPanel)
+
         tvInviteCode = findViewById(R.id.tvCircleInviteCodeValue)
         llMemberPebbles = findViewById(R.id.llMemberPebbles)
         btnOpenSharePlants = findViewById(R.id.btnOpenSharePlants)
@@ -82,30 +125,54 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         llEmptyFeed = findViewById(R.id.llCircleEmptyFeed)
         rvSharedPlants = findViewById(R.id.rvCircleSharedPlants)
 
+        llCircleChatEmpty = findViewById(R.id.llCircleChatEmpty)
+        rvCircleChatMessages = findViewById(R.id.rvCircleChatMessages)
+        llAttachedPlantPreview = findViewById(R.id.llAttachedPlantPreview)
+        tvAttachedPlantLabel = findViewById(R.id.tvAttachedPlantLabel)
+        btnClearAttachedPlant = findViewById(R.id.btnClearAttachedPlant)
+        btnAttachSharedPlant = findViewById(R.id.btnAttachSharedPlant)
+        etCircleChatInput = findViewById(R.id.etCircleChatInput)
+        btnSendCircleMessage = findViewById(R.id.btnSendCircleMessage)
+
         presenter = GardenCirclePresenter(
             view = this,
             scope = lifecycleScope,
             circleRepository = RepositoryProvider.gardenCircleRepository(),
             plantRepository = RepositoryProvider.plantRepository(),
+            chatRepository = RepositoryProvider.circleChatRepository(),
         )
 
         adapter = SharedCirclePlantAdapter { sharedPlant ->
-            if (!isNavigatingAway) {
-                isNavigatingAway = true
-                val detailIntent = if (sharedPlant.isOwnedByCurrentUser) {
-                    PlantDetailActivity.createIntent(this, sharedPlant.plant.id)
-                } else {
-                    PlantDetailActivity.createReadOnlyIntent(
-                        context = this,
-                        plantId = sharedPlant.plant.id,
-                        ownerDisplayName = sharedPlant.ownerDisplayName,
-                    )
-                }
-                startActivity(detailIntent)
-            }
+            openSharedPlantDetail(sharedPlant)
         }
         rvSharedPlants.layoutManager = LinearLayoutManager(this)
         rvSharedPlants.adapter = adapter
+
+        chatAdapter = CircleChatAdapter(
+            onTaggedPlantClick = { _, linkedPlant ->
+                if (linkedPlant != null) {
+                    openSharedPlantDetail(linkedPlant)
+                } else {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.circle_chat_plant_unshared_notice),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+            onDeleteMessageClick = { message ->
+                showDeleteMessageDialog(message)
+            },
+        )
+        rvCircleChatMessages.layoutManager = LinearLayoutManager(this).apply {
+            stackFromEnd = true
+        }
+        rvCircleChatMessages.adapter = chatAdapter
+
+        val initialTab = savedInstanceState?.getString(KEY_ACTIVE_TAB)
+            ?.let { runCatching { CircleSectionTab.valueOf(it) }.getOrNull() }
+            ?: CircleSectionTab.PLANTS
+        presenter.onTabSelected(initialTab)
 
         findViewById<View>(R.id.btnCircleBack).setOnClickListener { finish() }
         btnRenameCircle.setOnClickListener { showRenameDialog() }
@@ -113,6 +180,31 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         findViewById<View>(R.id.btnCopyInviteCode).setOnClickListener { copyInviteCode() }
         findViewById<View>(R.id.btnShareInviteCode).setOnClickListener { shareInviteCode() }
         btnOpenSharePlants.setOnClickListener { showSharePlantsSheet() }
+
+        tabCirclePlants.setOnClickListener {
+            hideKeyboard(rootView)
+            presenter.onTabSelected(CircleSectionTab.PLANTS)
+        }
+        tabCircleChat.setOnClickListener {
+            presenter.onTabSelected(CircleSectionTab.CHAT)
+        }
+
+        btnAttachSharedPlant.setOnClickListener { showTagSharedPlantSheet() }
+        btnClearAttachedPlant.setOnClickListener { presenter.onTagPlantSelected(null) }
+        btnSendCircleMessage.setOnClickListener { submitChatMessage() }
+        etCircleChatInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                submitChatMessage()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        latestState?.activeTab?.name?.let { outState.putString(KEY_ACTIVE_TAB, it) }
     }
 
     override fun onResume() {
@@ -121,18 +213,45 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         presenter.loadCircle(circleId)
     }
 
+    override fun onStop() {
+        presenter.stopRealtimeUpdates()
+        super.onStop()
+    }
+
+    private fun openSharedPlantDetail(sharedPlant: SharedCirclePlant) {
+        if (isNavigatingAway) return
+        isNavigatingAway = true
+        val detailIntent = if (sharedPlant.isOwnedByCurrentUser) {
+            PlantDetailActivity.createIntent(this, sharedPlant.plant.id)
+        } else {
+            PlantDetailActivity.createReadOnlyIntent(
+                context = this,
+                plantId = sharedPlant.plant.id,
+                ownerDisplayName = sharedPlant.ownerDisplayName,
+            )
+        }
+        startActivity(detailIntent)
+    }
+
+    private fun submitChatMessage() {
+        presenter.onSendMessage(etCircleChatInput.text?.toString().orEmpty())
+    }
+
     override fun render(state: GardenCircleUiState) {
         latestState = state
-        pbLoading.visibility = if (state.isLoading) View.VISIBLE else View.GONE
+        pbLoading.visibility = if (state.isLoading && state.circle == null) View.VISIBLE else View.GONE
+        renderTabState(state.activeTab, state.messages.size)
+
         val circle = state.circle ?: return
 
         tvTitle.text = circle.name
         tvHeaderMeta.text = if (state.members.size == 1) {
-            getString(R.string.circle_header_meta_single)
+            getString(R.string.circle_header_meta_live_single)
         } else {
-            getString(R.string.circle_header_meta, state.members.size)
+            getString(R.string.circle_header_meta_live, state.members.size)
         }
         tvInviteCode.text = circle.inviteCode
+        etCircleChatInput.hint = getString(R.string.circle_chat_composer_hint, circle.name)
 
         btnRenameCircle.visibility = if (circle.isCurrentUserOwner) View.VISIBLE else View.GONE
         btnLeaveOrDeleteCircle.setImageResource(
@@ -155,6 +274,159 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
             rvSharedPlants.visibility = View.VISIBLE
             adapter.updateData(state.visiblePlants)
         }
+
+        // Chat Panel state
+        if (!state.isLoading && state.messages.isEmpty()) {
+            llCircleChatEmpty.visibility = View.VISIBLE
+            rvCircleChatMessages.visibility = View.INVISIBLE
+            chatAdapter.updateData(emptyList(), state.allSharedPlants)
+        } else {
+            llCircleChatEmpty.visibility = View.GONE
+            rvCircleChatMessages.visibility = View.VISIBLE
+            chatAdapter.updateData(state.messages, state.allSharedPlants)
+        }
+
+        val draft = state.taggedPlantDraft
+        if (draft != null) {
+            llAttachedPlantPreview.visibility = View.VISIBLE
+            tvAttachedPlantLabel.text = getString(R.string.circle_chat_tagged_prefix, draft.plantName)
+        } else {
+            llAttachedPlantPreview.visibility = View.GONE
+        }
+
+        btnSendCircleMessage.isEnabled = !state.isSendingMessage
+        btnSendCircleMessage.alpha = if (state.isSendingMessage) 0.55f else 1f
+        btnAttachSharedPlant.isEnabled = !state.isSendingMessage
+    }
+
+    private fun renderTabState(activeTab: CircleSectionTab, messageCount: Int) {
+        val isPlants = activeTab == CircleSectionTab.PLANTS
+        clCirclePlantsPanel.visibility = if (isPlants) View.VISIBLE else View.GONE
+        clCircleChatPanel.visibility = if (isPlants) View.GONE else View.VISIBLE
+
+        val activeColor = ContextCompat.getColor(this, R.color.dark_forest)
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_muted)
+
+        tabCirclePlants.setBackgroundResource(if (isPlants) R.drawable.bg_linen_tab_active else 0)
+        tvTabCirclePlantsLabel.setTextColor(if (isPlants) activeColor else inactiveColor)
+        ImageViewCompat.setImageTintList(
+            ivTabCirclePlantsIcon,
+            ColorStateList.valueOf(if (isPlants) activeColor else inactiveColor),
+        )
+
+        tabCircleChat.setBackgroundResource(if (!isPlants) R.drawable.bg_linen_tab_active else 0)
+        tvTabCircleChatLabel.setTextColor(if (!isPlants) activeColor else inactiveColor)
+        ImageViewCompat.setImageTintList(
+            ivTabCircleChatIcon,
+            ColorStateList.valueOf(if (!isPlants) activeColor else inactiveColor),
+        )
+
+        if (messageCount > 0) {
+            tvCircleChatCountBadge.visibility = View.VISIBLE
+            tvCircleChatCountBadge.text = messageCount.toString()
+        } else {
+            tvCircleChatCountBadge.visibility = View.GONE
+        }
+    }
+
+    override fun clearChatComposerInput() {
+        etCircleChatInput.text?.clear()
+    }
+
+    override fun scrollChatToBottom() {
+        val count = chatAdapter.itemCount
+        if (count > 0) {
+            rvCircleChatMessages.post {
+                val targetIndex = (chatAdapter.itemCount - 1).coerceAtLeast(0)
+                if (chatAdapter.itemCount > 0) {
+                    rvCircleChatMessages.smoothScrollToPosition(targetIndex)
+                }
+            }
+        }
+    }
+
+    private fun showTagSharedPlantSheet() {
+        val state = latestState ?: return
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_tag_shared_plant, null)
+        sheet.setContentView(view)
+        (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        val tvEmpty = view.findViewById<TextView>(R.id.tvNoTaggablePlants)
+        val container = view.findViewById<LinearLayout>(R.id.llTaggablePlantsContainer)
+        val btnSecondary = view.findViewById<Button>(R.id.btnTagPickerSecondaryAction)
+
+        val mySharedPlants = state.allSharedPlants.filter { it.isOwnedByCurrentUser }
+        if (mySharedPlants.isEmpty()) {
+            tvEmpty.visibility = View.VISIBLE
+            container.visibility = View.GONE
+            btnSecondary.setText(R.string.circle_chat_picker_open_share)
+            btnSecondary.setOnClickListener {
+                sheet.dismiss()
+                showSharePlantsSheet()
+            }
+        } else {
+            tvEmpty.visibility = View.GONE
+            container.visibility = View.VISIBLE
+            val thumbPx = (42 * resources.displayMetrics.density).toInt()
+            val inflater = LayoutInflater.from(this)
+            val currentTagId = state.taggedPlantDraft?.plantId
+
+            mySharedPlants.forEach { shared ->
+                val row = inflater.inflate(R.layout.item_shareable_plant_choice, container, false)
+                val ivPhoto = row.findViewById<ImageView>(R.id.ivShareChoicePhoto)
+                val tvName = row.findViewById<TextView>(R.id.tvShareChoiceName)
+                val tvStatus = row.findViewById<TextView>(R.id.tvShareChoiceStatus)
+                tvName.text = shared.plant.name
+
+                val bestPhotoUri = shared.timelineSummary.latestPhoto?.photo?.imageUri
+                    ?.takeIf { it.isNotBlank() }
+                    ?: shared.plant.imageUri
+                PlantImageLoader.loadThumbnail(ivPhoto, bestPhotoUri, thumbPx)
+
+                val isSelected = shared.plant.id == currentTagId
+                row.setBackgroundResource(
+                    if (isSelected) R.drawable.bg_status_badge else R.drawable.bg_rhythm_chip_unselected,
+                )
+                tvStatus.text = if (shared.timelineSummary.totalSnapshots > 0) {
+                    getString(R.string.circle_chat_plant_card_yours_photos, shared.timelineSummary.totalSnapshots)
+                } else {
+                    getString(R.string.share_status_shared)
+                }
+                tvStatus.setTextColor(
+                    ContextCompat.getColor(
+                        this,
+                        if (isSelected) R.color.brand_green else R.color.text_muted,
+                    ),
+                )
+
+                row.setOnClickListener {
+                    presenter.onTagPlantSelected(shared.plant.id)
+                    sheet.dismiss()
+                    etCircleChatInput.requestFocus()
+                }
+                container.addView(row)
+            }
+
+            btnSecondary.setText(R.string.btn_cancel)
+            btnSecondary.setOnClickListener { sheet.dismiss() }
+        }
+
+        sheet.show()
+    }
+
+    private fun showDeleteMessageDialog(message: CircleMessage) {
+        if (!message.isMine) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_delete_message_title)
+            .setMessage(R.string.dialog_delete_message_body)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_delete_confirm) { _, _ ->
+                presenter.onDeleteMessage(message.id)
+            }
+            .show()
     }
 
     private fun renderMemberPebbles(members: List<CircleMember>, selectedUserId: String?) {
@@ -349,6 +621,7 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
             GardenCircleNotice.SHARED_PLANTS_UPDATED -> getString(R.string.msg_shared_plants_updated)
             GardenCircleNotice.LEFT_CIRCLE -> getString(R.string.msg_circle_left)
             GardenCircleNotice.DELETED_CIRCLE -> getString(R.string.msg_circle_deleted)
+            GardenCircleNotice.MESSAGE_DELETED -> getString(R.string.msg_chat_message_deleted)
         }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
@@ -373,6 +646,7 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
 
     companion object {
         const val EXTRA_CIRCLE_ID = "extra_circle_id"
+        private const val KEY_ACTIVE_TAB = "key_active_circle_tab"
 
         fun createIntent(context: Context, circleId: String): Intent =
             Intent(context, GardenCircleActivity::class.java).apply {

@@ -42,7 +42,7 @@
             android:textColor="@color/dark_forest"
             android:textSize="22sp"
             android:textStyle="bold"
-            tools:text="Plant Squad" />
+            tools:text="Sunday Growers" />
 
         <TextView
             android:id="@+id/tvCircleHeaderMeta"
@@ -52,7 +52,7 @@
             android:textColor="@color/text_muted"
             android:textSize="12sp"
             android:textStyle="italic"
-            tools:text="3 members · Shared journal" />
+            tools:text="3 members · Live Circle" />
     </LinearLayout>
 
     <ImageButton
@@ -83,112 +83,442 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/btnCircleBack" />
 
-    <!-- Invite Code Strip -->
+    <!-- Pressed-Linen 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
     <LinearLayout
-        android:id="@+id/llInviteStrip"
+        android:id="@+id/llCircleModeTray"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/tab_tray_height"
         android:layout_marginHorizontal="20dp"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_herbarium_note_card"
+        android:layout_marginTop="14dp"
+        android:background="@drawable/bg_linen_tab_tray"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
+        android:padding="@dimen/tab_tray_padding"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/btnCircleBack">
 
         <LinearLayout
+            android:id="@+id/tabCirclePlants"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:background="@drawable/bg_linen_tab_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp">
+
+            <ImageView
+                android:id="@+id/ivTabCirclePlantsIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sprout" />
 
             <TextView
+                android:id="@+id/tvTabCirclePlantsLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/circle_invite_code_label"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/circle_tab_plants"
+                android:textColor="@color/dark_forest"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabCircleChat"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp">
+
+            <ImageView
+                android:id="@+id/ivTabCircleChatIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_chat_bubble" />
+
+            <TextView
+                android:id="@+id/tvTabCircleChatLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/circle_tab_chat"
                 android:textColor="@color/text_muted"
-                android:textSize="9.5sp"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/tvCircleInviteCodeValue"
+                android:id="@+id/tvCircleChatCountBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.16"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_status_badge"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="1dp"
                 android:textColor="@color/brand_green_tonal_text"
-                android:textSize="18sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
-                tools:text="K8M4P2" />
+                android:visibility="gone"
+                tools:text="4"
+                tools:visibility="visible" />
         </LinearLayout>
-
-        <ImageButton
-            android:id="@+id/btnCopyInviteCode"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_rounded_light_green"
-            android:contentDescription="@string/content_desc_copy_code"
-            android:padding="11dp"
-            android:src="@drawable/ic_copy" />
-
-        <ImageButton
-            android:id="@+id/btnShareInviteCode"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_light_circle_button"
-            android:contentDescription="@string/content_desc_share_code"
-            android:padding="11dp"
-            android:src="@drawable/ic_share" />
     </LinearLayout>
 
-    <!-- Member Filter Pebbles + Share My Plants Button -->
-    <LinearLayout
-        android:id="@+id/llCircleControls"
+    <!-- PANEL 1: SHARED PLANTS -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/clCirclePlantsPanel"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginTop="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llInviteStrip">
+        app:layout_constraintTop_toBottomOf="@+id/llCircleModeTray">
 
-        <HorizontalScrollView
+        <!-- Invite Code Strip -->
+        <LinearLayout
+            android:id="@+id/llInviteStrip"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:layout_weight="1"
-            android:scrollbars="none">
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_herbarium_note_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
 
             <LinearLayout
-                android:id="@+id/llMemberPebbles"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="@string/circle_invite_code_label"
+                    android:textColor="@color/text_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCircleInviteCodeValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.16"
+                    android:textColor="@color/brand_green_tonal_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    tools:text="K8M4P2" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnCopyInviteCode"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_rounded_light_green"
+                android:contentDescription="@string/content_desc_copy_code"
+                android:padding="11dp"
+                android:src="@drawable/ic_copy" />
+
+            <ImageButton
+                android:id="@+id/btnShareInviteCode"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_light_circle_button"
+                android:contentDescription="@string/content_desc_share_code"
+                android:padding="11dp"
+                android:src="@drawable/ic_share" />
+        </LinearLayout>
+
+        <!-- Member Filter Pebbles + Share My Plants Button -->
+        <LinearLayout
+            android:id="@+id/llCircleControls"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llInviteStrip">
+
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/llMemberPebbles"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnOpenSharePlants"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_terracotta_button"
+                android:elevation="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:stateListAnimator="@null"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                tools:text="+ Share (1)" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/llCircleEmptyFeed"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="36dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llCircleControls">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_empty_state_circle">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sprout" />
+            </FrameLayout>
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
+                android:fontFamily="serif"
+                android:gravity="center"
+                android:text="@string/circle_empty_feed"
+                android:textColor="@color/text_empty_state"
+                android:textSize="14.5sp"
+                android:textStyle="italic" />
+        </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnOpenSharePlants"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_terracotta_button"
-            android:elevation="0dp"
-            android:minWidth="0dp"
-            android:paddingHorizontal="14dp"
-            android:stateListAnimator="@null"
-            android:textColor="@color/white"
-            android:textSize="11.5sp"
-            android:textStyle="bold"
-            android:textAllCaps="false"
-            tools:text="+ Share (1)" />
-    </LinearLayout>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvCircleSharedPlants"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="24dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llCircleControls"
+            tools:listitem="@layout/item_shared_circle_plant" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- PANEL 2: CIRCLE GROUP CHAT -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/clCircleChatPanel"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/llCircleModeTray"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/llCircleChatEmpty"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="36dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/llAttachedPlantPreview"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <FrameLayout
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_empty_state_circle">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chat_bubble"
+                    app:tint="@color/brand_green" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:gravity="center"
+                android:text="@string/circle_chat_empty"
+                android:textColor="@color/text_empty_state"
+                android:textSize="14.5sp"
+                android:textStyle="italic" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvCircleChatMessages"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="10dp"
+            app:layout_constraintBottom_toTopOf="@+id/llAttachedPlantPreview"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Tagged Plant Preview Pill above composer -->
+        <LinearLayout
+            android:id="@+id/llAttachedPlantPreview"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_status_badge"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="7dp"
+            android:visibility="gone"
+            app:layout_constraintBottom_toTopOf="@+id/llChatComposerBar"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            tools:visibility="visible">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sprout"
+                app:tint="@color/brand_green_tonal_text" />
+
+            <TextView
+                android:id="@+id/tvAttachedPlantLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/brand_green_tonal_text"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                tools:text="Tagged: Monstera Deliciosa" />
+
+            <ImageButton
+                android:id="@+id/btnClearAttachedPlant"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/circle_chat_remove_tag_desc"
+                android:padding="5dp"
+                android:src="@drawable/ic_close"
+                app:tint="@color/brand_green_tonal_text" />
+        </LinearLayout>
+
+        <!-- Botanical Pill Composer -->
+        <LinearLayout
+            android:id="@+id/llChatComposerBar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_chat_composer_pill"
+            android:elevation="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="5dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <ImageButton
+                android:id="@+id/btnAttachSharedPlant"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_rounded_light_green"
+                android:contentDescription="@string/circle_chat_attach_plant_desc"
+                android:padding="9dp"
+                android:src="@drawable/ic_sprout"
+                app:tint="@color/brand_green_tonal_text" />
+
+            <EditText
+                android:id="@+id/etCircleChatInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="10dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/circle_chat_composer_hint_default"
+                android:imeOptions="actionSend"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLength="500"
+                android:maxLines="4"
+                android:minHeight="38dp"
+                android:paddingVertical="6dp"
+                android:textColor="@color/dark_forest"
+                android:textColorHint="@color/text_hint"
+                android:textSize="14sp" />
+
+            <ImageButton
+                android:id="@+id/btnSendCircleMessage"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_circle_green_button"
+                android:contentDescription="@string/circle_chat_send_desc"
+                android:padding="9dp"
+                android:src="@drawable/ic_send_paper_plane" />
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ProgressBar
         android:id="@+id/pbCircleLoading"
@@ -199,59 +529,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llCircleControls" />
-
-    <LinearLayout
-        android:id="@+id/llCircleEmptyFeed"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="36dp"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llCircleControls">
-
-        <FrameLayout
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/bg_empty_state_circle">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_sprout" />
-        </FrameLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="serif"
-            android:gravity="center"
-            android:text="@string/circle_empty_feed"
-            android:textColor="@color/text_empty_state"
-            android:textSize="14.5sp"
-            android:textStyle="italic" />
-    </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvCircleSharedPlants"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:clipToPadding="false"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="2dp"
-        android:paddingBottom="24dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llCircleControls"
-        tools:listitem="@layout/item_shared_circle_plant" />
+        app:layout_constraintTop_toBottomOf="@+id/llCircleModeTray" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

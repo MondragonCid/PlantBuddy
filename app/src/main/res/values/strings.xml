@@ -271,4 +271,36 @@
     <string name="err_circle_owner_only">Only the circle owner can rename or dissolve this circle.</string>
     <string name="err_circle_load_failed">Unable to load Garden Circle.</string>
     <string name="err_circle_action_failed">Unable to update Garden Circle. Please try again.</string>
+
+    <!-- Circle Group Chat -->
+    <string name="circle_tab_plants">Shared Plants</string>
+    <string name="circle_tab_chat">Circle Chat</string>
+    <string name="circle_header_meta_live">%1$d members · Live Circle</string>
+    <string name="circle_header_meta_live_single">1 member · Live Circle</string>
+    <string name="circle_chat_empty">No field notes in chat yet.\nSay hello or tag one of your shared plants!</string>
+    <string name="circle_chat_composer_hint">Write a note to %1$s…</string>
+    <string name="circle_chat_composer_hint_default">Write a note to this circle…</string>
+    <string name="circle_chat_attach_plant_desc">Tag a shared plant</string>
+    <string name="circle_chat_send_desc">Send message</string>
+    <string name="circle_chat_tagged_prefix">Tagged: %1$s</string>
+    <string name="circle_chat_remove_tag_desc">Remove tagged plant</string>
+    <string name="circle_chat_picker_title">Tag a Shared Plant</string>
+    <string name="circle_chat_picker_sub">Attach one of your shared plants in this circle as a tappable card.</string>
+    <string name="circle_chat_picker_empty">Share one of your plants to this Circle first so friends can open it from chat!</string>
+    <string name="circle_chat_picker_open_share">Share Plants Now</string>
+    <string name="circle_chat_plant_card_view">View →</string>
+    <string name="circle_chat_plant_card_yours">Your plant</string>
+    <string name="circle_chat_plant_card_yours_photos">Your plant · %1$d photos</string>
+    <string name="circle_chat_plant_card_member">%1$s\'s plant</string>
+    <string name="circle_chat_plant_card_member_photos">%1$s\'s plant · %2$d photos</string>
+    <string name="circle_chat_plant_card_shared">Shared plant</string>
+    <string name="circle_chat_plant_unshared_notice">This plant is no longer on the shared shelf.</string>
+    <string name="circle_chat_action_delete">Delete</string>
+    <string name="dialog_delete_message_title">Delete Message?</string>
+    <string name="dialog_delete_message_body">Remove this message from the Circle chat for everyone?</string>
+    <string name="msg_chat_message_deleted">Message deleted.</string>
+    <string name="err_chat_empty">Write a message or tag a plant first.</string>
+    <string name="err_chat_too_long">Messages can be up to 500 characters.</string>
+    <string name="err_chat_send_failed">Unable to send message. Please try again.</string>
+    <string name="err_chat_delete_failed">Unable to delete message.</string>
 </resources>
