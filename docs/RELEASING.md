@@ -2,18 +2,37 @@
 
 This guide covers building, sharing, and updating the PlantBuddy Android APK directly with friends (outside Google Play).
 
-## Building a new APK update
+## Building a new APK update (1 command)
 1. Open `app/build.gradle.kts` and update:
    - `versionCode` — **increase by 1** (for example, `1` → `2`).
    - `versionName` — update the visible version (for example, `"1.0"` → `"1.1"`).
-2. Run the tests and build the signed release APK:
+2. Run the automated release builder from the repo root:
    ```powershell
-   .\gradlew.bat clean testDebugUnitTest assembleRelease
+   powershell -ExecutionPolicy Bypass -File .\tools\build_apk.ps1 -OpenFolder
    ```
-3. Take the generated file:
-   `app/build/outputs/apk/release/app-release.apk`
-4. Copy and rename it (for example, `release/PlantBuddy-v1.1.apk`). The `release/` folder is gitignored so APKs stay out of git.
-5. Share that `.apk` file with your friends.
+   *(Pass `-Force` if you intentionally want to rebuild the same version, or `-Clean` for a full clean build.)*
+   The script automatically checks `local.properties` and your release keystore, runs all unit tests, builds `assembleRelease`, verifies the certificate SHA-256 with `apksigner`, and writes `release/PlantBuddy-v<versionName>.apk`.
+
+<details>
+<summary>Manual Gradle equivalent (without the helper script)</summary>
+
+```powershell
+.\gradlew.bat clean testDebugUnitTest assembleRelease
+```
+Then copy `app/build/outputs/apk/release/app-release.apk` to `release/PlantBuddy-v<versionName>.apk`.
+</details>
+
+## Uploading & sharing the APK ("GitHub Releases" or Drive)
+Once `release/PlantBuddy-v1.0.apk` (or a newer version) is built, pick whichever way is easiest for your friends:
+
+- **Option 1 — GitHub Releases (cleanest download link for updates):**
+  1. Push your tag/branch if desired, or open **https://github.com/MondragonCid/PlantBuddy/releases/new** in your browser.
+  2. Under **Choose a tag**, type `v1.0` (or `v1.1`, etc.) and click **Create new tag on publish**.
+  3. Add a title (e.g., `PlantBuddy v1.0`) and short notes.
+  4. Drag and drop **`E:\PlantBuddyApplication\release\PlantBuddy-v1.0.apk`** into the *"Attach binaries by dropping them here"* box.
+  5. Click **Publish release** and send your friends the release link — tapping the `.apk` asset downloads it straight to their phone.
+- **Option 2 — Google Drive / Messenger / Discord / Telegram:**
+  Upload `E:\PlantBuddyApplication\release\PlantBuddy-v1.0.apk` to a shared Drive folder (set access to *"Anyone with the link → Viewer"*) or send the `.apk` file directly in chat.
 
 ## How friends update (without losing progress)
 1. Download the new `.apk` file.

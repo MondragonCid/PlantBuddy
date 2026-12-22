@@ -38,7 +38,7 @@
 ### D. Release v1.0 (sideload APK for friends, 2026-12-22)
 - **Fixed failing unit test (`CircleChatPresenterTest`):** the test passed `realtimeScope = backgroundScope`, and `advanceUntilIdle()` in `kotlinx-coroutines-test` 1.11 skips `backgroundScope` work, so the realtime collector never processed emitted events. Added `runCurrent()` after `advanceUntilIdle()` at the three message/delete assertions. Root cause was test-only; `GardenCirclePresenter.kt` was unchanged.
 - **Supabase setup helpers:** added read-only [`supabase/verify_setup.sql`](supabase/verify_setup.sql) and [`supabase/README.md`](supabase/README.md) documenting the exact run order of all 5 idempotent scripts (`plants` + storage → `rls_policies.sql` → growth timeline → garden circles → group chat).
-- **Update safety & release docs:** added a version-bump reminder above `versionCode` in `app/build.gradle.kts` (kept `compileSdk = release(37)`), and added [`docs/RELEASING.md`](docs/RELEASING.md).
+- **Update safety & release docs:** added a version-bump reminder above `versionCode` in `app/build.gradle.kts` (kept `compileSdk = release(37)`), added one-command release builder [`tools/build_apk.ps1`](tools/build_apk.ps1), and added [`docs/RELEASING.md`](docs/RELEASING.md).
 - **Signed APK:** `release/PlantBuddy-v1.0.apk` (copied from `app/build/outputs/apk/release/app-release.apk`; `release/` is gitignored).
 - **Signing cert SHA-256:** `880094667cc30615775e70996b1070e3a49a52e3a25cdc513348dad7008ebd60`
 
