@@ -1,6 +1,7 @@
 package com.system.plantbuddy.data
 
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.domain.GardenCircleValidator
 
 enum class AuthProvider(val displayName: String) {
     EMAIL("Email"),
@@ -21,6 +22,8 @@ interface AuthRepository {
     suspend fun signInWithProvider(provider: AuthProvider): AuthResult
     suspend fun hasActiveSession(): Boolean
     suspend fun signOut()
+    suspend fun getCurrentUserId(): String = "local-user"
+    suspend fun getSuggestedDisplayName(): String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
 }
 
 class MockAuthRepository : AuthRepository {
@@ -54,4 +57,8 @@ class MockAuthRepository : AuthRepository {
     override suspend fun signOut() {
         DatabaseMock.signOut()
     }
+
+    override suspend fun getCurrentUserId(): String = DatabaseMock.getCurrentUserId()
+
+    override suspend fun getSuggestedDisplayName(): String = DatabaseMock.getSuggestedDisplayName()
 }

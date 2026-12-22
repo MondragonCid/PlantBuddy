@@ -19,6 +19,7 @@ import java.util.Date
  * Renders the continuous vertical botanical vine Growth Timeline inside [PlantDetailActivity].
  */
 class TimelineSnapshotAdapter(
+    private val isReadOnly: Boolean = false,
     private val onSnapshotClick: (AnnotatedPlantPhoto) -> Unit,
     private val onDeleteSnapshotClick: (AnnotatedPlantPhoto) -> Unit,
 ) : RecyclerView.Adapter<TimelineSnapshotAdapter.SnapshotViewHolder>() {
@@ -99,9 +100,10 @@ class TimelineSnapshotAdapter(
                 onSnapshotClick(entries[pos])
             }
         }
+        holder.btnDelete.visibility = if (isReadOnly) View.GONE else View.VISIBLE
         holder.btnDelete.setOnClickListener {
             val pos = holder.bindingAdapterPosition
-            if (pos != RecyclerView.NO_POSITION) {
+            if (!isReadOnly && (pos != RecyclerView.NO_POSITION)) {
                 onDeleteSnapshotClick(entries[pos])
             }
         }

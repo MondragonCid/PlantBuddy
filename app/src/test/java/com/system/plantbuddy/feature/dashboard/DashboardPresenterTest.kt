@@ -7,6 +7,7 @@ import com.system.plantbuddy.data.DatabaseMock
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
+import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.model.User
@@ -33,6 +34,8 @@ class DashboardPresenterTest {
     private class FakeDashboardView : DashboardContract.View {
         var displayedPlants: List<Plant> = emptyList()
         var displayedTimelines: List<PlantTimelineSummary> = emptyList()
+        var displayedCircles: List<GardenCircle> = emptyList()
+        var lastCircleResult: Pair<GardenCircle, Boolean>? = null
         var timelineDueCount: Int = 0
         var checkInSavedPlantName: String? = null
         var isEmptyShown = false
@@ -48,6 +51,14 @@ class DashboardPresenterTest {
         override fun showTimelines(summaries: List<PlantTimelineSummary>, dueCount: Int) {
             displayedTimelines = summaries
             timelineDueCount = dueCount
+        }
+
+        override fun showCircles(circles: List<GardenCircle>, suggestedDisplayName: String) {
+            displayedCircles = circles
+        }
+
+        override fun onCircleCreatedOrJoined(circle: GardenCircle, wasCreated: Boolean) {
+            lastCircleResult = circle to wasCreated
         }
 
         override fun onCheckInSaved(plantName: String) {
@@ -494,5 +505,32 @@ class DashboardPresenterTest {
         assertEquals(listOf("p1"), photoCancelledIds)
         assertTrue(photoStorage.deletedRefs.contains(originUri))
         assertTrue(photoStorage.deletedRefs.contains("content://img/day5"))
+    }
+
+    @Test
+    fun createAndJoinCircle_validateInputsAndEmitCircleEvents() = runTest {
+        val now = 10_000_000_000L
+        DatabaseMock.registerUser(User("max@example.com", "Plant123!"))
+
+        val view = FakeDashboardView()
+        val presenter = DashboardPresenter(view = view, scheduler = FakeScheduler(), scope = this, clock = { now })
+
+        presenter.createCircle("   ", "Max")
+        assertEquals("Please enter a circle name (1–50 characters).", view.lastError)
+
+        presenter.joinCircle("BAD", "Max")
+        assertEquals("Please enter a valid 6-character invite code.", view.lastError)
+
+        presenter.createCircle("Plant Squad", "Max")
+        advanceUntilIdle()
+        assertEquals(1, view.displayedCircles.size)
+        assertEquals("Plant Squad", view.lastCircleResult?.first?.name)
+        assertEquals(true, view.lastCircleResult?.second)
+
+        val code = view.displayedCircles.single().inviteCode
+        presenter.joinCircle(code.lowercase(), "Maximus")
+        advanceUntilIdle()
+        assertEquals(false, view.lastCircleResult?.second)
+        assertEquals(code, view.lastCircleResult?.first?.inviteCode)
     }
 }

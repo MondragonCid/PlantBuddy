@@ -4,6 +4,7 @@ import com.system.plantbuddy.data.model.PlantPhoto
 
 interface PlantJournalRepository {
     suspend fun getPhotosForPlant(plantId: String): List<PlantPhoto>
+    suspend fun getSharedPhotosForPlant(plantId: String): List<PlantPhoto> = getPhotosForPlant(plantId)
     suspend fun getAllPhotos(): List<PlantPhoto>
     suspend fun addPhoto(photo: PlantPhoto)
     suspend fun deletePhoto(photoId: String)
@@ -12,6 +13,9 @@ interface PlantJournalRepository {
 
 class MockPlantJournalRepository : PlantJournalRepository {
     override suspend fun getPhotosForPlant(plantId: String): List<PlantPhoto> =
+        DatabaseMock.getPhotosForPlant(plantId)
+
+    override suspend fun getSharedPhotosForPlant(plantId: String): List<PlantPhoto> =
         DatabaseMock.getPhotosForPlant(plantId)
 
     override suspend fun getAllPhotos(): List<PlantPhoto> =

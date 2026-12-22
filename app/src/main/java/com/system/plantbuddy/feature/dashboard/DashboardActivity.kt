@@ -4,12 +4,14 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -24,12 +26,17 @@ import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
+import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.GardenCircleValidator
 import com.system.plantbuddy.domain.PlantTimelineSummary
 import com.system.plantbuddy.feature.addplant.AddPlantActivity
 import com.system.plantbuddy.feature.auth.login.LoginActivity
+import com.system.plantbuddy.feature.circles.GardenCircleActivity
 import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
@@ -47,6 +54,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private enum class DashboardTab {
         PLANTS,
         TIMELINES,
+        CIRCLES,
     }
 
     private lateinit var presenter: DashboardContract.Presenter
@@ -55,15 +63,23 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private lateinit var tvHeaderSubtitle: TextView
     private lateinit var tabMyPlants: View
     private lateinit var tabTimelines: View
+    private lateinit var tabCircles: View
     private lateinit var ivTabPlantsIcon: ImageView
     private lateinit var tvTabPlantsLabel: TextView
     private lateinit var ivTabTimelinesIcon: ImageView
     private lateinit var tvTabTimelinesLabel: TextView
+    private lateinit var ivTabCirclesIcon: ImageView
+    private lateinit var tvTabCirclesLabel: TextView
     private lateinit var tvTimelinesDueBadge: TextView
+    private lateinit var llSearchBar: View
+    private lateinit var llCirclesActionRow: View
+    private lateinit var btnAddPlant: Button
     private lateinit var rvPlants: RecyclerView
     private lateinit var rvTimelines: RecyclerView
+    private lateinit var rvCircles: RecyclerView
     private lateinit var plantAdapter: PlantAdapter
     private lateinit var timelineAdapter: TimelineCollectionAdapter
+    private lateinit var circleListAdapter: GardenCircleListAdapter
     private lateinit var llEmptyState: View
     private lateinit var ivEmptyIcon: ImageView
     private lateinit var tvEmptyState: TextView
@@ -73,6 +89,8 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private var activeTab: DashboardTab = DashboardTab.PLANTS
     private var latestPlantsCount: Int = 0
     private var latestTimelinesCount: Int = 0
+    private var latestCirclesCount: Int = 0
+    private var suggestedDisplayName: String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
     private var latestEmptyWasSearch: Boolean = false
     private var isEmptyShowing: Boolean = false
     private var latestThirstyCount: Int = 0
@@ -81,6 +99,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private var isNavigatingAway = false
     private var pendingThumbnailRefresh = false
     private var isLoggingOut = false
+    private var activeCircleSheet: BottomSheetDialog? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -112,6 +131,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
             photoStorage = RepositoryProvider.plantPhotoStorage(),
             journalRepository = RepositoryProvider.plantJournalRepository(),
             photoReminderScheduler = PhotoReminderScheduler(applicationContext),
+            circleRepository = RepositoryProvider.gardenCircleRepository(),
         )
 
         findViewById<View>(R.id.dashboardRoot).applyEdgeToEdgePadding(includeIme = false)
@@ -120,23 +140,30 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle)
         tabMyPlants = findViewById(R.id.tabMyPlants)
         tabTimelines = findViewById(R.id.tabTimelines)
+        tabCircles = findViewById(R.id.tabCircles)
         ivTabPlantsIcon = findViewById(R.id.ivTabPlantsIcon)
         tvTabPlantsLabel = findViewById(R.id.tvTabPlantsLabel)
         ivTabTimelinesIcon = findViewById(R.id.ivTabTimelinesIcon)
         tvTabTimelinesLabel = findViewById(R.id.tvTabTimelinesLabel)
+        ivTabCirclesIcon = findViewById(R.id.ivTabCirclesIcon)
+        tvTabCirclesLabel = findViewById(R.id.tvTabCirclesLabel)
         tvTimelinesDueBadge = findViewById(R.id.tvTimelinesDueBadge)
+        llSearchBar = findViewById(R.id.llSearchBar)
+        llCirclesActionRow = findViewById(R.id.llCirclesActionRow)
         rvPlants = findViewById(R.id.rvPlants)
         rvTimelines = findViewById(R.id.rvTimelines)
+        rvCircles = findViewById(R.id.rvCircles)
         llEmptyState = findViewById(R.id.llEmptyState)
         ivEmptyIcon = findViewById(R.id.ivEmptyIcon)
         tvEmptyState = findViewById(R.id.tvEmptyState)
         etSearch = findViewById(R.id.etSearch)
         btnClearSearch = findViewById(R.id.btnClearSearch)
-        val btnAddPlant = findViewById<Button>(R.id.btnAddPlant)
+        btnAddPlant = findViewById(R.id.btnAddPlant)
         val btnLogout = findViewById<Button>(R.id.btnLogout)
 
         rvPlants.applyImeBottomPadding()
         rvTimelines.applyImeBottomPadding()
+        rvCircles.applyImeBottomPadding()
 
         plantAdapter = PlantAdapter(
             presenter = presenter,
@@ -153,12 +180,22 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         rvTimelines.layoutManager = LinearLayoutManager(this)
         rvTimelines.adapter = timelineAdapter
 
+        circleListAdapter = GardenCircleListAdapter { circle ->
+            openGardenCircle(circle.id)
+        }
+        rvCircles.layoutManager = LinearLayoutManager(this)
+        rvCircles.adapter = circleListAdapter
+
         activeTab = savedInstanceState?.getString(KEY_ACTIVE_TAB)?.let { saved ->
             DashboardTab.entries.firstOrNull { it.name == saved }
         } ?: DashboardTab.PLANTS
 
         tabMyPlants.setOnClickListener { selectTab(DashboardTab.PLANTS) }
         tabTimelines.setOnClickListener { selectTab(DashboardTab.TIMELINES) }
+        tabCircles.setOnClickListener { selectTab(DashboardTab.CIRCLES) }
+
+        findViewById<View>(R.id.btnCreateCircle).setOnClickListener { showCreateCircleSheet() }
+        findViewById<View>(R.id.btnJoinCircle).setOnClickListener { showJoinCircleSheet() }
 
         btnAddPlant.setOnClickListener {
             if (!isNavigatingAway) {
@@ -257,6 +294,8 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
 
     private fun renderTabChrome() {
         val isPlants = activeTab == DashboardTab.PLANTS
+        val isTimelines = activeTab == DashboardTab.TIMELINES
+        val isCircles = activeTab == DashboardTab.CIRCLES
         val darkInk = ContextCompat.getColor(this, R.color.dark_forest)
         val mutedInk = ContextCompat.getColor(this, R.color.text_muted)
         val emerald = ContextCompat.getColor(this, R.color.brand_green)
@@ -268,22 +307,39 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
             ColorStateList.valueOf(if (isPlants) emerald else mutedInk),
         )
 
-        tabTimelines.setBackgroundResource(if (!isPlants) R.drawable.bg_linen_tab_active else 0)
-        tvTabTimelinesLabel.setTextColor(if (!isPlants) darkInk else mutedInk)
+        tabTimelines.setBackgroundResource(if (isTimelines) R.drawable.bg_linen_tab_active else 0)
+        tvTabTimelinesLabel.setTextColor(if (isTimelines) darkInk else mutedInk)
         ImageViewCompat.setImageTintList(
             ivTabTimelinesIcon,
-            ColorStateList.valueOf(if (!isPlants) emerald else mutedInk),
+            ColorStateList.valueOf(if (isTimelines) emerald else mutedInk),
         )
 
-        tvHeader.setText(if (isPlants) R.string.dashboard_title else R.string.tab_timelines)
+        tabCircles.setBackgroundResource(if (isCircles) R.drawable.bg_linen_tab_active else 0)
+        tvTabCirclesLabel.setTextColor(if (isCircles) darkInk else mutedInk)
+        ImageViewCompat.setImageTintList(
+            ivTabCirclesIcon,
+            ColorStateList.valueOf(if (isCircles) emerald else mutedInk),
+        )
+
+        llSearchBar.visibility = if (isCircles) View.GONE else View.VISIBLE
+        llCirclesActionRow.visibility = if (isCircles) View.VISIBLE else View.GONE
+        btnAddPlant.visibility = if (isCircles) View.GONE else View.VISIBLE
+
+        tvHeader.setText(
+            when (activeTab) {
+                DashboardTab.PLANTS -> R.string.dashboard_title
+                DashboardTab.TIMELINES -> R.string.tab_timelines
+                DashboardTab.CIRCLES -> R.string.tab_circles
+            },
+        )
         renderHeaderSubtitle()
     }
 
     private fun renderHeaderSubtitle() {
-        tvHeaderSubtitle.text = if (activeTab == DashboardTab.TIMELINES) {
-            getString(R.string.timelines_subtitle_default)
-        } else {
-            when {
+        tvHeaderSubtitle.text = when (activeTab) {
+            DashboardTab.TIMELINES -> getString(R.string.timelines_subtitle_default)
+            DashboardTab.CIRCLES -> getString(R.string.circles_subtitle_default)
+            DashboardTab.PLANTS -> when {
                 latestTotalPlants == 0 -> getString(R.string.dashboard_subtitle_default)
                 (latestThirstyCount > 0) && (latestPhotoDueCount > 0) ->
                     getString(R.string.dashboard_subtitle_counts, latestThirstyCount, latestPhotoDueCount)
@@ -297,27 +353,105 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     }
 
     private fun updateActiveListVisibility() {
-        val isPlants = activeTab == DashboardTab.PLANTS
-        if (isEmptyShowing || (isPlants && latestPlantsCount == 0) || (!isPlants && latestTimelinesCount == 0)) {
-            rvPlants.visibility = View.GONE
-            rvTimelines.visibility = View.GONE
-            llEmptyState.visibility = View.VISIBLE
-            ivEmptyIcon.setImageResource(
-                if (isPlants) R.drawable.ic_plant_placeholder else R.drawable.ic_sprout,
-            )
-            tvEmptyState.setText(
-                when {
-                    isPlants && latestEmptyWasSearch -> R.string.empty_search_plants
-                    isPlants -> R.string.empty_plants
-                    latestEmptyWasSearch -> R.string.empty_search_timelines
-                    else -> R.string.empty_timelines
-                },
-            )
-        } else {
-            llEmptyState.visibility = View.GONE
-            rvPlants.visibility = if (isPlants) View.VISIBLE else View.GONE
-            rvTimelines.visibility = if (!isPlants) View.VISIBLE else View.GONE
+        when (activeTab) {
+            DashboardTab.PLANTS -> {
+                rvTimelines.visibility = View.GONE
+                rvCircles.visibility = View.GONE
+                if (isEmptyShowing || latestPlantsCount == 0) {
+                    rvPlants.visibility = View.GONE
+                    llEmptyState.visibility = View.VISIBLE
+                    ivEmptyIcon.setImageResource(R.drawable.ic_plant_placeholder)
+                    tvEmptyState.setText(
+                        if (latestEmptyWasSearch) R.string.empty_search_plants else R.string.empty_plants,
+                    )
+                } else {
+                    llEmptyState.visibility = View.GONE
+                    rvPlants.visibility = View.VISIBLE
+                }
+            }
+            DashboardTab.TIMELINES -> {
+                rvPlants.visibility = View.GONE
+                rvCircles.visibility = View.GONE
+                if (isEmptyShowing || latestTimelinesCount == 0) {
+                    rvTimelines.visibility = View.GONE
+                    llEmptyState.visibility = View.VISIBLE
+                    ivEmptyIcon.setImageResource(R.drawable.ic_sprout)
+                    tvEmptyState.setText(
+                        if (latestEmptyWasSearch) R.string.empty_search_timelines else R.string.empty_timelines,
+                    )
+                } else {
+                    llEmptyState.visibility = View.GONE
+                    rvTimelines.visibility = View.VISIBLE
+                }
+            }
+            DashboardTab.CIRCLES -> {
+                rvPlants.visibility = View.GONE
+                rvTimelines.visibility = View.GONE
+                if (latestCirclesCount == 0) {
+                    rvCircles.visibility = View.GONE
+                    llEmptyState.visibility = View.VISIBLE
+                    ivEmptyIcon.setImageResource(R.drawable.ic_garden_circle)
+                    tvEmptyState.setText(R.string.empty_circles)
+                } else {
+                    llEmptyState.visibility = View.GONE
+                    rvCircles.visibility = View.VISIBLE
+                }
+            }
         }
+    }
+
+    private fun showCreateCircleSheet() {
+        activeCircleSheet?.dismiss()
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_create_circle, null)
+        sheet.setContentView(view)
+        (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        val etName = view.findViewById<EditText>(R.id.etCreateCircleName)
+        val etDisplay = view.findViewById<EditText>(R.id.etCreateCircleDisplayName)
+        val btnConfirm = view.findViewById<Button>(R.id.btnConfirmCreateCircle)
+        etDisplay.setText(suggestedDisplayName)
+
+        btnConfirm.setOnClickListener {
+            presenter.createCircle(
+                name = etName.text?.toString().orEmpty(),
+                displayName = etDisplay.text?.toString().orEmpty(),
+            )
+        }
+        activeCircleSheet = sheet
+        sheet.setOnDismissListener {
+            if (activeCircleSheet === sheet) activeCircleSheet = null
+        }
+        sheet.show()
+    }
+
+    private fun showJoinCircleSheet() {
+        activeCircleSheet?.dismiss()
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_join_circle, null)
+        sheet.setContentView(view)
+        (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        val etCode = view.findViewById<EditText>(R.id.etJoinInviteCode)
+        val etDisplay = view.findViewById<EditText>(R.id.etJoinCircleDisplayName)
+        val btnConfirm = view.findViewById<Button>(R.id.btnConfirmJoinCircle)
+        etDisplay.setText(suggestedDisplayName)
+
+        btnConfirm.setOnClickListener {
+            presenter.joinCircle(
+                inviteCode = etCode.text?.toString().orEmpty(),
+                displayName = etDisplay.text?.toString().orEmpty(),
+            )
+        }
+        activeCircleSheet = sheet
+        sheet.setOnDismissListener {
+            if (activeCircleSheet === sheet) activeCircleSheet = null
+        }
+        sheet.show()
     }
 
     private fun openCheckInSheet(plant: Plant) {
@@ -344,6 +478,12 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         isNavigatingAway = true
         pendingThumbnailRefresh = true
         startActivity(PlantDetailActivity.createIntent(this, plantId))
+    }
+
+    private fun openGardenCircle(circleId: String) {
+        if (isNavigatingAway) return
+        isNavigatingAway = true
+        startActivity(GardenCircleActivity.createIntent(this, circleId))
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -380,6 +520,25 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         }
         renderHeaderSubtitle()
         updateActiveListVisibility()
+    }
+
+    override fun showCircles(circles: List<GardenCircle>, suggestedDisplayName: String) {
+        latestCirclesCount = circles.size
+        this.suggestedDisplayName = suggestedDisplayName
+        circleListAdapter.updateData(circles)
+        updateActiveListVisibility()
+    }
+
+    override fun onCircleCreatedOrJoined(circle: GardenCircle, wasCreated: Boolean) {
+        activeCircleSheet?.dismiss()
+        activeCircleSheet = null
+        val message = if (wasCreated) {
+            getString(R.string.msg_circle_created, circle.name, circle.inviteCode)
+        } else {
+            getString(R.string.msg_circle_joined, circle.name)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        openGardenCircle(circle.id)
     }
 
     override fun showHeaderStats(thirstyCount: Int, photoDueCount: Int, totalPlants: Int) {

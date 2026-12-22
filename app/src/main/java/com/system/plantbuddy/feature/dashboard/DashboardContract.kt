@@ -1,5 +1,6 @@
 package com.system.plantbuddy.feature.dashboard
 
+import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.domain.PhotoCheckInStatus
 import com.system.plantbuddy.domain.PlantTimelineSummary
@@ -21,6 +22,8 @@ interface DashboardContract {
         fun showTimelines(summaries: List<PlantTimelineSummary>, dueCount: Int) = Unit
         fun showHeaderStats(thirstyCount: Int, photoDueCount: Int, totalPlants: Int) = Unit
         fun onCheckInSaved(plantName: String) = Unit
+        fun showCircles(circles: List<GardenCircle>, suggestedDisplayName: String) = Unit
+        fun onCircleCreatedOrJoined(circle: GardenCircle, wasCreated: Boolean) = Unit
     }
 
     interface Presenter {
@@ -41,5 +44,7 @@ interface DashboardContract {
             photoBytesProvider: suspend (String) -> ByteArray?,
             onFinished: (Boolean) -> Unit = {},
         ) = Unit
+        fun createCircle(name: String, displayName: String) = Unit
+        fun joinCircle(inviteCode: String, displayName: String) = Unit
     }
 }

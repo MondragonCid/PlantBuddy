@@ -42,6 +42,8 @@ class PlantDetailPresenter(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
     private val photoReminderScheduler: PhotoReminderAlarmScheduler = NoOpPhotoReminderScheduler,
+    private val isReadOnly: Boolean = false,
+    private val ownerDisplayName: String = "",
 ) : PlantDetailContract.Presenter {
 
     private var currentPlant: Plant? = null
@@ -66,18 +68,30 @@ class PlantDetailPresenter(
 
         loadJob = scope.launch {
             try {
-                val plant = plantRepository.getPlantById(plantId)
+                val plant = if (isReadOnly) {
+                    plantRepository.getSharedPlantById(plantId)
+                } else {
+                    plantRepository.getPlantById(plantId)
+                }
                 if (plant == null) {
                     isLoading = false
                     view.showError(PlantDetailError.PLANT_NOT_FOUND)
                     view.closeScreen()
                     return@launch
                 }
-                val photos = journalRepository.getPhotosForPlant(plantId)
+                val photos = if (isReadOnly) {
+                    journalRepository.getSharedPhotosForPlant(plantId)
+                } else {
+                    journalRepository.getPhotosForPlant(plantId)
+                }
                 currentPlant = plant
                 storedPhotos = photos
                 isLoading = false
-                applyRestoredDraftIfPresent(plant)
+                if (!isReadOnly) {
+                    applyRestoredDraftIfPresent(plant)
+                } else {
+                    currentMode = PlantDetailMode.VIEW
+                }
                 renderState()
             } catch (e: CancellationException) {
                 throw e
@@ -119,7 +133,7 @@ class PlantDetailPresenter(
 
     override fun onEditClicked() {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
         editDraft = createDraftFromPlant(plant)
         currentMode = PlantDetailMode.EDIT
         renderState()
@@ -177,7 +191,7 @@ class PlantDetailPresenter(
         photoBytesProvider: suspend (String) -> ByteArray?,
     ) {
         val plant = currentPlant ?: return
-        if (isMutating || (currentMode != PlantDetailMode.EDIT)) return
+        if (isReadOnly || isMutating || (currentMode != PlantDetailMode.EDIT)) return
 
         val effectiveDescription = description ?: editDraft.description
         val effectivePhotoIntervalRaw = photoIntervalDays ?: editDraft.photoIntervalDays
@@ -253,7 +267,7 @@ class PlantDetailPresenter(
 
     override fun onPhotoIntervalPresetSelected(days: Int) {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading || (days !in 0..GrowthTimelineFormatter.MAX_PHOTO_INTERVAL_DAYS)) {
+        if (isReadOnly || isMutating || isLoading || (days !in 0..GrowthTimelineFormatter.MAX_PHOTO_INTERVAL_DAYS)) {
             return
         }
         val nowMillis = clock()
@@ -287,7 +301,7 @@ class PlantDetailPresenter(
 
     override fun onQuickSaveDescription(rawDescription: String) {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
         if (!GrowthTimelineFormatter.isDescriptionWithinLimit(rawDescription)) {
             view.showError(PlantDetailError.DESCRIPTION_TOO_LONG)
             return
@@ -329,7 +343,7 @@ class PlantDetailPresenter(
             onFinished(false)
             return
         }
-        if (isMutating || isLoading) {
+        if (isReadOnly || isMutating || isLoading) {
             onFinished(false)
             return
         }
@@ -425,7 +439,7 @@ class PlantDetailPresenter(
 
     override fun onDeleteSnapshotClicked(photoId: String) {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
         val annotated = GrowthTimelineFormatter.buildAnnotatedTimeline(
             plant = plant,
             storedPhotos = storedPhotos,
@@ -436,7 +450,7 @@ class PlantDetailPresenter(
 
     override fun onConfirmDeleteSnapshot(photoId: String) {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
 
         isMutating = true
         renderState()
@@ -496,7 +510,7 @@ class PlantDetailPresenter(
 
     override fun onPrimaryWaterActionClicked() {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
         val nowMillis = clock()
         when {
             !plant.isWateredAt(nowMillis) -> waterPlant(plant, nowMillis)
@@ -506,13 +520,13 @@ class PlantDetailPresenter(
 
     override fun onDeleteClicked() {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
         view.showDeleteConfirmation(plant.name)
     }
 
     override fun onConfirmDelete() {
         val plant = currentPlant ?: return
-        if (isMutating || isLoading) return
+        if (isReadOnly || isMutating || isLoading) return
 
         isMutating = true
         renderState()
@@ -961,6 +975,8 @@ class PlantDetailPresenter(
                 currentDayNumber = summary.currentDayNumber,
                 editDescriptionInput = editDraft.description,
                 editPhotoIntervalDaysInput = editDraft.photoIntervalDays,
+                isReadOnly = isReadOnly,
+                ownerDisplayName = ownerDisplayName,
             ),
         )
     }

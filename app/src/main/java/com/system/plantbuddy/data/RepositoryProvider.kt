@@ -3,6 +3,7 @@ package com.system.plantbuddy.data
 import android.content.Context
 import com.system.plantbuddy.data.supabase.SupabaseAuthRepository
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
+import com.system.plantbuddy.data.supabase.SupabaseGardenCircleRepository
 import com.system.plantbuddy.data.supabase.SupabasePlantJournalRepository
 import com.system.plantbuddy.data.supabase.SupabasePlantPhotoStorage
 import com.system.plantbuddy.data.supabase.SupabasePlantRepository
@@ -10,7 +11,9 @@ import com.system.plantbuddy.data.supabase.SupabasePlantRepository
 object RepositoryProvider {
 
     fun init(context: Context) {
-        LocalPlantJournalCache.init(context.applicationContext)
+        val appContext = context.applicationContext
+        LocalPlantJournalCache.init(appContext)
+        LocalGardenCircleCache.init(appContext)
     }
 
     fun authRepository(): AuthRepository =
@@ -39,5 +42,12 @@ object RepositoryProvider {
             SupabasePlantJournalRepository()
         } else {
             MockPlantJournalRepository()
+        }
+
+    fun gardenCircleRepository(): GardenCircleRepository =
+        if (SupabaseClientProvider.isConfigured) {
+            SupabaseGardenCircleRepository()
+        } else {
+            MockGardenCircleRepository()
         }
 }

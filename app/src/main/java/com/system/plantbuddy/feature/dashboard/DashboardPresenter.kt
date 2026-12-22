@@ -1,7 +1,9 @@
 package com.system.plantbuddy.feature.dashboard
 
 import com.system.plantbuddy.data.AuthRepository
+import com.system.plantbuddy.data.GardenCircleRepository
 import com.system.plantbuddy.data.MockAuthRepository
+import com.system.plantbuddy.data.MockGardenCircleRepository
 import com.system.plantbuddy.data.MockPlantJournalRepository
 import com.system.plantbuddy.data.MockPlantRepository
 import com.system.plantbuddy.data.NoOpPlantPhotoStorage
@@ -9,9 +11,12 @@ import com.system.plantbuddy.data.PlantJournalRepository
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
+import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.domain.CircleNameValidationResult
 import com.system.plantbuddy.domain.CountdownDisplay
+import com.system.plantbuddy.domain.GardenCircleValidator
 import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.PhotoCheckInStatus
 import com.system.plantbuddy.domain.PlantIntervalValidator
@@ -35,10 +40,13 @@ class DashboardPresenter(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
     private val photoReminderScheduler: PhotoReminderAlarmScheduler = NoOpPhotoReminderScheduler,
+    private val circleRepository: GardenCircleRepository = MockGardenCircleRepository(),
 ) : DashboardContract.Presenter {
 
     private var cachedPlants: List<Plant> = emptyList()
     private var cachedPhotosByPlant: Map<String, List<PlantPhoto>> = emptyMap()
+    private var cachedCircles: List<GardenCircle> = emptyList()
+    private var suggestedDisplayName: String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
     private var currentQuery: String = ""
     private var loadJob: Job? = null
     private val inFlightPlantIds = mutableSetOf<String>()
@@ -49,17 +57,96 @@ class DashboardPresenter(
             try {
                 val plants = plantRepository.getPlants()
                 val allPhotos = journalRepository.getAllPhotos()
+                val circles = try {
+                    circleRepository.getMyCircles()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: SessionExpiredException) {
+                    throw e
+                } catch (_: Exception) {
+                    cachedCircles
+                }
+                val displayName = try {
+                    authRepository.getSuggestedDisplayName()
+                } catch (_: Exception) {
+                    GardenCircleValidator.DEFAULT_DISPLAY_NAME
+                }
                 cachedPlants = plants
                 cachedPhotosByPlant = allPhotos.groupBy { it.plantId }
+                cachedCircles = circles
+                suggestedDisplayName = displayName
                 scheduler.syncAlarms(plants)
                 photoReminderScheduler.syncAlarms(plants)
                 applyFilterAndRender()
+                view.showCircles(cachedCircles, suggestedDisplayName)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
                 view.showError(friendlyError(e, "Unable to load plants."))
+            }
+        }
+    }
+
+    override fun createCircle(name: String, displayName: String) {
+        val validName = when (val result = GardenCircleValidator.validateCircleName(name)) {
+            is CircleNameValidationResult.Valid -> result.sanitizedName
+            CircleNameValidationResult.Invalid -> {
+                view.showError("Please enter a circle name (1–50 characters).")
+                return
+            }
+        }
+        val effectiveDisplay = GardenCircleValidator.sanitizeDisplayName(
+            raw = displayName,
+            fallback = suggestedDisplayName,
+        )
+        scope.launch {
+            try {
+                val created = circleRepository.createCircle(
+                    name = validName,
+                    displayName = effectiveDisplay,
+                    nowMillis = clock(),
+                )
+                cachedCircles = listOf(created) + cachedCircles.filterNot { it.id == created.id }
+                view.showCircles(cachedCircles, effectiveDisplay)
+                view.onCircleCreatedOrJoined(created, wasCreated = true)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to create Garden Circle."))
+            }
+        }
+    }
+
+    override fun joinCircle(inviteCode: String, displayName: String) {
+        val normalized = GardenCircleValidator.normalizeInviteCode(inviteCode)
+        if (!GardenCircleValidator.isValidInviteCode(normalized)) {
+            view.showError("Please enter a valid 6-character invite code.")
+            return
+        }
+        val effectiveDisplay = GardenCircleValidator.sanitizeDisplayName(
+            raw = displayName,
+            fallback = suggestedDisplayName,
+        )
+        scope.launch {
+            try {
+                val joined = circleRepository.joinCircleByCode(
+                    inviteCode = normalized,
+                    displayName = effectiveDisplay,
+                    nowMillis = clock(),
+                )
+                cachedCircles = listOf(joined) + cachedCircles.filterNot { it.id == joined.id }
+                view.showCircles(cachedCircles, effectiveDisplay)
+                view.onCircleCreatedOrJoined(joined, wasCreated = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
+            } catch (e: Exception) {
+                view.showError(friendlyError(e, "Unable to join Garden Circle."))
             }
         }
     }

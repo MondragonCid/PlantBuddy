@@ -78,7 +78,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/tvHeader" />
 
-    <!-- Organic Pressed-Linen Capsule Tab Switcher -->
+    <!-- Organic 3-Segment Pressed-Linen Capsule Tab Switcher -->
     <LinearLayout
         android:id="@+id/llTabTray"
         android:layout_width="0dp"
@@ -103,13 +103,14 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
 
             <ImageView
                 android:id="@+id/ivTabPlantsIcon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="6dp"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_sprout" />
 
@@ -117,9 +118,11 @@
                 android:id="@+id/tvTabPlantsLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/tab_my_plants"
                 android:textColor="@color/dark_forest"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -131,13 +134,14 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
 
             <ImageView
                 android:id="@+id/ivTabTimelinesIcon"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="6dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_timeline_frames" />
 
@@ -145,31 +149,64 @@
                 android:id="@+id/tvTabTimelinesLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/tab_timelines"
                 android:textColor="@color/text_muted"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvTimelinesDueBadge"
                 android:layout_width="wrap_content"
-                android:layout_height="19dp"
-                android:layout_marginStart="6dp"
+                android:layout_height="17dp"
+                android:layout_marginStart="4dp"
                 android:background="@drawable/bg_terracotta_button"
                 android:gravity="center"
-                android:minWidth="19dp"
-                android:paddingHorizontal="6dp"
+                android:minWidth="17dp"
+                android:paddingHorizontal="5dp"
                 android:textColor="@color/white"
-                android:textSize="10.5sp"
+                android:textSize="9.5sp"
                 android:textStyle="bold"
                 android:visibility="gone"
                 tools:text="2"
                 tools:visibility="visible" />
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/tabCircles"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
+
+            <ImageView
+                android:id="@+id/ivTabCirclesIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="4dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_garden_circle" />
+
+            <TextView
+                android:id="@+id/tvTabCirclesLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/tab_circles"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
     </LinearLayout>
 
-    <!-- Search row -->
+    <!-- Search row (shown on My Plants & Timelines tabs) -->
     <LinearLayout
         android:id="@+id/llSearchBar"
         android:layout_width="0dp"
@@ -219,6 +256,58 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Circles Create / Join action strip (shown on Circles tab) -->
+    <LinearLayout
+        android:id="@+id/llCirclesActionRow"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="24dp"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/llTabTray">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnCreateCircle"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_rounded_green"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_create_circle"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnJoinCircle"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_rounded_white"
+            android:elevation="0dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_join_circle"
+            android:textAllCaps="false"
+            android:textColor="@color/dark_forest"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/barrierControlsBottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="llSearchBar,llCirclesActionRow" />
+
     <!-- Empty state -->
     <LinearLayout
         android:id="@+id/llEmptyState"
@@ -231,7 +320,7 @@
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llSearchBar">
+        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom">
 
         <FrameLayout
             android:layout_width="64dp"
@@ -273,7 +362,7 @@
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llSearchBar"
+        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
         tools:listitem="@layout/item_plant" />
 
     <!-- Timelines Herbarium Collection list -->
@@ -290,8 +379,25 @@
         app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/llSearchBar"
+        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
         tools:listitem="@layout/item_plant_timeline" />
+
+    <!-- Shared Garden Circles list -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvCircles"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="24dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
+        tools:listitem="@layout/item_garden_circle" />
 
     <!-- Add plant button -->
     <androidx.appcompat.widget.AppCompatButton

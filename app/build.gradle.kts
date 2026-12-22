@@ -18,6 +18,18 @@ val useSupabase = localProps.getProperty("USE_SUPABASE", "false")
 val supabaseUrl = localProps.getProperty("SUPABASE_URL", "").trim()
 val supabasePublishableKey = localProps.getProperty("SUPABASE_PUBLISHABLE_KEY", "").trim()
 
+val keystorePropsFile = rootProject.file("keystore/keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
+val hasReleaseSigning = keystorePropsFile.exists() &&
+    !keystoreProps.getProperty("storeFile").isNullOrBlank() &&
+    !keystoreProps.getProperty("storePassword").isNullOrBlank() &&
+    !keystoreProps.getProperty("keyAlias").isNullOrBlank() &&
+    !keystoreProps.getProperty("keyPassword").isNullOrBlank()
+
 android {
     namespace = "com.system.plantbuddy"
     compileSdk {
@@ -40,6 +52,17 @@ android {
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"$supabasePublishableKey\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile").trim())
+                storePassword = keystoreProps.getProperty("storePassword").trim()
+                keyAlias = keystoreProps.getProperty("keyAlias").trim()
+                keyPassword = keystoreProps.getProperty("keyPassword").trim()
+            }
+        }
+    }
+
     buildFeatures {
         buildConfig = true
     }
@@ -51,6 +74,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {

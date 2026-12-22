@@ -64,6 +64,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var btnRemovePhoto: Button
     private lateinit var llViewModeSection: View
     private lateinit var tvPlantName: TextView
+    private lateinit var llOwnerAttributionBadge: View
+    private lateinit var tvOwnerAttribution: TextView
     private lateinit var llStatusBadge: View
     private lateinit var ivStatusIcon: ImageView
     private lateinit var tvStatusText: TextView
@@ -72,6 +74,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var btnPrimaryWater: Button
     private lateinit var btnQuickEditNote: TextView
     private lateinit var tvDetailDescription: TextView
+    private lateinit var cvDetailRhythmCard: View
     private lateinit var tvPhotoReminderStatus: TextView
     private lateinit var tvCustomRhythmBadge: TextView
     private lateinit var detailRhythmChips: List<Pair<Int, TextView>>
@@ -87,6 +90,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var btnCancelEdit: Button
     private lateinit var btnSaveEdit: Button
 
+    private var isReadOnlyMode: Boolean = false
+    private var ownerNameExtra: String = ""
     private var latestState: PlantDetailUiState? = null
     private var lastRenderedImageUri: String? = null
     private var isBindingState: Boolean = false
@@ -113,6 +118,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             finish()
             return
         }
+        isReadOnlyMode = intent?.getBooleanExtra(EXTRA_READ_ONLY, false) == true
+        ownerNameExtra = intent?.getStringExtra(EXTRA_OWNER_DISPLAY_NAME).orEmpty()
 
         RepositoryProvider.init(applicationContext)
         configureEdgeToEdge(isDarkBackground = false)
@@ -139,9 +146,12 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             },
             journalRepository = RepositoryProvider.plantJournalRepository(),
             photoReminderScheduler = PhotoReminderScheduler(applicationContext),
+            isReadOnly = isReadOnlyMode,
+            ownerDisplayName = ownerNameExtra,
         )
 
         snapshotAdapter = TimelineSnapshotAdapter(
+            isReadOnly = isReadOnlyMode,
             onSnapshotClick = { annotated ->
                 val plantName = latestState?.plantName.orEmpty()
                 PhotoCheckInSheetController.showPhotoLightbox(this, annotated, plantName)
@@ -195,11 +205,11 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
         pbLoading.visibility = if (state.isLoading) View.VISIBLE else View.GONE
         flPhotoRing.visibility = if (showContent) View.VISIBLE else View.GONE
-        btnEdit.visibility = if (showContent && !isEditMode) View.VISIBLE else View.GONE
-        btnDelete.visibility = if (showContent && !isEditMode) View.VISIBLE else View.GONE
-        llEditPhotoActions.visibility = if (showContent && isEditMode) View.VISIBLE else View.GONE
-        llViewModeSection.visibility = if (showContent && !isEditMode) View.VISIBLE else View.GONE
-        llEditModeSection.visibility = if (showContent && isEditMode) View.VISIBLE else View.GONE
+        btnEdit.visibility = if (showContent && !isEditMode && !state.isReadOnly) View.VISIBLE else View.GONE
+        btnDelete.visibility = if (showContent && !isEditMode && !state.isReadOnly) View.VISIBLE else View.GONE
+        llEditPhotoActions.visibility = if (showContent && isEditMode && !state.isReadOnly) View.VISIBLE else View.GONE
+        llViewModeSection.visibility = if (showContent && (!isEditMode || state.isReadOnly)) View.VISIBLE else View.GONE
+        llEditModeSection.visibility = if (showContent && isEditMode && !state.isReadOnly) View.VISIBLE else View.GONE
         tvDetailDayStamp.visibility = if (showContent && !isEditMode && state.timelineEntries.isNotEmpty()) {
             View.VISIBLE
         } else {
@@ -324,6 +334,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnRemovePhoto = findViewById(R.id.btnRemovePhoto)
         llViewModeSection = findViewById(R.id.llViewModeSection)
         tvPlantName = findViewById(R.id.tvDetailPlantName)
+        llOwnerAttributionBadge = findViewById(R.id.llOwnerAttributionBadge)
+        tvOwnerAttribution = findViewById(R.id.tvOwnerAttribution)
         llStatusBadge = findViewById(R.id.llDetailStatusBadge)
         ivStatusIcon = findViewById(R.id.ivDetailStatusIcon)
         tvStatusText = findViewById(R.id.tvDetailStatusText)
@@ -332,6 +344,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnPrimaryWater = findViewById(R.id.btnPrimaryWaterAction)
         btnQuickEditNote = findViewById(R.id.btnQuickEditNote)
         tvDetailDescription = findViewById(R.id.tvDetailDescription)
+        cvDetailRhythmCard = findViewById(R.id.cvDetailRhythmCard)
         tvPhotoReminderStatus = findViewById(R.id.tvPhotoReminderStatus)
         tvCustomRhythmBadge = findViewById(R.id.tvCustomRhythmBadge)
         btnSnapTimelinePhoto = findViewById(R.id.btnSnapTimelinePhoto)
@@ -398,7 +411,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                         latestEntry,
                         latestState?.plantName.orEmpty(),
                     )
-                } else {
+                } else if (!isReadOnlyMode) {
                     openCheckInSheet()
                 }
             }
@@ -540,6 +553,25 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
     private fun renderViewContent(state: PlantDetailUiState) {
         tvPlantName.text = state.plantName
+        if (state.isReadOnly) {
+            llOwnerAttributionBadge.visibility = View.VISIBLE
+            tvOwnerAttribution.text = getString(
+                R.string.circle_guest_attribution,
+                state.ownerDisplayName.ifBlank { getString(R.string.notification_default_plant_name) },
+            )
+            btnPrimaryWater.visibility = View.GONE
+            btnQuickEditNote.visibility = View.GONE
+            cvDetailRhythmCard.visibility = View.GONE
+            btnSnapTimelinePhoto.visibility = View.GONE
+            llTimelineEmpty.isClickable = false
+        } else {
+            llOwnerAttributionBadge.visibility = View.GONE
+            btnPrimaryWater.visibility = View.VISIBLE
+            btnQuickEditNote.visibility = View.VISIBLE
+            cvDetailRhythmCard.visibility = View.VISIBLE
+            btnSnapTimelinePhoto.visibility = View.VISIBLE
+            llTimelineEmpty.isClickable = true
+        }
         tvStatusText.text = formatCountdown(state.countdown)
         tvDetailDayStamp.text = getString(R.string.timeline_stamp_day, state.currentDayNumber)
 
@@ -727,6 +759,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
     companion object {
         const val EXTRA_PLANT_ID = "extra_plant_id"
+        const val EXTRA_READ_ONLY = "extra_read_only"
+        const val EXTRA_OWNER_DISPLAY_NAME = "extra_owner_display_name"
 
         private const val KEY_IS_EDIT_MODE = "key_is_edit_mode"
         private const val KEY_DRAFT_NAME = "key_draft_name"
@@ -749,5 +783,18 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             Intent(context, PlantDetailActivity::class.java).apply {
                 putExtra(EXTRA_PLANT_ID, plantId)
             }
+
+        /**
+         * Creates a strict view-only intent for browsing a friend's shared plant journal.
+         */
+        fun createReadOnlyIntent(
+            context: Context,
+            plantId: String,
+            ownerDisplayName: String,
+        ): Intent = Intent(context, PlantDetailActivity::class.java).apply {
+            putExtra(EXTRA_PLANT_ID, plantId)
+            putExtra(EXTRA_READ_ONLY, true)
+            putExtra(EXTRA_OWNER_DISPLAY_NAME, ownerDisplayName)
+        }
     }
 }

@@ -84,6 +84,8 @@ data class PlantDetailUiState(
     val currentDayNumber: Long = 1L,
     val editDescriptionInput: String = "",
     val editPhotoIntervalDaysInput: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
+    val isReadOnly: Boolean = false,
+    val ownerDisplayName: String = "",
 )
 
 /**

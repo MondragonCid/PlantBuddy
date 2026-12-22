@@ -52,6 +52,33 @@ class SupabasePlantJournalRepository(
             }
         }
 
+    /**
+     * Fetches shared growth snapshots for a friend's plant via Supabase RLS without
+     * polluting the current user's [LocalPlantJournalCache].
+     */
+    override suspend fun getSharedPhotosForPlant(plantId: String): List<PlantPhoto> =
+        withContext(Dispatchers.IO) {
+            if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext emptyList()
+            requireUserId()
+            try {
+                client.from(TABLE_PLANT_PHOTOS)
+                    .select {
+                        filter {
+                            eq("plant_id", plantId)
+                        }
+                    }
+                    .decodeList<PlantPhotoDto>()
+                    .map { dto -> dto.toDomain() }
+                    .sortedWith(compareBy<PlantPhoto> { it.takenAtMillis }.thenBy { it.id })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SessionExpiredException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+
     override suspend fun getAllPhotos(): List<PlantPhoto> =
         withContext(Dispatchers.IO) {
             val userId = requireUserId()

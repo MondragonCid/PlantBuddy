@@ -549,4 +549,64 @@ class PlantDetailPresenterTest {
         assertEquals(originUri, DatabaseMock.getPlantById("p1")?.imageUri)
         assertEquals(1, view.lastState?.timelineEntries?.size)
     }
+
+    @Test
+    fun readOnlyMode_displaysFriendsPlantAndTimelineWhileBlockingAllMutations() = runTest {
+        val now = 20_000_000_000L
+        val originUri = "supabase-storage://plant-photos/alex/fp1_1.jpg"
+        DatabaseMock.addPlant(
+            Plant(
+                id = "fp1",
+                name = "Fiddle Leaf Fig",
+                imageUri = originUri,
+                nextWateringTimeMillis = now - 5_000L,
+                intervalMinutes = 120,
+                description = "Alex's window rescue",
+                photoIntervalDays = 4,
+            ),
+        )
+        DatabaseMock.addPlantPhoto(
+            PlantPhoto("snap1", "fp1", originUri, "First day", now - 4L * GrowthTimelineFormatter.MILLIS_PER_DAY),
+        )
+
+        val view = FakeDetailView()
+        val scheduler = FakeScheduler()
+        val presenter = PlantDetailPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+            clock = { now },
+            isReadOnly = true,
+            ownerDisplayName = "Alex",
+        )
+
+        presenter.loadPlant("fp1")
+        advanceUntilIdle()
+
+        assertTrue(view.lastState!!.isReadOnly)
+        assertEquals("Alex", view.lastState?.ownerDisplayName)
+        assertEquals("Alex's window rescue", view.lastState?.description)
+        assertEquals(1, view.lastState?.timelineEntries?.size)
+
+        // Attempt every mutation — all must be silently rejected.
+        presenter.onEditClicked()
+        presenter.onPrimaryWaterActionClicked()
+        presenter.onQuickSaveDescription("Modified!")
+        presenter.onPhotoIntervalPresetSelected(14)
+        var checkInResult: Boolean? = null
+        presenter.onLogCheckInPhoto("content://x", "Sneaky", { null }) { checkInResult = it }
+        presenter.onDeleteClicked()
+        presenter.onConfirmDelete()
+        presenter.onConfirmDeleteSnapshot("snap1")
+        advanceUntilIdle()
+
+        assertEquals(PlantDetailMode.VIEW, view.lastState?.mode)
+        assertEquals(false, checkInResult)
+        assertNull(view.deleteDialogPlantName)
+        assertFalse(view.closed)
+        assertTrue(scheduler.scheduledPlants.isEmpty())
+        assertEquals("Alex's window rescue", DatabaseMock.getPlantById("fp1")?.description)
+        assertEquals(4, DatabaseMock.getPlantById("fp1")?.photoIntervalDays)
+        assertEquals(1, DatabaseMock.getPhotosForPlant("fp1").size)
+    }
 }

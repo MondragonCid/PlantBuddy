@@ -60,6 +60,23 @@ class SupabasePlantRepository(
         )
     }
 
+    /**
+     * Fetches a shared plant strictly via Supabase RLS cross-member SELECT policy
+     * without requiring ownership by the current user.
+     */
+    override suspend fun getSharedPlantById(plantId: String): Plant? = withContext(Dispatchers.IO) {
+        if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext null
+        requireUserId()
+        client.from(TABLE_PLANTS)
+            .select {
+                filter {
+                    eq("id", plantId)
+                }
+            }
+            .decodeSingleOrNull<PlantDto>()
+            ?.toDomain()
+    }
+
     override suspend fun addPlant(plant: Plant) {
         withContext(Dispatchers.IO) {
             val userId = requireUserId()

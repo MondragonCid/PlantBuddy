@@ -219,6 +219,37 @@
                         android:textStyle="bold"
                         tools:text="Monstera Deliciosa" />
 
+                    <!-- Shown strictly when viewing a friend's shared plant -->
+                    <LinearLayout
+                        android:id="@+id/llOwnerAttributionBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_specimen_mat"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:layout_marginEnd="6dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_eye" />
+
+                        <TextView
+                            android:id="@+id/tvOwnerAttribution"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/brand_green_tonal_text"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            tools:text="Tended by Alex · View only" />
+                    </LinearLayout>
+
                     <LinearLayout
                         android:id="@+id/llDetailStatusBadge"
                         android:layout_width="wrap_content"
@@ -399,6 +430,7 @@
 
             <!-- Growth Check-In Rhythm Card -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvDetailRhythmCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
