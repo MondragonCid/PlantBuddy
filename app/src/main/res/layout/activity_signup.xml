@@ -254,7 +254,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="14dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <View
                         android:layout_width="0dp"
@@ -293,12 +294,14 @@
                     android:textAllCaps="false"
                     android:textColor="@color/text_input_dark"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnFacebookSignup"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
+                    android:visibility="gone"
                     android:background="@drawable/bg_rounded_facebook"
                     android:drawableStart="@drawable/ic_facebook"
                     android:drawablePadding="12dp"

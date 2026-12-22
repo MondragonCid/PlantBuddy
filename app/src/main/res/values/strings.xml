@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Plant Buddy</string>
-    <string name="content_desc_logo">App Logo</string>
+    <string name="content_desc_logo">PlantBuddy logo</string>
 
     <!-- Login -->
     <string name="login_logo_title">PlantBuddy.</string>

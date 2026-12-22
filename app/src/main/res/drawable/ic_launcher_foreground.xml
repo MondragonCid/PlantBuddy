@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlantBuddy leaf mark, inset to sit inside the 66dp adaptive-icon safe zone (108dp canvas) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_plantbuddy_mark"
+    android:inset="27dp" />

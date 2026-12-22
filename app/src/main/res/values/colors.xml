@@ -3,6 +3,10 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- App logo -->
+    <color name="ic_launcher_background">#FFFFFFFF</color>
+    <color name="logo_badge_bg">#FFFFFFFF</color>
+
     <!-- Calm Botanical Minimal palette -->
     <color name="brand_green">#FF2E7D52</color>
     <color name="brand_green_pressed">#FF236340</color>
