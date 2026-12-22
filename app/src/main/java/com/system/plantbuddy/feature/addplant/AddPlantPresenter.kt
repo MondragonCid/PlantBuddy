@@ -6,6 +6,11 @@ import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.IntervalValidationError
+import com.system.plantbuddy.domain.IntervalValidationResult
+import com.system.plantbuddy.domain.NameValidationError
+import com.system.plantbuddy.domain.NameValidationResult
+import com.system.plantbuddy.domain.PlantIntervalValidator
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -28,32 +33,36 @@ class AddPlantPresenter(
         imageUri: String,
         photoBytesProvider: suspend () -> ByteArray?,
     ) {
-        val trimmedName = name.trim()
-        val trimmedHours = hours.trim()
-        val trimmedMinutes = minutes.trim()
-
-        if (trimmedName.isEmpty() || (trimmedHours.isEmpty() && trimmedMinutes.isEmpty())) {
-            view.showError("Please fill in plant name and at least one interval field")
-            return
+        val nameResult = PlantIntervalValidator.validateName(name)
+        val sanitizedName = when (nameResult) {
+            is NameValidationResult.Valid -> nameResult.sanitizedName
+            is NameValidationResult.Invalid -> {
+                val message = when (nameResult.error) {
+                    NameValidationError.EMPTY ->
+                        "Please fill in plant name and at least one interval field"
+                    NameValidationError.TOO_LONG ->
+                        "Plant name cannot exceed 80 characters"
+                }
+                view.showError(message)
+                return
+            }
         }
 
-        val h = if (trimmedHours.isEmpty()) 0L else trimmedHours.toLongOrNull()
-        val m = if (trimmedMinutes.isEmpty()) 0L else trimmedMinutes.toLongOrNull()
-
-        if ((h == null) || (m == null) || (h < 0L) || (m < 0L) || ((h == 0L) && (m == 0L))) {
-            view.showError("Please enter a valid interval")
-            return
-        }
-
-        if ((h > MAX_INTERVAL_HOURS) || (m > MAX_INTERVAL_MINUTES)) {
-            view.showError("Interval cannot exceed 365 days")
-            return
-        }
-
-        val totalMinutes = (h * 60L) + m
-        if (totalMinutes > MAX_INTERVAL_MINUTES) {
-            view.showError("Interval cannot exceed 365 days")
-            return
+        val intervalResult = PlantIntervalValidator.validateInterval(hours, minutes)
+        val totalMinutes = when (intervalResult) {
+            is IntervalValidationResult.Valid -> intervalResult.totalMinutes
+            is IntervalValidationResult.Invalid -> {
+                val message = when (intervalResult.error) {
+                    IntervalValidationError.EMPTY ->
+                        "Please fill in plant name and at least one interval field"
+                    IntervalValidationError.INVALID_VALUE ->
+                        "Please enter a valid interval"
+                    IntervalValidationError.EXCEEDS_MAX ->
+                        "Interval cannot exceed 365 days"
+                }
+                view.showError(message)
+                return
+            }
         }
 
         scope.launch {
@@ -66,6 +75,11 @@ class AddPlantPresenter(
                         if ((bytes == null) || bytes.isEmpty()) {
                             view.setSaving(isSaving = false)
                             view.showError("Unable to process selected photo. Please choose another image.")
+                            return@launch
+                        }
+                        if (bytes.size > PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES) {
+                            view.setSaving(isSaving = false)
+                            view.showError("Selected photo is too large (max 2 MB).")
                             return@launch
                         }
                         val uploadedRef = try {
@@ -101,13 +115,13 @@ class AddPlantPresenter(
                     ""
                 }
 
-                val nextWateringTime = clock() + (totalMinutes * MILLIS_PER_MINUTE)
+                val nextWateringTime = clock() + (totalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE)
                 val newPlant = Plant(
                     id = plantId,
-                    name = trimmedName,
+                    name = sanitizedName,
                     imageUri = storedImageUri,
                     nextWateringTimeMillis = nextWateringTime,
-                    intervalMinutes = totalMinutes.toInt(),
+                    intervalMinutes = totalMinutes,
                 )
 
                 plantRepository.addPlant(newPlant)
@@ -121,7 +135,7 @@ class AddPlantPresenter(
                 view.closeScreen()
             } catch (e: Exception) {
                 view.setSaving(isSaving = false)
-                val message = e.message?.lineSequence()?.firstOrNull()?.take(120)
+                val message = e.message?.lineSequence()?.firstOrNull()?.take(ERROR_MESSAGE_MAX_LENGTH)
                     ?.takeIf { it.isNotBlank() }
                     ?: "Could not save plant. Please check your connection."
                 view.showError(message)
@@ -130,8 +144,8 @@ class AddPlantPresenter(
     }
 
     companion object {
-        private const val MILLIS_PER_MINUTE = 60_000L
-        const val MAX_INTERVAL_HOURS = 365L * 24L
-        const val MAX_INTERVAL_MINUTES = MAX_INTERVAL_HOURS * 60L
+        private const val ERROR_MESSAGE_MAX_LENGTH = 120
+        const val MAX_INTERVAL_HOURS = PlantIntervalValidator.MAX_INTERVAL_HOURS
+        const val MAX_INTERVAL_MINUTES = PlantIntervalValidator.MAX_INTERVAL_MINUTES
     }
 }

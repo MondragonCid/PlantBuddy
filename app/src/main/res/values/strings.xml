@@ -68,4 +68,47 @@
     <string name="notification_default_plant_name">Your plant</string>
     <string name="notification_watering_title">Watering Time!</string>
     <string name="notification_watering_body">%1$s needs some watering!</string>
+
+    <!-- Plant Detail & Edit -->
+    <string name="plant_detail_title">Plant Details</string>
+    <string name="plant_edit_title">Edit Plant</string>
+    <string name="content_desc_edit_plant">Edit plant</string>
+    <string name="status_needs_water">Needs Water!</string>
+    <string name="status_in_days_hours">In %1$dd %2$dh</string>
+    <string name="status_in_hours_minutes">In %1$dh %2$dm</string>
+    <string name="status_in_minutes_seconds">In %1$dm %2$ds</string>
+    <string name="status_in_seconds">In %1$ds</string>
+    <string name="label_watering_schedule">Watering Schedule</string>
+    <string name="label_last_watered">Last Watered</string>
+    <string name="interval_hours_minutes_format">Every %1$dh %2$dm</string>
+    <string name="interval_hours_only_format">Every %1$dh</string>
+    <string name="interval_minutes_only_format">Every %1$dm</string>
+    <string name="detail_never_watered">Never watered yet</string>
+    <string name="btn_waiting_undo">Waiting (Tap to Undo)</string>
+    <string name="btn_replace_photo">Replace Photo</string>
+    <string name="btn_remove_photo">Remove Photo</string>
+    <string name="btn_save_changes">Save Changes</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_delete_confirm">Delete</string>
+    <string name="dialog_delete_plant_title">Delete Plant?</string>
+    <string name="dialog_delete_plant_message">Remove %1$s and cancel its watering reminders? This action cannot be undone.</string>
+    <string name="msg_plant_updated">Plant updated!</string>
+    <string name="msg_plant_updated_inexact">Plant updated! Reminders may be slightly delayed.</string>
+    <string name="msg_plant_watered">Watering recorded!</string>
+    <string name="msg_plant_watering_undone">Watering undone.</string>
+    <string name="msg_plant_deleted">Plant deleted.</string>
+    <string name="err_plant_not_found">Plant could not be found.</string>
+    <string name="err_plant_name_empty">Please enter a plant name.</string>
+    <string name="err_plant_name_too_long">Plant name cannot exceed 80 characters.</string>
+    <string name="err_interval_empty">Please enter a watering interval.</string>
+    <string name="err_interval_invalid">Please enter a valid interval greater than 0.</string>
+    <string name="err_interval_exceeds_max">Watering interval cannot exceed 365 days.</string>
+    <string name="err_photo_process_failed">Unable to process selected photo. Please choose another image.</string>
+    <string name="err_photo_too_large">Selected photo exceeds the 2 MB upload limit.</string>
+    <string name="err_photo_upload_failed">Could not upload plant photo. Please check your connection and try again.</string>
+    <string name="err_plant_load_failed">Unable to load plant details.</string>
+    <string name="err_plant_save_failed">Unable to save changes. Please try again.</string>
+    <string name="err_plant_water_failed">Unable to update watering status.</string>
+    <string name="err_plant_undo_failed">Unable to undo watering.</string>
+    <string name="err_plant_delete_failed">Unable to delete plant.</string>
 </resources>

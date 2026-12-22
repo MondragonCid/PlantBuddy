@@ -16,6 +16,7 @@ import com.system.plantbuddy.ui.PlantImageLoader
 
 class PlantAdapter(
     private val presenter: DashboardContract.Presenter,
+    private val onPlantClick: (Plant) -> Unit = {},
 ) : RecyclerView.Adapter<PlantAdapter.PlantViewHolder>() {
 
     private var plants: List<Plant> = emptyList()
@@ -40,9 +41,17 @@ class PlantAdapter(
         val plant = plants[position]
         holder.tvPlantName.text = plant.name
 
-        val thumbnailSizePx =
-            (THUMBNAIL_SIZE_DP * holder.itemView.resources.displayMetrics.density).toInt()
-        PlantImageLoader.loadThumbnail(holder.ivPlantPhoto, plant.imageUri, thumbnailSizePx)
+        bindThumbnail(holder, plant)
+
+        holder.itemView.setOnClickListener {
+            val adapterPosition = holder.bindingAdapterPosition
+            if (adapterPosition != RecyclerView.NO_POSITION) {
+                val current = plants[adapterPosition]
+                if (!presenter.isPlantActionInFlight(current.id)) {
+                    onPlantClick(current)
+                }
+            }
+        }
 
         holder.ivDeletePlant.setOnClickListener {
             val adapterPosition = holder.bindingAdapterPosition
@@ -65,11 +74,29 @@ class PlantAdapter(
         position: Int,
         payloads: MutableList<Any>,
     ) {
+        if (payloads.isEmpty()) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        val plant = plants[position]
+        var handled = false
+        if (payloads.contains(PAYLOAD_REFRESH_THUMBNAIL)) {
+            bindThumbnail(holder, plant)
+            handled = true
+        }
         if (payloads.contains(PAYLOAD_TICK)) {
-            bindDynamicState(holder, plants[position])
-        } else {
+            bindDynamicState(holder, plant)
+            handled = true
+        }
+        if (!handled) {
             super.onBindViewHolder(holder, position, payloads)
         }
+    }
+
+    private fun bindThumbnail(holder: PlantViewHolder, plant: Plant) {
+        val thumbnailSizePx =
+            (THUMBNAIL_SIZE_DP * holder.itemView.resources.displayMetrics.density).toInt()
+        PlantImageLoader.loadThumbnail(holder.ivPlantPhoto, plant.imageUri, thumbnailSizePx)
     }
 
     private fun bindDynamicState(holder: PlantViewHolder, plant: Plant) {
@@ -180,8 +207,15 @@ class PlantAdapter(
         }
     }
 
+    fun refreshThumbnails() {
+        if (plants.isNotEmpty()) {
+            notifyItemRangeChanged(0, plants.size, PAYLOAD_REFRESH_THUMBNAIL)
+        }
+    }
+
     companion object {
         private const val PAYLOAD_TICK = "payload_tick"
+        private const val PAYLOAD_REFRESH_THUMBNAIL = "payload_refresh_thumbnail"
         private const val THUMBNAIL_SIZE_DP = 76
         private const val DISABLED_BUTTON_ALPHA = 0.7f
         private const val DISABLED_DELETE_ALPHA = 0.4f

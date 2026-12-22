@@ -2,6 +2,7 @@ package com.system.plantbuddy.data.supabase
 
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.SessionExpiredException
+import com.system.plantbuddy.domain.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.storage.storage
@@ -15,8 +16,17 @@ class SupabasePlantPhotoStorage(
 
     override val isCloudStorage: Boolean = true
 
+    /**
+     * Uploads a validated JPEG image to `<userId>/<plantId>.jpg` inside the private bucket.
+     */
     override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String =
         withContext(Dispatchers.IO) {
+            require(PlantIntervalValidator.isValidPlantId(plantId)) {
+                "Invalid plant identifier."
+            }
+            require(jpegBytes.isNotEmpty() && (jpegBytes.size <= PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES)) {
+                "Photo payload is outside the allowed size range."
+            }
             client.auth.awaitInitialization()
             val userId = client.auth.currentUserOrNull()?.id
                 ?: throw SessionExpiredException()
@@ -30,9 +40,12 @@ class SupabasePlantPhotoStorage(
             "${SupabaseClientProvider.STORAGE_URI_PREFIX}${SupabaseClientProvider.PLANT_PHOTOS_BUCKET}/$objectPath"
         }
 
+    /**
+     * Downloads an authenticated photo only after verifying bucket membership and path safety.
+     */
     override suspend fun downloadPlantPhoto(storageRef: String): ByteArray? =
         withContext(Dispatchers.IO) {
-            val ref = parseStorageRef(storageRef) ?: return@withContext null
+            val ref = parseValidatedStorageRef(storageRef) ?: return@withContext null
             try {
                 client.auth.awaitInitialization()
                 client.storage.from(ref.bucket).downloadAuthenticated(ref.path)
@@ -41,14 +54,22 @@ class SupabasePlantPhotoStorage(
             }
         }
 
+    /**
+     * Best-effort delete restricted strictly to objects owned by the authenticated user's folder.
+     */
     override suspend fun deletePlantPhoto(storageRef: String) {
         withContext(Dispatchers.IO) {
-            val ref = parseStorageRef(storageRef) ?: return@withContext
+            parseValidatedStorageRef(storageRef) ?: return@withContext
             try {
                 client.auth.awaitInitialization()
-                client.storage.from(ref.bucket).delete(ref.path)
+                val userId = client.auth.currentUserOrNull()?.id ?: return@withContext
+                val verifiedRef = parseValidatedStorageRef(
+                    storageRef = storageRef,
+                    expectedOwnerUserId = userId,
+                ) ?: return@withContext
+                client.storage.from(verifiedRef.bucket).delete(verifiedRef.path)
             } catch (_: Exception) {
-                // Best-effort cleanup of deleted plant's photo.
+                // Best-effort cleanup of deleted or replaced plant photo.
             }
         }
     }
@@ -68,6 +89,34 @@ class SupabasePlantPhotoStorage(
                 bucket = remainder.substring(0, slashIndex),
                 path = remainder.substring(slashIndex + 1),
             )
+        }
+
+        /**
+         * Validates bucket membership, rejects path traversal or control characters,
+         * and optionally enforces user-folder ownership (`<userId>/<filename>`).
+         */
+        fun parseValidatedStorageRef(
+            storageRef: String,
+            expectedOwnerUserId: String? = null,
+        ): StorageObjectRef? {
+            val ref = parseStorageRef(storageRef) ?: return null
+            if (ref.bucket != SupabaseClientProvider.PLANT_PHOTOS_BUCKET) return null
+            if (!isSafeObjectPath(ref.path)) return null
+            if (expectedOwnerUserId != null) {
+                if (expectedOwnerUserId.isBlank()) return null
+                val requiredPrefix = "$expectedOwnerUserId/"
+                if (!ref.path.startsWith(requiredPrefix)) return null
+                val objectFileName = ref.path.removePrefix(requiredPrefix)
+                if (objectFileName.isBlank() || objectFileName.contains('/')) return null
+            }
+            return ref
+        }
+
+        fun isSafeObjectPath(path: String): Boolean {
+            if (path.isBlank()) return false
+            if (path.startsWith('/') || path.startsWith('\\') || path.endsWith('/')) return false
+            if (path.contains('\\') || path.contains("..") || path.contains("//")) return false
+            return path.none { ch -> ch.isISOControl() }
         }
     }
 }

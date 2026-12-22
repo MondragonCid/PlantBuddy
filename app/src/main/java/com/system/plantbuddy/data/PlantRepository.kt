@@ -4,6 +4,7 @@ import com.system.plantbuddy.data.model.Plant
 
 interface PlantRepository {
     suspend fun getPlants(): List<Plant>
+    suspend fun getPlantById(plantId: String): Plant?
     suspend fun addPlant(plant: Plant)
     suspend fun updatePlant(plant: Plant)
     suspend fun deletePlant(plantId: String)
@@ -11,6 +12,8 @@ interface PlantRepository {
 
 class MockPlantRepository : PlantRepository {
     override suspend fun getPlants(): List<Plant> = DatabaseMock.getPlants()
+
+    override suspend fun getPlantById(plantId: String): Plant? = DatabaseMock.getPlantById(plantId)
 
     override suspend fun addPlant(plant: Plant) = DatabaseMock.addPlant(plant)
 

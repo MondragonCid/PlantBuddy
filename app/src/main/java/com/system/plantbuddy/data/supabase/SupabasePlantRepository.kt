@@ -3,6 +3,7 @@ package com.system.plantbuddy.data.supabase
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -28,7 +29,24 @@ class SupabasePlantRepository(
                 }
             }
             .decodeList<PlantDto>()
-            .map { it.toDomain() }
+            .map { dto -> dto.toDomain() }
+    }
+
+    /**
+     * Fetches a single plant scoped to both [plantId] and the authenticated user's ID.
+     */
+    override suspend fun getPlantById(plantId: String): Plant? = withContext(Dispatchers.IO) {
+        if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext null
+        val userId = requireUserId()
+        client.from(TABLE_PLANTS)
+            .select {
+                filter {
+                    eq("id", plantId)
+                    eq("user_id", userId)
+                }
+            }
+            .decodeSingleOrNull<PlantDto>()
+            ?.toDomain()
     }
 
     override suspend fun addPlant(plant: Plant) {
@@ -53,6 +71,7 @@ class SupabasePlantRepository(
 
     override suspend fun deletePlant(plantId: String) {
         withContext(Dispatchers.IO) {
+            if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext
             val userId = requireUserId()
             client.from(TABLE_PLANTS).delete {
                 filter {

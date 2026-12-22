@@ -48,6 +48,11 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <activity
+            android:name=".feature.plantdetail.PlantDetailActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <receiver
             android:name=".notification.WateringReceiver"
             android:enabled="true"

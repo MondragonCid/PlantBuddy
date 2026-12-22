@@ -131,7 +131,7 @@
                 android:imeOptions="actionNext"
                 android:importantForAutofill="no"
                 android:inputType="textCapWords"
-                android:maxLength="60"
+                android:maxLength="80"
                 android:paddingHorizontal="18dp"
                 android:singleLine="true"
                 android:textColor="@color/text_input_dark"

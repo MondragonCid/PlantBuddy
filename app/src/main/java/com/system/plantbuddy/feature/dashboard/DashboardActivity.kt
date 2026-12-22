@@ -26,6 +26,7 @@ import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.feature.addplant.AddPlantActivity
 import com.system.plantbuddy.feature.auth.login.LoginActivity
+import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.notification.WateringScheduler
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
@@ -42,7 +43,8 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private lateinit var tvEmptyState: TextView
     private lateinit var etSearch: EditText
     private lateinit var btnClearSearch: View
-    private var isOpeningAddPlant = false
+    private var isNavigatingAway = false
+    private var pendingThumbnailRefresh = false
     private var isLoggingOut = false
 
     private val handler = Handler(Looper.getMainLooper())
@@ -82,13 +84,16 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         val btnLogout = findViewById<Button>(R.id.btnLogout)
 
         rvPlants.applyImeBottomPadding()
-        adapter = PlantAdapter(presenter)
+        adapter = PlantAdapter(presenter = presenter) { plant ->
+            openPlantDetail(plant.id)
+        }
         rvPlants.layoutManager = LinearLayoutManager(this)
         rvPlants.adapter = adapter
 
         btnAddPlant.setOnClickListener {
-            if (!isOpeningAddPlant) {
-                isOpeningAddPlant = true
+            if (!isNavigatingAway) {
+                isNavigatingAway = true
+                pendingThumbnailRefresh = true
                 startActivity(Intent(this, AddPlantActivity::class.java))
             }
         }
@@ -147,10 +152,17 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
 
     override fun onResume() {
         super.onResume()
-        isOpeningAddPlant = false
+        isNavigatingAway = false
         presenter.loadPlants()
         handler.removeCallbacks(refreshRunnable)
         handler.postDelayed(refreshRunnable, TICK_INTERVAL_MS)
+    }
+
+    private fun openPlantDetail(plantId: String) {
+        if (isNavigatingAway) return
+        isNavigatingAway = true
+        pendingThumbnailRefresh = true
+        startActivity(PlantDetailActivity.createIntent(this, plantId))
     }
 
     override fun onPause() {
@@ -173,9 +185,14 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         llEmptyState.visibility = View.GONE
         rvPlants.visibility = View.VISIBLE
         adapter.updateData(plants)
+        if (pendingThumbnailRefresh) {
+            pendingThumbnailRefresh = false
+            adapter.refreshThumbnails()
+        }
     }
 
     override fun showEmptyState(isSearchActive: Boolean) {
+        pendingThumbnailRefresh = false
         tvEmptyState.setText(
             if (isSearchActive) R.string.empty_search_plants else R.string.empty_plants,
         )

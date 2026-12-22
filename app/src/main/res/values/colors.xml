@@ -48,4 +48,8 @@
 
     <color name="scrim_login">#33000000</color>
     <color name="scrim_signup">#44000000</color>
+
+    <!-- Destructive actions -->
+    <color name="danger_red">#FFB91C1C</color>
+    <color name="danger_red_tonal">#FFFEE2E2</color>
 </resources>

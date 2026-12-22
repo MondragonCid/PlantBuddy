@@ -52,6 +52,9 @@ object DatabaseMock {
 
     fun getPlants(): List<Plant> = plantList.toList()
 
+    fun getPlantById(plantId: String): Plant? =
+        plantList.firstOrNull { item -> item.id == plantId }
+
     fun deletePlant(plantId: String) {
         plantList.removeAll { it.id == plantId }
     }

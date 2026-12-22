@@ -8,6 +8,9 @@ import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.CountdownDisplay
+import com.system.plantbuddy.domain.PlantIntervalValidator
+import com.system.plantbuddy.domain.WateringTimeFormatter
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -60,12 +63,12 @@ class DashboardPresenter(
     override fun isPlantActionInFlight(plantId: String): Boolean = plantId in inFlightPlantIds
 
     override fun calculateTimeRemaining(nextWateringTimeMillis: Long): String =
-        formatTime(nextWateringTimeMillis - clock())
+        formatCountdown(nextWateringTimeMillis, clock())
 
     override fun getPlantUiState(plant: Plant): PlantUiState {
         val now = clock()
         return PlantUiState(
-            statusText = formatTime(plant.nextWateringTimeMillis - now),
+            statusText = formatCountdown(plant.nextWateringTimeMillis, now),
             isWatered = plant.isWateredAt(now),
             canUndoWatering = plant.canUndoWateringAt(now),
         )
@@ -77,7 +80,7 @@ class DashboardPresenter(
         val now = clock()
         val updatedPlant = target.copy(
             previousDeadlineMillis = target.nextWateringTimeMillis,
-            nextWateringTimeMillis = now + (target.intervalMinutes * MILLIS_PER_MINUTE),
+            nextWateringTimeMillis = now + (target.intervalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE),
             lastWateredTimeMillis = now,
         )
 
@@ -189,32 +192,20 @@ class DashboardPresenter(
         }
     }
 
-    private fun formatTime(timeDifference: Long): String {
-        if (timeDifference <= 0L) return "Needs Water!"
-
-        val totalSeconds = (timeDifference + 999L) / 1000L
-        val days = totalSeconds / SECONDS_PER_DAY
-        val remainingAfterDays = totalSeconds % SECONDS_PER_DAY
-        val hours = remainingAfterDays / SECONDS_PER_HOUR
-        val remainingAfterHours = remainingAfterDays % SECONDS_PER_HOUR
-        val minutes = remainingAfterHours / SECONDS_PER_MINUTE
-        val seconds = remainingAfterHours % SECONDS_PER_MINUTE
-
-        return when {
-            days > 0L -> "In ${days}d ${hours}h"
-            hours > 0L -> "In ${hours}h ${minutes}m"
-            minutes > 0L -> "In ${minutes}m ${seconds}s"
-            else -> "In ${seconds}s"
+    private fun formatCountdown(nextWateringTimeMillis: Long, nowMillis: Long): String =
+        when (val display = WateringTimeFormatter.computeCountdown(nextWateringTimeMillis, nowMillis)) {
+            CountdownDisplay.Overdue -> "Needs Water!"
+            is CountdownDisplay.DaysHours -> "In ${display.days}d ${display.hours}h"
+            is CountdownDisplay.HoursMinutes -> "In ${display.hours}h ${display.minutes}m"
+            is CountdownDisplay.MinutesSeconds -> "In ${display.minutes}m ${display.seconds}s"
+            is CountdownDisplay.SecondsOnly -> "In ${display.seconds}s"
         }
-    }
 
     private fun friendlyError(error: Exception, fallback: String): String =
-        error.message?.lineSequence()?.firstOrNull()?.take(120)?.takeIf { it.isNotBlank() } ?: fallback
+        error.message?.lineSequence()?.firstOrNull()?.take(ERROR_MESSAGE_MAX_LENGTH)
+            ?.takeIf { it.isNotBlank() } ?: fallback
 
     companion object {
-        private const val MILLIS_PER_MINUTE = 60_000L
-        private const val SECONDS_PER_MINUTE = 60L
-        private const val SECONDS_PER_HOUR = 3600L
-        private const val SECONDS_PER_DAY = 86_400L
+        private const val ERROR_MESSAGE_MAX_LENGTH = 120
     }
 }

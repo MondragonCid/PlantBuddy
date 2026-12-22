@@ -239,6 +239,8 @@ class DashboardPresenterTest {
         val plant = Plant("p1", "Aloe", "", 10_000_000L, 60)
         val failingRepo = object : PlantRepository {
             override suspend fun getPlants(): List<Plant> = listOf(plant)
+            override suspend fun getPlantById(plantId: String): Plant? =
+                getPlants().firstOrNull { item -> item.id == plantId }
             override suspend fun addPlant(plant: Plant) = Unit
             override suspend fun updatePlant(plant: Plant) = Unit
             override suspend fun deletePlant(plantId: String) {
@@ -302,6 +304,8 @@ class DashboardPresenterTest {
                 if (shouldExpire) throw SessionExpiredException()
                 return listOf(plant)
             }
+            override suspend fun getPlantById(plantId: String): Plant? =
+                getPlants().firstOrNull { item -> item.id == plantId }
             override suspend fun addPlant(plant: Plant) = Unit
             override suspend fun updatePlant(plant: Plant) = Unit
             override suspend fun deletePlant(plantId: String) = Unit
@@ -355,6 +359,8 @@ class DashboardPresenterTest {
 
         val repo = object : PlantRepository {
             override suspend fun getPlants(): List<Plant> = listOf(plant)
+            override suspend fun getPlantById(plantId: String): Plant? =
+                getPlants().firstOrNull { item -> item.id == plantId }
             override suspend fun addPlant(plant: Plant) = Unit
             override suspend fun updatePlant(plant: Plant) {
                 updateCalls++

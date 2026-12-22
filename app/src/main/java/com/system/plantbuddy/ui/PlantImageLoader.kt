@@ -13,6 +13,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import kotlinx.coroutines.runBlocking
@@ -25,10 +26,13 @@ import kotlin.math.roundToInt
 
 object PlantImageLoader {
 
+    const val MAX_PHOTO_UPLOAD_BYTES = PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES
+
     private const val MIN_CACHE_KB = 4 * 1024
     private const val UPLOAD_MAX_EDGE_PX = 1024
     private const val UPLOAD_JPEG_QUALITY = 85
     private const val HTTP_TIMEOUT_MS = 10_000
+    private val FALLBACK_JPEG_QUALITIES = intArrayOf(70, 55)
 
     private val cacheSizeKb = ((Runtime.getRuntime().maxMemory() / 1024L).toInt() / 8)
         .coerceAtLeast(MIN_CACHE_KB)
@@ -43,6 +47,20 @@ object PlantImageLoader {
 
     fun clearCache() {
         cache.evictAll()
+    }
+
+    /**
+     * Evicts all cached thumbnail bitmaps associated with [uriString] across all target sizes.
+     */
+    fun evictUri(uriString: String) {
+        if (uriString.isBlank()) return
+        val keyPrefix = "$uriString#"
+        val matchingKeys = cache.snapshot().keys.filter { key ->
+            (key == uriString) || key.startsWith(keyPrefix)
+        }
+        matchingKeys.forEach { key ->
+            cache.remove(key)
+        }
     }
 
     fun loadThumbnail(
@@ -90,8 +108,9 @@ object PlantImageLoader {
         uriString: String,
         maxEdgePx: Int = UPLOAD_MAX_EDGE_PX,
         jpegQuality: Int = UPLOAD_JPEG_QUALITY,
+        maxBytes: Int = MAX_PHOTO_UPLOAD_BYTES,
     ): ByteArray? {
-        if (uriString.isBlank()) return null
+        if (uriString.isBlank() || (maxBytes <= 0)) return null
         val bitmap = decodeLocalUriBitmap(
             context = context.applicationContext,
             uriString = uriString,
@@ -100,11 +119,25 @@ object PlantImageLoader {
             fitWithinMaxEdge = true,
         ) ?: return null
         return try {
-            ByteArrayOutputStream().use { out ->
-                val compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, out)
-                if (!compressed) return null
-                out.toByteArray().takeIf { it.isNotEmpty() }
+            val qualities = buildList {
+                add(jpegQuality)
+                FALLBACK_JPEG_QUALITIES.forEach { fallback ->
+                    if (fallback < jpegQuality) {
+                        add(fallback)
+                    }
+                }
             }
+            for (quality in qualities) {
+                val encoded = ByteArrayOutputStream().use { out ->
+                    val compressed = bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                    if (!compressed) return@use null
+                    out.toByteArray().takeIf { it.isNotEmpty() }
+                } ?: continue
+                if (encoded.size <= maxBytes) {
+                    return encoded
+                }
+            }
+            null
         } catch (_: Exception) {
             null
         } finally {

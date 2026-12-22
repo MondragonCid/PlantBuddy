@@ -5,6 +5,10 @@ interface PlantPhotoStorage {
     suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String?
     suspend fun downloadPlantPhoto(storageRef: String): ByteArray?
     suspend fun deletePlantPhoto(storageRef: String)
+
+    companion object {
+        const val MAX_PHOTO_UPLOAD_BYTES = 2 * 1024 * 1024
+    }
 }
 
 class NoOpPlantPhotoStorage : PlantPhotoStorage {

@@ -1,0 +1,434 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scrollPlantDetail"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface_sage"
+    android:clipToPadding="false"
+    android:fillViewport="true">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="@dimen/detail_screen_padding">
+
+        <!-- Top bar -->
+        <ImageButton
+            android:id="@+id/btnBack"
+            android:layout_width="@dimen/detail_icon_button_size"
+            android:layout_height="@dimen/detail_icon_button_size"
+            android:layout_marginStart="@dimen/detail_screen_padding"
+            android:layout_marginTop="@dimen/detail_top_bar_margin_top"
+            android:background="@drawable/bg_light_circle_button"
+            android:contentDescription="@string/content_desc_back"
+            android:padding="@dimen/detail_icon_button_padding"
+            android:src="@drawable/ic_back"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <TextView
+            android:id="@+id/tvDetailTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/detail_title_margin_h"
+            android:ellipsize="end"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:text="@string/plant_detail_title"
+            android:textColor="@color/dark_forest"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            app:layout_constraintBottom_toBottomOf="@+id/btnBack"
+            app:layout_constraintEnd_toStartOf="@+id/btnEditPlant"
+            app:layout_constraintStart_toEndOf="@+id/btnBack"
+            app:layout_constraintTop_toTopOf="@+id/btnBack" />
+
+        <ImageButton
+            android:id="@+id/btnEditPlant"
+            android:layout_width="@dimen/detail_icon_button_size"
+            android:layout_height="@dimen/detail_icon_button_size"
+            android:layout_marginEnd="@dimen/detail_icon_button_gap"
+            android:background="@drawable/bg_light_circle_button"
+            android:contentDescription="@string/content_desc_edit_plant"
+            android:padding="@dimen/detail_icon_button_padding"
+            android:src="@drawable/ic_edit"
+            app:layout_constraintBottom_toBottomOf="@+id/btnBack"
+            app:layout_constraintEnd_toStartOf="@+id/btnDeletePlant"
+            app:layout_constraintTop_toTopOf="@+id/btnBack" />
+
+        <ImageButton
+            android:id="@+id/btnDeletePlant"
+            android:layout_width="@dimen/detail_icon_button_size"
+            android:layout_height="@dimen/detail_icon_button_size"
+            android:layout_marginEnd="@dimen/detail_screen_padding"
+            android:background="@drawable/bg_light_circle_button"
+            android:contentDescription="@string/content_desc_delete_plant"
+            android:padding="@dimen/detail_icon_button_padding"
+            android:src="@drawable/ic_delete"
+            app:layout_constraintBottom_toBottomOf="@+id/btnBack"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/btnBack" />
+
+        <!-- Loading indicator -->
+        <ProgressBar
+            android:id="@+id/pbDetailLoading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:indeterminateTint="@color/brand_green"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/btnBack" />
+
+        <!-- Hero rounded photo -->
+        <FrameLayout
+            android:id="@+id/flDetailPhotoRing"
+            android:layout_width="@dimen/detail_photo_ring_size"
+            android:layout_height="@dimen/detail_photo_ring_size"
+            android:layout_marginTop="@dimen/detail_section_spacing"
+            android:padding="@dimen/detail_photo_ring_padding"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/btnBack">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvDetailImage"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="@color/surface_plant_placeholder"
+                app:cardCornerRadius="@dimen/detail_photo_corner_radius"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/surface_card_border"
+                app:strokeWidth="@dimen/detail_card_stroke_width">
+
+                <ImageView
+                    android:id="@+id/ivDetailPlantPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside"
+                    tools:src="@drawable/ic_plant_placeholder" />
+
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
+        <!-- Edit-mode photo actions -->
+        <LinearLayout
+            android:id="@+id/llEditPhotoActions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/detail_medium_spacing"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/flDetailPhotoRing">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnReplacePhoto"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/detail_secondary_button_height"
+                android:background="@drawable/bg_rounded_light_green"
+                android:drawableStart="@drawable/ic_camera"
+                android:drawablePadding="@dimen/detail_small_spacing"
+                android:elevation="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/detail_button_padding_h"
+                android:stateListAnimator="@null"
+                android:text="@string/btn_replace_photo"
+                android:textAllCaps="false"
+                android:textColor="@color/brand_green_tonal_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnRemovePhoto"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/detail_secondary_button_height"
+                android:layout_marginStart="@dimen/detail_small_spacing"
+                android:background="@drawable/bg_rounded_white"
+                android:elevation="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="@dimen/detail_button_padding_h"
+                android:stateListAnimator="@null"
+                android:text="@string/btn_remove_photo"
+                android:textAllCaps="false"
+                android:textColor="@color/danger_red"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- View-mode content -->
+        <LinearLayout
+            android:id="@+id/llViewModeSection"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/detail_screen_padding"
+            android:layout_marginTop="@dimen/detail_section_spacing"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llEditPhotoActions"
+            app:layout_constraintVertical_bias="0.0">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="@dimen/detail_card_corner_radius"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/surface_card_border"
+                app:strokeWidth="@dimen/detail_card_stroke_width">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/detail_card_padding">
+
+                    <TextView
+                        android:id="@+id/tvDetailPlantName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_input_dark"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        tools:text="Monstera Deliciosa" />
+
+                    <LinearLayout
+                        android:id="@+id/llDetailStatusBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/detail_small_spacing"
+                        android:background="@drawable/bg_status_badge"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/detail_badge_padding_h"
+                        android:paddingVertical="@dimen/detail_badge_padding_v">
+
+                        <ImageView
+                            android:id="@+id/ivDetailStatusIcon"
+                            android:layout_width="@dimen/detail_status_icon_size"
+                            android:layout_height="@dimen/detail_status_icon_size"
+                            android:layout_marginEnd="@dimen/detail_status_icon_margin_end"
+                            android:contentDescription="@string/content_desc_watering_status"
+                            android:src="@drawable/ic_water_drop" />
+
+                        <TextView
+                            android:id="@+id/tvDetailStatusText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/status_badge_text"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            tools:text="In 2d 4h" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/detail_divider_height"
+                        android:layout_marginVertical="@dimen/detail_medium_spacing"
+                        android:background="@color/surface_card_border" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.06"
+                        android:text="@string/label_watering_schedule"
+                        android:textAllCaps="true"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDetailIntervalValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/detail_label_margin_start"
+                        android:textColor="@color/text_input_dark"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        tools:text="Every 2d 4h" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/detail_medium_spacing"
+                        android:letterSpacing="0.06"
+                        android:text="@string/label_last_watered"
+                        android:textAllCaps="true"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvDetailLastWateredValue"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/detail_label_margin_start"
+                        android:textColor="@color/text_input_dark"
+                        android:textSize="16sp"
+                        tools:text="Never watered yet" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnPrimaryWaterAction"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/detail_cta_height"
+                android:layout_marginTop="@dimen/detail_section_spacing"
+                android:background="@drawable/bg_rounded_green"
+                android:elevation="@dimen/detail_button_elevation"
+                android:gravity="center"
+                android:text="@string/btn_water"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Edit-mode form -->
+        <LinearLayout
+            android:id="@+id/llEditModeSection"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/detail_screen_padding"
+            android:layout_marginTop="@dimen/detail_section_spacing"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/llEditPhotoActions"
+            app:layout_constraintVertical_bias="0.0">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/detail_label_margin_start"
+                android:layout_marginBottom="@dimen/detail_small_spacing"
+                android:letterSpacing="0.06"
+                android:text="@string/label_plant_name"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etEditPlantName"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/detail_input_height"
+                android:layout_marginBottom="@dimen/detail_medium_spacing"
+                android:background="@drawable/bg_input_field"
+                android:hint="@string/hint_plant_name"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="no"
+                android:inputType="textCapWords"
+                android:maxLength="80"
+                android:paddingHorizontal="@dimen/detail_input_padding_h"
+                android:singleLine="true"
+                android:textColor="@color/text_input_dark"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/detail_label_margin_start"
+                android:layout_marginBottom="@dimen/detail_small_spacing"
+                android:letterSpacing="0.06"
+                android:text="@string/label_watering_interval"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etEditIntervalHours"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/detail_input_height"
+                    android:layout_marginEnd="@dimen/detail_half_gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input_field"
+                    android:hint="@string/hint_interval_hours"
+                    android:imeOptions="actionNext"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:paddingHorizontal="@dimen/detail_input_padding_h"
+                    android:singleLine="true"
+                    android:textColor="@color/text_input_dark"
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="15sp" />
+
+                <EditText
+                    android:id="@+id/etEditIntervalMinutes"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/detail_input_height"
+                    android:layout_marginStart="@dimen/detail_half_gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_input_field"
+                    android:hint="@string/hint_interval_minutes"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="6"
+                    android:paddingHorizontal="@dimen/detail_input_padding_h"
+                    android:singleLine="true"
+                    android:textColor="@color/text_input_dark"
+                    android:textColorHint="@color/text_hint"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/detail_section_spacing"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnCancelEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/detail_cta_height"
+                    android:layout_marginEnd="@dimen/detail_half_gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_rounded_white"
+                    android:elevation="0dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_cancel"
+                    android:textAllCaps="false"
+                    android:textColor="@color/dark_forest"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSaveEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/detail_cta_height"
+                    android:layout_marginStart="@dimen/detail_half_gap"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_rounded_green"
+                    android:elevation="@dimen/detail_button_elevation"
+                    android:text="@string/btn_save_changes"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+</androidx.core.widget.NestedScrollView>
