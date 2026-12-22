@@ -20,7 +20,7 @@ import com.system.plantbuddy.ui.configureEdgeToEdge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class git sAddPlantActivity : AppCompatActivity(), AddPlantContract.View {
+class AddPlantActivity : AppCompatActivity(), AddPlantContract.View {
 
     private lateinit var presenter: AddPlantContract.Presenter
     private lateinit var ivPlantPhoto: ImageView
