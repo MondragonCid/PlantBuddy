@@ -33,9 +33,7 @@ val hasReleaseSigning = keystorePropsFile.exists() &&
 android {
     namespace = "com.system.plantbuddy"
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
-        }
+        version = release(37)
     }
 
     defaultConfig {
