@@ -18,6 +18,8 @@ import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.UUID
 
 /**
@@ -111,13 +113,13 @@ class SupabaseGardenCircleRepository(
             try {
                 val created = client.postgrest.rpc(
                     function = RPC_CREATE_CIRCLE,
-                    parameters = CreateCircleRpcParams(
-                        circleId = circleId,
-                        name = name,
-                        inviteCode = inviteCode,
-                        displayName = sanitizedDisplay,
-                        nowMillis = nowMillis,
-                    ),
+                    parameters = buildJsonObject {
+                        put("p_circle_id", circleId)
+                        put("p_name", name)
+                        put("p_invite_code", inviteCode)
+                        put("p_display_name", sanitizedDisplay)
+                        put("p_now_millis", nowMillis)
+                    },
                 ).decodeSingle<GardenCircleDto>()
                 return@withContext created.toDomain(
                     currentUserId = userId,
@@ -159,11 +161,11 @@ class SupabaseGardenCircleRepository(
         try {
             val joined = client.postgrest.rpc(
                 function = RPC_JOIN_CIRCLE,
-                parameters = JoinCircleRpcParams(
-                    inviteCode = normalized,
-                    displayName = sanitizedDisplay,
-                    nowMillis = nowMillis,
-                ),
+                parameters = buildJsonObject {
+                    put("p_invite_code", normalized)
+                    put("p_display_name", sanitizedDisplay)
+                    put("p_now_millis", nowMillis)
+                },
             ).decodeSingle<GardenCircleDto>()
             joined.toDomain(currentUserId = userId)
         } catch (e: CancellationException) {
@@ -228,7 +230,9 @@ class SupabaseGardenCircleRepository(
             try {
                 client.postgrest.rpc(
                     function = RPC_LEAVE_CIRCLE,
-                    parameters = LeaveCircleRpcParams(circleId = circleId),
+                    parameters = buildJsonObject {
+                        put("p_circle_id", circleId)
+                    },
                 )
             } catch (e: CancellationException) {
                 throw e
