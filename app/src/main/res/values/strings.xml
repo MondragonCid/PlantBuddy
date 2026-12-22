@@ -111,4 +111,97 @@
     <string name="err_plant_water_failed">Unable to update watering status.</string>
     <string name="err_plant_undo_failed">Unable to undo watering.</string>
     <string name="err_plant_delete_failed">Unable to delete plant.</string>
+
+    <!-- Dashboard Tabs & Journal Stats -->
+    <string name="tab_my_plants">My Plants</string>
+    <string name="tab_timelines">Timelines</string>
+    <string name="dashboard_subtitle_default">Your living botanical shelf</string>
+    <string name="dashboard_subtitle_counts">%1$d to water · %2$d check-in due</string>
+    <string name="dashboard_subtitle_water_only">%1$d thirsty today</string>
+    <string name="dashboard_subtitle_photo_only">%1$d snapshot waiting</string>
+    <string name="dashboard_subtitle_calm">Every plant is settled today</string>
+    <string name="timelines_subtitle_default">From Day 1 to fullest bloom</string>
+    <string name="empty_timelines">Plant your first entry to start a growth timeline.</string>
+    <string name="empty_search_timelines">No matching timelines found.</string>
+    <string name="photo_chip_due">Snapshot due</string>
+    <string name="photo_chip_first">Add Day 1</string>
+    <string name="photo_chip_upcoming_days">Snap in %1$dd</string>
+    <string name="photo_chip_upcoming_hours">Snap in %1$dh</string>
+
+    <!-- Herbarium Timeline Cards -->
+    <string name="timeline_stamp_day">DAY %1$d</string>
+    <string name="timeline_stamp_latest">DAY %1$d · LATEST</string>
+    <string name="timeline_meta_single">1 snapshot · Day %1$d</string>
+    <string name="timeline_meta_multiple">%1$d snapshots · Day %2$d</string>
+    <string name="timeline_meta_rhythm">Every %1$dd</string>
+    <string name="timeline_meta_rhythm_off">Manual</string>
+    <string name="timeline_meta_none">No photos yet</string>
+    <string name="timeline_btn_snap_update">+ Snap update</string>
+    <string name="timeline_btn_add_photo">+ Photo</string>
+    <string name="timeline_btn_add_day_one">+ Add Day 1</string>
+    <string name="timeline_empty_compare_title">Day 1 awaits</string>
+    <string name="timeline_empty_compare_hint">Tap to capture\nthe next stage</string>
+    <string name="timeline_empty_both">Begin this plant\'s story\nwith a Day 1 snapshot</string>
+
+    <!-- Add Plant Journal Additions -->
+    <string name="label_field_notes_optional">Field Notes (Optional)</string>
+    <string name="hint_plant_description">Nickname, sunlight spot, soil notes, or its story…</string>
+    <string name="label_photo_checkin_rhythm">Photo Check-In Rhythm</string>
+    <string name="helper_photo_checkin_rhythm">A gentle reminder to capture growth — never blocks watering.</string>
+    <string name="btn_take_photo">Take Photo</string>
+    <string name="btn_choose_gallery">Gallery</string>
+
+    <!-- Plant Detail Field Notes, Rhythm & Vine Timeline -->
+    <string name="label_field_notes">Field Notes</string>
+    <string name="btn_edit_note">Edit note</string>
+    <string name="btn_add_note">Add note</string>
+    <string name="empty_field_notes">No notes yet. Jot down where it lives, how it arrived, or anything you notice as it grows.</string>
+    <string name="dialog_edit_note_title">Plant Field Notes</string>
+    <string name="dialog_edit_note_hint">Write whatever you want about this plant…</string>
+    <string name="label_checkin_rhythm">Growth Check-In Rhythm</string>
+    <string name="rhythm_status_off">Reminders paused</string>
+    <string name="rhythm_status_first">Start with Day 1</string>
+    <string name="rhythm_status_due">Snapshot due today</string>
+    <string name="rhythm_status_upcoming_days">Next in %1$dd %2$dh</string>
+    <string name="rhythm_status_upcoming_hours">Next in %1$dh</string>
+    <string name="rhythm_chip_days">%1$dd</string>
+    <string name="rhythm_chip_off">Off</string>
+    <string name="label_photo_interval_days_edit">Check-In Every (Days, 0 = Off)</string>
+    <string name="hint_photo_interval_days">e.g. 4</string>
+    <string name="label_growth_journal">Growth Timeline</string>
+    <string name="btn_snap_photo">+ Snap Photo</string>
+    <string name="timeline_journal_empty">Capture a first photo to begin tracking its growth from Day 1.</string>
+    <string name="timeline_entry_day_date">Day %1$d · %2$s</string>
+    <string name="timeline_entry_latest_tag">Latest</string>
+    <string name="timeline_entry_origin_tag">Origin</string>
+    <string name="timeline_entry_no_caption">No field note attached</string>
+    <string name="content_desc_delete_snapshot">Delete snapshot</string>
+    <string name="content_desc_close_viewer">Close photo viewer</string>
+    <string name="dialog_delete_snapshot_title">Remove Snapshot?</string>
+    <string name="dialog_delete_snapshot_message">Remove this Day %1$d photo from the growth timeline? This cannot be undone.</string>
+
+    <!-- Photo Check-In Sheet -->
+    <string name="checkin_sheet_title">Growth Check-In</string>
+    <string name="checkin_sheet_subtitle">Capture how %1$s looks today</string>
+    <string name="checkin_sheet_subtitle_with_rhythm">Capture %1$s · resets %2$d-day reminder</string>
+    <string name="checkin_caption_label">Moment Note (Optional)</string>
+    <string name="checkin_caption_hint">New leaf unfurling, taller stem, fresh pot…</string>
+    <string name="btn_save_to_journal">Save to Growth Journal</string>
+    <string name="btn_saving_to_journal">Saving…</string>
+    <string name="msg_checkin_saved">Added to %1$s\'s timeline!</string>
+    <string name="msg_description_saved">Field notes updated.</string>
+    <string name="msg_rhythm_updated">Check-in rhythm updated.</string>
+    <string name="msg_snapshot_deleted">Snapshot removed.</string>
+    <string name="err_description_too_long">Field notes cannot exceed 600 characters.</string>
+    <string name="err_photo_interval_invalid">Check-in interval must be between 0 and 365 days.</string>
+    <string name="err_caption_too_long">Note cannot exceed 140 characters.</string>
+    <string name="err_snapshot_delete_failed">Unable to remove snapshot.</string>
+    <string name="err_camera_unavailable">Camera app unavailable. Opening gallery instead.</string>
+    <string name="err_checkin_choose_photo">Please take or select a photo first.</string>
+
+    <!-- Photo Reminder Notifications -->
+    <string name="notification_journal_channel_name">Growth Journal</string>
+    <string name="notification_journal_channel_description">Gentle reminders to snap growth timeline photos</string>
+    <string name="notification_photo_title">Growth Snapshot Time</string>
+    <string name="notification_photo_body">Capture how %1$s is growing today.</string>
 </resources>

@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -17,19 +18,24 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.domain.CountdownDisplay
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.IntervalParts
+import com.system.plantbuddy.domain.PhotoCheckInStatus
 import com.system.plantbuddy.domain.PlantIntervalValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
+import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
+import com.system.plantbuddy.ui.PhotoCheckInSheetController
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
@@ -42,6 +48,9 @@ import java.util.Date
 class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
     private lateinit var presenter: PlantDetailContract.Presenter
+    private lateinit var photoController: PhotoCheckInSheetController
+    private lateinit var snapshotAdapter: TimelineSnapshotAdapter
+
     private lateinit var rootScroll: View
     private lateinit var tvTitle: TextView
     private lateinit var btnEdit: View
@@ -49,6 +58,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var pbLoading: ProgressBar
     private lateinit var flPhotoRing: View
     private lateinit var ivPlantPhoto: ImageView
+    private lateinit var tvDetailDayStamp: TextView
     private lateinit var llEditPhotoActions: View
     private lateinit var btnReplacePhoto: Button
     private lateinit var btnRemovePhoto: Button
@@ -60,10 +70,20 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var tvIntervalValue: TextView
     private lateinit var tvLastWateredValue: TextView
     private lateinit var btnPrimaryWater: Button
+    private lateinit var btnQuickEditNote: TextView
+    private lateinit var tvDetailDescription: TextView
+    private lateinit var tvPhotoReminderStatus: TextView
+    private lateinit var tvCustomRhythmBadge: TextView
+    private lateinit var detailRhythmChips: List<Pair<Int, TextView>>
+    private lateinit var btnSnapTimelinePhoto: Button
+    private lateinit var llTimelineEmpty: View
+    private lateinit var rvTimelineSnapshots: RecyclerView
     private lateinit var llEditModeSection: View
     private lateinit var etEditName: EditText
     private lateinit var etEditHours: EditText
     private lateinit var etEditMinutes: EditText
+    private lateinit var etEditPhotoIntervalDays: EditText
+    private lateinit var etEditDescription: EditText
     private lateinit var btnCancelEdit: Button
     private lateinit var btnSaveEdit: Button
 
@@ -86,21 +106,6 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         }
     }
 
-    private val pickImageLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) {
-                try {
-                    contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                    )
-                } catch (_: SecurityException) {
-                    // Best-effort persistable grant; URI remains usable for the current session.
-                }
-                presenter.onPhotoSelected(uri.toString())
-            }
-        }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val plantId = intent?.getStringExtra(EXTRA_PLANT_ID)
@@ -109,8 +114,12 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             return
         }
 
+        RepositoryProvider.init(applicationContext)
         configureEdgeToEdge(isDarkBackground = false)
         setContentView(R.layout.activity_plant_detail)
+
+        photoController = PhotoCheckInSheetController(this)
+        PhotoReminderScheduler.ensureNotificationChannel(this)
 
         bindViews()
         rootScroll.applyEdgeToEdgePadding(includeIme = true)
@@ -128,7 +137,21 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                     lastRenderedImageUri = null
                 }
             },
+            journalRepository = RepositoryProvider.plantJournalRepository(),
+            photoReminderScheduler = PhotoReminderScheduler(applicationContext),
         )
+
+        snapshotAdapter = TimelineSnapshotAdapter(
+            onSnapshotClick = { annotated ->
+                val plantName = latestState?.plantName.orEmpty()
+                PhotoCheckInSheetController.showPhotoLightbox(this, annotated, plantName)
+            },
+            onDeleteSnapshotClick = { annotated ->
+                presenter.onDeleteSnapshotClicked(annotated.photo.id)
+            },
+        )
+        rvTimelineSnapshots.layoutManager = LinearLayoutManager(this)
+        rvTimelineSnapshots.adapter = snapshotAdapter
 
         setupListeners()
         restoreDraftIfSaved(savedInstanceState)
@@ -155,6 +178,11 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             outState.putString(KEY_DRAFT_NAME, etEditName.text?.toString().orEmpty())
             outState.putString(KEY_DRAFT_HOURS, etEditHours.text?.toString().orEmpty())
             outState.putString(KEY_DRAFT_MINUTES, etEditMinutes.text?.toString().orEmpty())
+            outState.putString(KEY_DRAFT_DESCRIPTION, etEditDescription.text?.toString().orEmpty())
+            outState.putString(
+                KEY_DRAFT_PHOTO_INTERVAL_DAYS,
+                etEditPhotoIntervalDays.text?.toString().orEmpty(),
+            )
             outState.putString(KEY_DRAFT_PHOTO_MODE, state.draftPhotoMode.name)
             outState.putString(KEY_DRAFT_REPLACED_URI, state.draftReplacedUri)
         }
@@ -172,6 +200,11 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         llEditPhotoActions.visibility = if (showContent && isEditMode) View.VISIBLE else View.GONE
         llViewModeSection.visibility = if (showContent && !isEditMode) View.VISIBLE else View.GONE
         llEditModeSection.visibility = if (showContent && isEditMode) View.VISIBLE else View.GONE
+        tvDetailDayStamp.visibility = if (showContent && !isEditMode && state.timelineEntries.isNotEmpty()) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
 
         tvTitle.setText(if (isEditMode) R.string.plant_edit_title else R.string.plant_detail_title)
         backPressedCallback.isEnabled = showContent && isEditMode && !state.isMutating
@@ -195,12 +228,24 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     }
 
     override fun showNotice(notice: PlantDetailNotice) {
+        if (notice == PlantDetailNotice.CHECK_IN_SAVED) {
+            Toast.makeText(
+                this,
+                getString(R.string.msg_checkin_saved, latestState?.plantName.orEmpty()),
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
         val messageRes = when (notice) {
             PlantDetailNotice.SAVED -> R.string.msg_plant_updated
             PlantDetailNotice.SAVED_INEXACT_REMINDER -> R.string.msg_plant_updated_inexact
             PlantDetailNotice.WATERED -> R.string.msg_plant_watered
             PlantDetailNotice.WATERING_UNDONE -> R.string.msg_plant_watering_undone
             PlantDetailNotice.DELETED -> R.string.msg_plant_deleted
+            PlantDetailNotice.CHECK_IN_SAVED -> return
+            PlantDetailNotice.DESCRIPTION_SAVED -> R.string.msg_description_saved
+            PlantDetailNotice.RHYTHM_UPDATED -> R.string.msg_rhythm_updated
+            PlantDetailNotice.SNAPSHOT_DELETED -> R.string.msg_snapshot_deleted
         }
         Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
     }
@@ -221,6 +266,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             PlantDetailError.WATER_FAILED -> R.string.err_plant_water_failed
             PlantDetailError.UNDO_FAILED -> R.string.err_plant_undo_failed
             PlantDetailError.DELETE_FAILED -> R.string.err_plant_delete_failed
+            PlantDetailError.DESCRIPTION_TOO_LONG -> R.string.err_description_too_long
+            PlantDetailError.PHOTO_INTERVAL_INVALID -> R.string.err_photo_interval_invalid
+            PlantDetailError.CAPTION_TOO_LONG -> R.string.err_caption_too_long
+            PlantDetailError.SNAPSHOT_DELETE_FAILED -> R.string.err_snapshot_delete_failed
         }
         Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
     }
@@ -232,6 +281,17 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             .setNegativeButton(R.string.btn_cancel, null)
             .setPositiveButton(R.string.btn_delete_confirm) { _, _ ->
                 presenter.onConfirmDelete()
+            }
+            .show()
+    }
+
+    override fun showDeleteSnapshotConfirmation(photoId: String, dayNumber: Long) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_delete_snapshot_title)
+            .setMessage(getString(R.string.dialog_delete_snapshot_message, dayNumber))
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_delete_confirm) { _, _ ->
+                presenter.onConfirmDeleteSnapshot(photoId)
             }
             .show()
     }
@@ -258,6 +318,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         pbLoading = findViewById(R.id.pbDetailLoading)
         flPhotoRing = findViewById(R.id.flDetailPhotoRing)
         ivPlantPhoto = findViewById(R.id.ivDetailPlantPhoto)
+        tvDetailDayStamp = findViewById(R.id.tvDetailDayStamp)
         llEditPhotoActions = findViewById(R.id.llEditPhotoActions)
         btnReplacePhoto = findViewById(R.id.btnReplacePhoto)
         btnRemovePhoto = findViewById(R.id.btnRemovePhoto)
@@ -269,12 +330,36 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         tvIntervalValue = findViewById(R.id.tvDetailIntervalValue)
         tvLastWateredValue = findViewById(R.id.tvDetailLastWateredValue)
         btnPrimaryWater = findViewById(R.id.btnPrimaryWaterAction)
+        btnQuickEditNote = findViewById(R.id.btnQuickEditNote)
+        tvDetailDescription = findViewById(R.id.tvDetailDescription)
+        tvPhotoReminderStatus = findViewById(R.id.tvPhotoReminderStatus)
+        tvCustomRhythmBadge = findViewById(R.id.tvCustomRhythmBadge)
+        btnSnapTimelinePhoto = findViewById(R.id.btnSnapTimelinePhoto)
+        llTimelineEmpty = findViewById(R.id.llTimelineEmpty)
+        rvTimelineSnapshots = findViewById(R.id.rvTimelineSnapshots)
         llEditModeSection = findViewById(R.id.llEditModeSection)
         etEditName = findViewById(R.id.etEditPlantName)
         etEditHours = findViewById(R.id.etEditIntervalHours)
         etEditMinutes = findViewById(R.id.etEditIntervalMinutes)
+        etEditPhotoIntervalDays = findViewById(R.id.etEditPhotoIntervalDays)
+        etEditDescription = findViewById(R.id.etEditDescription)
         btnCancelEdit = findViewById(R.id.btnCancelEdit)
         btnSaveEdit = findViewById(R.id.btnSaveEdit)
+
+        detailRhythmChips = listOf(
+            2 to findViewById(R.id.chipDetail2d),
+            4 to findViewById(R.id.chipDetail4d),
+            7 to findViewById(R.id.chipDetail7d),
+            14 to findViewById(R.id.chipDetail14d),
+            0 to findViewById(R.id.chipDetailOff),
+        )
+        detailRhythmChips.forEach { (days, chip) ->
+            chip.text = if (days == 0) {
+                getString(R.string.rhythm_chip_off)
+            } else {
+                getString(R.string.rhythm_chip_days, days)
+            }
+        }
     }
 
     private fun setupListeners() {
@@ -290,14 +375,36 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnEdit.setOnClickListener { presenter.onEditClicked() }
         btnDelete.setOnClickListener { presenter.onDeleteClicked() }
         btnPrimaryWater.setOnClickListener { presenter.onPrimaryWaterActionClicked() }
+        btnQuickEditNote.setOnClickListener { showQuickEditNoteDialog() }
+        btnSnapTimelinePhoto.setOnClickListener { openCheckInSheet() }
+        llTimelineEmpty.setOnClickListener { openCheckInSheet() }
 
-        val openPhotoPicker = View.OnClickListener {
-            if (latestState?.mode == PlantDetailMode.EDIT) {
-                pickImageLauncher.launch(arrayOf(IMAGE_MIME_FILTER))
+        detailRhythmChips.forEach { (days, chip) ->
+            chip.setOnClickListener {
+                presenter.onPhotoIntervalPresetSelected(days)
             }
         }
-        flPhotoRing.setOnClickListener(openPhotoPicker)
-        btnReplacePhoto.setOnClickListener(openPhotoPicker)
+
+        val openGalleryForEdit = View.OnClickListener {
+            if (latestState?.mode == PlantDetailMode.EDIT) {
+                photoController.launchDirectGallery { uri ->
+                    presenter.onPhotoSelected(uri)
+                }
+            } else if (latestState?.mode == PlantDetailMode.VIEW) {
+                val latestEntry = latestState?.timelineEntries?.firstOrNull()
+                if (latestEntry != null) {
+                    PhotoCheckInSheetController.showPhotoLightbox(
+                        this,
+                        latestEntry,
+                        latestState?.plantName.orEmpty(),
+                    )
+                } else {
+                    openCheckInSheet()
+                }
+            }
+        }
+        flPhotoRing.setOnClickListener(openGalleryForEdit)
+        btnReplacePhoto.setOnClickListener(openGalleryForEdit)
         btnRemovePhoto.setOnClickListener { presenter.onRemovePhotoClicked() }
 
         btnCancelEdit.setOnClickListener {
@@ -323,6 +430,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                         name = etEditName.text?.toString().orEmpty(),
                         hours = etEditHours.text?.toString().orEmpty(),
                         minutes = etEditMinutes.text?.toString().orEmpty(),
+                        description = etEditDescription.text?.toString().orEmpty(),
+                        photoIntervalDays = etEditPhotoIntervalDays.text?.toString().orEmpty(),
                     )
                 }
             }
@@ -331,6 +440,56 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         etEditName.addTextChangedListener(draftWatcher)
         etEditHours.addTextChangedListener(draftWatcher)
         etEditMinutes.addTextChangedListener(draftWatcher)
+        etEditPhotoIntervalDays.addTextChangedListener(draftWatcher)
+        etEditDescription.addTextChangedListener(draftWatcher)
+    }
+
+    private fun openCheckInSheet() {
+        val state = latestState ?: return
+        photoController.show(
+            plantName = state.plantName,
+            photoIntervalDays = state.photoIntervalDays,
+        ) { localUri, caption, onFinished ->
+            presenter.onLogCheckInPhoto(
+                localUri = localUri,
+                caption = caption,
+                photoBytesProvider = { uri ->
+                    withContext(Dispatchers.IO) {
+                        PlantImageLoader.compressForUpload(applicationContext, uri)
+                    }
+                },
+                onFinished = onFinished,
+            )
+        }
+    }
+
+    private fun showQuickEditNoteDialog() {
+        val state = latestState ?: return
+        val paddingPx = (20 * resources.displayMetrics.density).toInt()
+        val input = EditText(this).apply {
+            setText(state.description)
+            setSelection(text?.length ?: 0)
+            hint = getString(R.string.dialog_edit_note_hint)
+            setBackgroundResource(R.drawable.bg_input_field)
+            setPadding(paddingPx, paddingPx / 2, paddingPx, paddingPx / 2)
+            minLines = 3
+            maxLines = 6
+            filters = arrayOf(InputFilter.LengthFilter(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH))
+            setTextColor(ContextCompat.getColor(this@PlantDetailActivity, R.color.dark_forest))
+            setHintTextColor(ContextCompat.getColor(this@PlantDetailActivity, R.color.text_hint))
+        }
+        val container = android.widget.FrameLayout(this).apply {
+            setPadding(paddingPx, paddingPx / 2, paddingPx, 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_edit_note_title)
+            .setView(container)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.btn_save_changes) { _, _ ->
+                presenter.onQuickSaveDescription(input.text?.toString().orEmpty())
+            }
+            .show()
     }
 
     private fun restoreDraftIfSaved(savedInstanceState: Bundle?) {
@@ -344,6 +503,11 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             minutes = savedInstanceState.getString(KEY_DRAFT_MINUTES).orEmpty(),
             photoMode = photoMode,
             replacedUri = savedInstanceState.getString(KEY_DRAFT_REPLACED_URI).orEmpty(),
+            description = savedInstanceState.getString(KEY_DRAFT_DESCRIPTION).orEmpty(),
+            photoIntervalDays = savedInstanceState.getString(
+                KEY_DRAFT_PHOTO_INTERVAL_DAYS,
+                GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
+            ).orEmpty(),
         )
     }
 
@@ -352,7 +516,15 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         val name = etEditName.text?.toString().orEmpty()
         val hours = etEditHours.text?.toString().orEmpty()
         val minutes = etEditMinutes.text?.toString().orEmpty()
-        presenter.onSaveEditClicked(name = name, hours = hours, minutes = minutes) { localUri ->
+        val description = etEditDescription.text?.toString().orEmpty()
+        val photoDays = etEditPhotoIntervalDays.text?.toString().orEmpty()
+        presenter.onSaveEditClicked(
+            name = name,
+            hours = hours,
+            minutes = minutes,
+            description = description,
+            photoIntervalDays = photoDays,
+        ) { localUri ->
             withContext(Dispatchers.IO) {
                 PlantImageLoader.compressForUpload(applicationContext, localUri)
             }
@@ -369,6 +541,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private fun renderViewContent(state: PlantDetailUiState) {
         tvPlantName.text = state.plantName
         tvStatusText.text = formatCountdown(state.countdown)
+        tvDetailDayStamp.text = getString(R.string.timeline_stamp_day, state.currentDayNumber)
 
         val badgeBgRes = if (state.isWatered) {
             R.drawable.bg_status_badge
@@ -392,6 +565,81 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         } ?: getString(R.string.detail_never_watered)
 
         renderPrimaryWaterAction(state.primaryAction, state.isMutating)
+
+        // Field Notes
+        if (state.description.isNotBlank()) {
+            tvDetailDescription.text = state.description
+            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.dark_forest))
+            btnQuickEditNote.setText(R.string.btn_edit_note)
+        } else {
+            tvDetailDescription.setText(R.string.empty_field_notes)
+            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            btnQuickEditNote.setText(R.string.btn_add_note)
+        }
+        btnQuickEditNote.isEnabled = !state.isMutating
+
+        // Growth Check-In Rhythm
+        renderRhythmSection(state)
+
+        // Growth Timeline
+        btnSnapTimelinePhoto.isEnabled = !state.isMutating
+        if (state.timelineEntries.isEmpty()) {
+            llTimelineEmpty.visibility = View.VISIBLE
+            rvTimelineSnapshots.visibility = View.GONE
+            snapshotAdapter.updateData(emptyList())
+        } else {
+            llTimelineEmpty.visibility = View.GONE
+            rvTimelineSnapshots.visibility = View.VISIBLE
+            snapshotAdapter.updateData(state.timelineEntries)
+        }
+    }
+
+    private fun renderRhythmSection(state: PlantDetailUiState) {
+        when (val status = state.photoCheckInStatus) {
+            PhotoCheckInStatus.Disabled -> {
+                tvPhotoReminderStatus.setText(R.string.rhythm_status_off)
+                tvPhotoReminderStatus.setBackgroundResource(R.drawable.bg_specimen_mat)
+                tvPhotoReminderStatus.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            }
+            PhotoCheckInStatus.NeedsFirstPhoto -> {
+                tvPhotoReminderStatus.setText(R.string.rhythm_status_first)
+                tvPhotoReminderStatus.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                tvPhotoReminderStatus.setTextColor(ContextCompat.getColor(this, R.color.terracotta_tonal_text))
+            }
+            PhotoCheckInStatus.DueNow -> {
+                tvPhotoReminderStatus.setText(R.string.rhythm_status_due)
+                tvPhotoReminderStatus.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                tvPhotoReminderStatus.setTextColor(ContextCompat.getColor(this, R.color.terracotta_tonal_text))
+            }
+            is PhotoCheckInStatus.Upcoming -> {
+                tvPhotoReminderStatus.text = if (status.days > 0L) {
+                    getString(R.string.rhythm_status_upcoming_days, status.days, status.hours)
+                } else {
+                    getString(R.string.rhythm_status_upcoming_hours, status.hours.coerceAtLeast(1L))
+                }
+                tvPhotoReminderStatus.setBackgroundResource(R.drawable.bg_status_badge)
+                tvPhotoReminderStatus.setTextColor(ContextCompat.getColor(this, R.color.status_badge_text))
+            }
+        }
+
+        val matchesPreset = detailRhythmChips.any { (days, _) -> days == state.photoIntervalDays }
+        detailRhythmChips.forEach { (days, chip) ->
+            val selected = days == state.photoIntervalDays
+            chip.setBackgroundResource(
+                if (selected) R.drawable.bg_rhythm_chip_selected else R.drawable.bg_rhythm_chip_unselected,
+            )
+            chip.setTextColor(
+                ContextCompat.getColor(this, if (selected) R.color.white else R.color.dark_forest),
+            )
+            chip.isEnabled = !state.isMutating
+        }
+
+        if (!matchesPreset && state.photoIntervalDays > 0) {
+            tvCustomRhythmBadge.visibility = View.VISIBLE
+            tvCustomRhythmBadge.text = getString(R.string.timeline_meta_rhythm, state.photoIntervalDays)
+        } else {
+            tvCustomRhythmBadge.visibility = View.GONE
+        }
     }
 
     private fun renderPrimaryWaterAction(action: PrimaryWaterAction, isMutating: Boolean) {
@@ -428,11 +676,15 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         syncTextField(etEditName, state.editNameInput)
         syncTextField(etEditHours, state.editHoursInput)
         syncTextField(etEditMinutes, state.editMinutesInput)
+        syncTextField(etEditPhotoIntervalDays, state.editPhotoIntervalDaysInput)
+        syncTextField(etEditDescription, state.editDescriptionInput)
 
         val enabled = !state.isMutating
         etEditName.isEnabled = enabled
         etEditHours.isEnabled = enabled
         etEditMinutes.isEnabled = enabled
+        etEditPhotoIntervalDays.isEnabled = enabled
+        etEditDescription.isEnabled = enabled
         btnReplacePhoto.isEnabled = enabled
         btnReplacePhoto.alpha = if (enabled) ALPHA_ENABLED else ALPHA_DISABLED_BUTTON
         btnRemovePhoto.isEnabled = state.canRemovePhotoInEdit
@@ -480,9 +732,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         private const val KEY_DRAFT_NAME = "key_draft_name"
         private const val KEY_DRAFT_HOURS = "key_draft_hours"
         private const val KEY_DRAFT_MINUTES = "key_draft_minutes"
+        private const val KEY_DRAFT_DESCRIPTION = "key_draft_description"
+        private const val KEY_DRAFT_PHOTO_INTERVAL_DAYS = "key_draft_photo_interval_days"
         private const val KEY_DRAFT_PHOTO_MODE = "key_draft_photo_mode"
         private const val KEY_DRAFT_REPLACED_URI = "key_draft_replaced_uri"
-        private const val IMAGE_MIME_FILTER = "image/*"
         private const val TICK_INTERVAL_MS = 1_000L
         private const val HERO_PHOTO_SIZE_DP = 176
         private const val ALPHA_ENABLED = 1.0f

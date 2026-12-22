@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_bottom_sheet_organic"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="28dp">
+
+    <!-- Soft drag handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="18dp"
+        android:background="@drawable/bg_stem_accent_bar"
+        android:alpha="0.45" />
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvCheckInTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="-0.02"
+                android:text="@string/checkin_sheet_title"
+                android:textColor="@color/dark_forest"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCheckInSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="serif"
+                android:textColor="@color/text_muted"
+                android:textSize="13sp"
+                android:textStyle="italic"
+                tools:text="Capture Monstera · resets 4-day reminder" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnCloseCheckIn"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_light_circle_button"
+            android:contentDescription="@string/content_desc_close_viewer"
+            android:padding="11dp"
+            android:src="@drawable/ic_close" />
+    </LinearLayout>
+
+    <!-- Specimen photo preview frame + camera/gallery buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/flCheckInPreview"
+            android:layout_width="@dimen/checkin_preview_size"
+            android:layout_height="@dimen/checkin_preview_size"
+            android:background="@drawable/bg_specimen_dashed"
+            android:padding="6dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="@color/surface_plant_placeholder"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageView
+                    android:id="@+id/ivCheckInPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_plant_placeholder" />
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSheetTakePhoto"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:background="@drawable/bg_rounded_light_green"
+                android:drawableStart="@drawable/ic_camera"
+                android:drawablePadding="8dp"
+                android:elevation="0dp"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:stateListAnimator="@null"
+                android:text="@string/btn_take_photo"
+                android:textAllCaps="false"
+                android:textColor="@color/brand_green_tonal_text"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSheetPickGallery"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_rounded_white"
+                android:drawableStart="@drawable/ic_gallery"
+                android:drawablePadding="8dp"
+                android:elevation="0dp"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:stateListAnimator="@null"
+                android:text="@string/btn_choose_gallery"
+                android:textAllCaps="false"
+                android:textColor="@color/dark_forest"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Moment note caption -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="8dp"
+        android:letterSpacing="0.06"
+        android:text="@string/checkin_caption_label"
+        android:textAllCaps="true"
+        android:textColor="@color/text_muted"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/etCheckInCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_input_field"
+        android:fontFamily="serif"
+        android:gravity="top|start"
+        android:hint="@string/checkin_caption_hint"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences|textMultiLine"
+        android:maxLength="140"
+        android:maxLines="3"
+        android:minHeight="68dp"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp"
+        android:textColor="@color/text_input_dark"
+        android:textColorHint="@color/text_hint"
+        android:textSize="14sp" />
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnConfirmCheckIn"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_rounded_green"
+        android:elevation="2dp"
+        android:text="@string/btn_save_to_journal"
+        android:textAllCaps="false"
+        android:textColor="@color/white"
+        android:textSize="15.5sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

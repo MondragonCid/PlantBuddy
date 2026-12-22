@@ -5,7 +5,10 @@ import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.PlantIntervalValidator
+import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.CompletableDeferred
@@ -471,5 +474,79 @@ class PlantDetailPresenterTest {
 
         assertEquals(1, scheduler.cancelAllCount)
         assertTrue(view.navigatedToLogin)
+    }
+
+    @Test
+    fun growthJournal_logsCheckInWithoutDeletingOrigin_updatesRhythmAndNotes_andDeletesSnapshot() = runTest {
+        val now = 20_000_000_000L
+        val originUri = "supabase-storage://plant-photos/user-1/p1_origin.jpg"
+        val checkInUri = "supabase-storage://plant-photos/user-1/p1_snap2.jpg"
+        DatabaseMock.addPlant(
+            Plant(
+                id = "p1",
+                name = "Monstera",
+                imageUri = originUri,
+                nextWateringTimeMillis = now + 60_000L,
+                intervalMinutes = 60,
+                description = "Initial note",
+                photoIntervalDays = 4,
+                nextPhotoTimeMillis = now - 1_000L,
+            ),
+        )
+        DatabaseMock.addPlantPhoto(
+            PlantPhoto("origin1", "p1", originUri, "Day 1", now - (4L * GrowthTimelineFormatter.MILLIS_PER_DAY)),
+        )
+
+        val view = FakeDetailView()
+        val photoStorage = FakePhotoStorage(isCloudStorage = true, uploadedRef = checkInUri)
+        val photoScheduled = mutableListOf<Plant>()
+        val photoReminderScheduler = object : PhotoReminderAlarmScheduler {
+            override fun schedule(plant: Plant): ScheduleResult {
+                photoScheduled.add(plant)
+                return ScheduleResult.EXACT
+            }
+            override fun cancel(plantId: String) = Unit
+        }
+        val presenter = PlantDetailPresenter(
+            view = view,
+            scheduler = FakeScheduler(),
+            scope = this,
+            photoStorage = photoStorage,
+            clock = { now },
+            photoReminderScheduler = photoReminderScheduler,
+        )
+
+        presenter.loadPlant("p1")
+        advanceUntilIdle()
+
+        presenter.onLogCheckInPhoto(
+            localUri = "content://img/snap2",
+            caption = "Huge new leaf!",
+            photoBytesProvider = { byteArrayOf(1, 2, 3) },
+        )
+        advanceUntilIdle()
+
+        // Origin photo MUST remain untouched in cloud storage for the Growth Timeline.
+        assertTrue(photoStorage.deletedRefs.isEmpty())
+        assertEquals(checkInUri, DatabaseMock.getPlantById("p1")?.imageUri)
+        assertEquals(2, view.lastState?.timelineEntries?.size)
+        assertEquals(1, photoScheduled.size)
+
+        presenter.onQuickSaveDescription("Moved closer to the north window")
+        advanceUntilIdle()
+        assertEquals("Moved closer to the north window", DatabaseMock.getPlantById("p1")?.description)
+
+        presenter.onPhotoIntervalPresetSelected(7)
+        advanceUntilIdle()
+        assertEquals(7, DatabaseMock.getPlantById("p1")?.photoIntervalDays)
+        assertEquals(now + (7L * GrowthTimelineFormatter.MILLIS_PER_DAY), DatabaseMock.getPlantById("p1")?.nextPhotoTimeMillis)
+
+        // Delete the newest snapshot -> plant thumbnail reverts to origin photo.
+        val newestId = view.lastState!!.timelineEntries.first().photo.id
+        presenter.onConfirmDeleteSnapshot(newestId)
+        advanceUntilIdle()
+        assertEquals(listOf(checkInUri), photoStorage.deletedRefs)
+        assertEquals(originUri, DatabaseMock.getPlantById("p1")?.imageUri)
+        assertEquals(1, view.lastState?.timelineEntries?.size)
     }
 }

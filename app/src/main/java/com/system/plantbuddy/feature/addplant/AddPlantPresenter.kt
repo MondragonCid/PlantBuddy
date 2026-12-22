@@ -1,16 +1,22 @@
 package com.system.plantbuddy.feature.addplant
 
+import com.system.plantbuddy.data.MockPlantJournalRepository
 import com.system.plantbuddy.data.MockPlantRepository
 import com.system.plantbuddy.data.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.PlantJournalRepository
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.IntervalValidationError
 import com.system.plantbuddy.domain.IntervalValidationResult
 import com.system.plantbuddy.domain.NameValidationError
 import com.system.plantbuddy.domain.NameValidationResult
 import com.system.plantbuddy.domain.PlantIntervalValidator
+import com.system.plantbuddy.notification.NoOpPhotoReminderScheduler
+import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +30,8 @@ class AddPlantPresenter(
     private val plantRepository: PlantRepository = MockPlantRepository(),
     private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
     private val clock: () -> Long = { System.currentTimeMillis() },
+    private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
+    private val photoReminderScheduler: PhotoReminderAlarmScheduler = NoOpPhotoReminderScheduler,
 ) : AddPlantContract.Presenter {
 
     override fun savePlant(
@@ -31,6 +39,8 @@ class AddPlantPresenter(
         hours: String,
         minutes: String,
         imageUri: String,
+        description: String,
+        photoIntervalDays: Int,
         photoBytesProvider: suspend () -> ByteArray?,
     ) {
         val nameResult = PlantIntervalValidator.validateName(name)
@@ -65,10 +75,24 @@ class AddPlantPresenter(
             }
         }
 
+        if (!GrowthTimelineFormatter.isDescriptionWithinLimit(description)) {
+            view.showError("Field notes cannot exceed 600 characters")
+            return
+        }
+        if (photoIntervalDays !in 0..GrowthTimelineFormatter.MAX_PHOTO_INTERVAL_DAYS) {
+            view.showError("Check-in interval must be between 0 and 365 days")
+            return
+        }
+        val sanitizedDescription = GrowthTimelineFormatter.sanitizeFreeformText(
+            raw = description,
+            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
+        )
+
         scope.launch {
             view.setSaving(isSaving = true)
             try {
                 val plantId = UUID.randomUUID().toString()
+                val initialPhotoId = UUID.randomUUID().toString()
                 val storedImageUri = if (imageUri.isNotBlank()) {
                     if (photoStorage.isCloudStorage) {
                         val bytes = photoBytesProvider()
@@ -83,7 +107,7 @@ class AddPlantPresenter(
                             return@launch
                         }
                         val uploadedRef = try {
-                            photoStorage.uploadPlantPhoto(plantId, bytes)
+                            photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes)
                         } catch (e: SessionExpiredException) {
                             throw e
                         } catch (_: Exception) {
@@ -103,7 +127,7 @@ class AddPlantPresenter(
                         }
                         if ((bytes != null) && bytes.isNotEmpty()) {
                             try {
-                                photoStorage.uploadPlantPhoto(plantId, bytes) ?: imageUri
+                                photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes) ?: imageUri
                             } catch (_: Exception) {
                                 imageUri
                             }
@@ -115,17 +139,47 @@ class AddPlantPresenter(
                     ""
                 }
 
-                val nextWateringTime = clock() + (totalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE)
+                val nowMillis = clock()
+                val nextWateringTime = nowMillis + (totalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE)
+                val nextPhotoTime = when {
+                    photoIntervalDays <= 0 -> 0L
+                    storedImageUri.isNotBlank() ->
+                        GrowthTimelineFormatter.computeNextPhotoDeadline(nowMillis, photoIntervalDays)
+                    else -> nowMillis
+                }
                 val newPlant = Plant(
                     id = plantId,
                     name = sanitizedName,
                     imageUri = storedImageUri,
                     nextWateringTimeMillis = nextWateringTime,
                     intervalMinutes = totalMinutes,
+                    description = sanitizedDescription,
+                    photoIntervalDays = photoIntervalDays,
+                    nextPhotoTimeMillis = nextPhotoTime,
                 )
 
                 plantRepository.addPlant(newPlant)
+                if (storedImageUri.isNotBlank()) {
+                    val dayOneCaption = sanitizedDescription
+                        .lineSequence()
+                        .firstOrNull { it.isNotBlank() }
+                        ?.take(DAY_ONE_CAPTION_MAX_LENGTH)
+                        ?.trim()
+                        .orEmpty()
+                        .ifBlank { DEFAULT_DAY_ONE_CAPTION }
+                    journalRepository.addPhoto(
+                        PlantPhoto(
+                            id = initialPhotoId,
+                            plantId = plantId,
+                            imageUri = storedImageUri,
+                            caption = dayOneCaption,
+                            takenAtMillis = nowMillis,
+                        ),
+                    )
+                }
+
                 val scheduleResult = scheduler.schedule(newPlant)
+                photoReminderScheduler.schedule(newPlant)
                 val successMessage = if (scheduleResult == ScheduleResult.INEXACT_FALLBACK) {
                     "Plant saved! Reminders may be slightly delayed."
                 } else {
@@ -145,6 +199,8 @@ class AddPlantPresenter(
 
     companion object {
         private const val ERROR_MESSAGE_MAX_LENGTH = 120
+        private const val DAY_ONE_CAPTION_MAX_LENGTH = 80
+        private const val DEFAULT_DAY_ONE_CAPTION = "Day 1"
         const val MAX_INTERVAL_HOURS = PlantIntervalValidator.MAX_INTERVAL_HOURS
         const val MAX_INTERVAL_MINUTES = PlantIntervalValidator.MAX_INTERVAL_MINUTES
     }

@@ -12,7 +12,7 @@
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="@dimen/detail_screen_padding">
+        android:paddingBottom="32dp">
 
         <!-- Top bar -->
         <ImageButton
@@ -83,12 +83,13 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/btnBack" />
 
-        <!-- Hero rounded photo -->
+        <!-- Hero rounded specimen frame -->
         <FrameLayout
             android:id="@+id/flDetailPhotoRing"
             android:layout_width="@dimen/detail_photo_ring_size"
             android:layout_height="@dimen/detail_photo_ring_size"
-            android:layout_marginTop="@dimen/detail_section_spacing"
+            android:layout_marginTop="20dp"
+            android:background="@drawable/bg_specimen_mat"
             android:padding="@dimen/detail_photo_ring_padding"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -99,7 +100,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 app:cardBackgroundColor="@color/surface_plant_placeholder"
-                app:cardCornerRadius="@dimen/detail_photo_corner_radius"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
                 app:strokeColor="@color/surface_card_border"
                 app:strokeWidth="@dimen/detail_card_stroke_width">
@@ -114,6 +115,21 @@
                     tools:src="@drawable/ic_plant_placeholder" />
 
             </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvDetailDayStamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_specimen_stamp_dark"
+                android:letterSpacing="0.08"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:textColor="@color/white"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                tools:text="DAY 13" />
         </FrameLayout>
 
         <!-- Edit-mode photo actions -->
@@ -169,7 +185,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/detail_screen_padding"
-            android:layout_marginTop="@dimen/detail_section_spacing"
+            android:layout_marginTop="20dp"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
@@ -177,6 +193,7 @@
             app:layout_constraintTop_toBottomOf="@+id/llEditPhotoActions"
             app:layout_constraintVertical_bias="0.0">
 
+            <!-- Care Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -196,6 +213,7 @@
                         android:id="@+id/tvDetailPlantName"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="-0.02"
                         android:textColor="@color/text_input_dark"
                         android:textSize="26sp"
                         android:textStyle="bold"
@@ -236,62 +254,352 @@
                         android:layout_marginVertical="@dimen/detail_medium_spacing"
                         android:background="@color/surface_card_border" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.06"
-                        android:text="@string/label_watering_schedule"
-                        android:textAllCaps="true"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvDetailIntervalValue"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/detail_label_margin_start"
-                        android:textColor="@color/text_input_dark"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        tools:text="Every 2d 4h" />
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/detail_medium_spacing"
-                        android:letterSpacing="0.06"
-                        android:text="@string/label_last_watered"
-                        android:textAllCaps="true"
-                        android:textColor="@color/text_muted"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvDetailLastWateredValue"
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.06"
+                                android:text="@string/label_watering_schedule"
+                                android:textAllCaps="true"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvDetailIntervalValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/text_input_dark"
+                                android:textSize="15sp"
+                                android:textStyle="bold"
+                                tools:text="Every 2d 4h" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1.2"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.06"
+                                android:text="@string/label_last_watered"
+                                android:textAllCaps="true"
+                                android:textColor="@color/text_muted"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvDetailLastWateredValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/text_input_dark"
+                                android:textSize="14sp"
+                                tools:text="Dec 20, 9:15 AM" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/btnPrimaryWaterAction"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/detail_label_margin_start"
-                        android:textColor="@color/text_input_dark"
-                        android:textSize="16sp"
-                        tools:text="Never watered yet" />
-
+                        android:layout_height="50dp"
+                        android:layout_marginTop="18dp"
+                        android:background="@drawable/bg_rounded_green"
+                        android:elevation="0dp"
+                        android:gravity="center"
+                        android:stateListAnimator="@null"
+                        android:text="@string/btn_water"
+                        android:textAllCaps="false"
+                        android:textColor="@color/white"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnPrimaryWaterAction"
+            <!-- Organic Herbarium Field Notes Card -->
+            <LinearLayout
+                android:id="@+id/llFieldNotesCard"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/detail_cta_height"
-                android:layout_marginTop="@dimen/detail_section_spacing"
-                android:background="@drawable/bg_rounded_green"
-                android:elevation="@dimen/detail_button_elevation"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_herbarium_note_card"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.06"
+                        android:text="@string/label_field_notes"
+                        android:textAllCaps="true"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnQuickEditNote"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp"
+                        android:text="@string/btn_edit_note"
+                        android:textColor="@color/brand_green"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="@dimen/stem_bar_width"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="12dp"
+                        android:background="@drawable/bg_stem_accent_bar"
+                        android:minHeight="24dp" />
+
+                    <TextView
+                        android:id="@+id/tvDetailDescription"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="serif"
+                        android:lineSpacingMultiplier="1.35"
+                        android:textColor="@color/dark_forest"
+                        android:textSize="14.5sp"
+                        android:textStyle="italic"
+                        tools:text="Picked up from the Sunday plant market. Thrives beside the east window and gets misted twice a week." />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Growth Check-In Rhythm Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="@dimen/detail_card_corner_radius"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/surface_card_border"
+                app:strokeWidth="@dimen/detail_card_stroke_width">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:letterSpacing="0.06"
+                            android:text="@string/label_checkin_rhythm"
+                            android:textAllCaps="true"
+                            android:textColor="@color/text_muted"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPhotoReminderStatus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_status_badge"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="3dp"
+                            android:textColor="@color/status_badge_text"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="Next in 3d 12h" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/llDetailRhythmChips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chipDetail2d"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rhythm_chip_height"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_rhythm_chip_unselected"
+                            android:gravity="center"
+                            android:textColor="@color/dark_forest"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/chipDetail4d"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rhythm_chip_height"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_rhythm_chip_selected"
+                            android:gravity="center"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/chipDetail7d"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rhythm_chip_height"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_rhythm_chip_unselected"
+                            android:gravity="center"
+                            android:textColor="@color/dark_forest"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/chipDetail14d"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rhythm_chip_height"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_rhythm_chip_unselected"
+                            android:gravity="center"
+                            android:textColor="@color/dark_forest"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/chipDetailOff"
+                            android:layout_width="0dp"
+                            android:layout_height="@dimen/rhythm_chip_height"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_rhythm_chip_unselected"
+                            android:gravity="center"
+                            android:text="@string/rhythm_chip_off"
+                            android:textColor="@color/dark_forest"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvCustomRhythmBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_rhythm_chip_selected"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="5dp"
+                        android:textColor="@color/white"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="Custom: Every 5d" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Growth Timeline Section -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:letterSpacing="-0.015"
+                    android:text="@string/label_growth_journal"
+                    android:textColor="@color/dark_forest"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSnapTimelinePhoto"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_terracotta_button"
+                    android:elevation="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="16dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_snap_photo"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/llTimelineEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_specimen_dashed"
                 android:gravity="center"
-                android:text="@string/btn_water"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sprout" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="serif"
+                    android:gravity="center"
+                    android:text="@string/timeline_journal_empty"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:textStyle="italic" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTimelineSnapshots"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:nestedScrollingEnabled="false"
+                tools:itemCount="2"
+                tools:listitem="@layout/item_timeline_snapshot" />
+
         </LinearLayout>
 
         <!-- Edit-mode form -->
@@ -353,6 +661,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/detail_medium_spacing"
                 android:orientation="horizontal">
 
                 <EditText
@@ -381,7 +690,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_input_field"
                     android:hint="@string/hint_interval_minutes"
-                    android:imeOptions="actionDone"
+                    android:imeOptions="actionNext"
                     android:importantForAutofill="no"
                     android:inputType="number"
                     android:maxLength="6"
@@ -391,6 +700,65 @@
                     android:textColorHint="@color/text_hint"
                     android:textSize="15sp" />
             </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/detail_label_margin_start"
+                android:layout_marginBottom="@dimen/detail_small_spacing"
+                android:letterSpacing="0.06"
+                android:text="@string/label_photo_interval_days_edit"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etEditPhotoIntervalDays"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/detail_input_height"
+                android:layout_marginBottom="@dimen/detail_medium_spacing"
+                android:background="@drawable/bg_input_field"
+                android:hint="@string/hint_photo_interval_days"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="no"
+                android:inputType="number"
+                android:maxLength="3"
+                android:paddingHorizontal="@dimen/detail_input_padding_h"
+                android:singleLine="true"
+                android:textColor="@color/text_input_dark"
+                android:textColorHint="@color/text_hint"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/detail_label_margin_start"
+                android:layout_marginBottom="@dimen/detail_small_spacing"
+                android:letterSpacing="0.06"
+                android:text="@string/label_field_notes"
+                android:textAllCaps="true"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etEditDescription"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_field"
+                android:fontFamily="serif"
+                android:gravity="top|start"
+                android:hint="@string/hint_plant_description"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLength="600"
+                android:minHeight="104dp"
+                android:paddingHorizontal="@dimen/detail_input_padding_h"
+                android:paddingVertical="14dp"
+                android:textColor="@color/text_input_dark"
+                android:textColorHint="@color/text_hint"
+                android:textSize="14.5sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"

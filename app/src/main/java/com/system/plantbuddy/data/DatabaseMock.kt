@@ -1,11 +1,13 @@
 package com.system.plantbuddy.data
 
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.model.User
 
 object DatabaseMock {
     private val userList = mutableListOf<User>()
     private val plantList = mutableListOf<Plant>()
+    private val plantPhotoList = mutableListOf<PlantPhoto>()
     private var activeSession: Boolean = false
 
     fun registerUser(newUser: User): Boolean {
@@ -57,11 +59,34 @@ object DatabaseMock {
 
     fun deletePlant(plantId: String) {
         plantList.removeAll { it.id == plantId }
+        deletePhotosForPlant(plantId)
+    }
+
+    fun getPhotosForPlant(plantId: String): List<PlantPhoto> =
+        plantPhotoList
+            .filter { photo -> photo.plantId == plantId }
+            .sortedWith(compareBy<PlantPhoto> { it.takenAtMillis }.thenBy { it.id })
+
+    fun getAllPhotos(): List<PlantPhoto> =
+        plantPhotoList.sortedWith(compareBy<PlantPhoto> { it.takenAtMillis }.thenBy { it.id })
+
+    fun addPlantPhoto(photo: PlantPhoto) {
+        plantPhotoList.removeAll { existing -> existing.id == photo.id }
+        plantPhotoList.add(photo)
+    }
+
+    fun deletePlantPhoto(photoId: String) {
+        plantPhotoList.removeAll { photo -> photo.id == photoId }
+    }
+
+    fun deletePhotosForPlant(plantId: String) {
+        plantPhotoList.removeAll { photo -> photo.plantId == plantId }
     }
 
     fun clear() {
         userList.clear()
         plantList.clear()
+        plantPhotoList.clear()
         activeSession = false
     }
 

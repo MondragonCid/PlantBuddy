@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="@dimen/timeline_card_radius"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/surface_card_border"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <!-- Specimen header + organic snap button -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvTimelinePlantName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/dark_forest"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    tools:text="Monstera Deliciosa" />
+
+                <TextView
+                    android:id="@+id/tvTimelineMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFamily="serif"
+                    android:maxLines="1"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:textStyle="italic"
+                    tools:text="4 snapshots · Day 13 · Every 4d" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnTimelineCheckIn"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_terracotta_button"
+                android:elevation="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:stateListAnimator="@null"
+                android:text="@string/timeline_btn_snap_update"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Herbarium Diptych Frame: Day 1 -> botanical vine -> Latest -->
+        <LinearLayout
+            android:id="@+id/llDiptychMat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_specimen_mat"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
+
+            <!-- Left frame: Origin / Day 1 -->
+            <FrameLayout
+                android:id="@+id/flOriginSpecimen"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/timeline_diptych_height"
+                android:layout_weight="1">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:cardBackgroundColor="@color/surface_plant_placeholder"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/surface_card_border"
+                    app:strokeWidth="1dp">
+
+                    <ImageView
+                        android:id="@+id/ivOriginPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/content_desc_plant_photo"
+                        android:scaleType="centerInside"
+                        tools:src="@drawable/ic_plant_placeholder" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tvOriginStamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/bg_specimen_stamp_dark"
+                    android:letterSpacing="0.06"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/white"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    tools:text="DAY 1" />
+            </FrameLayout>
+
+            <!-- Curved organic vine connector -->
+            <ImageView
+                android:id="@+id/ivVineConnector"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginHorizontal="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_growth_vine" />
+
+            <!-- Right frame: Latest snapshot OR dashed invitation -->
+            <FrameLayout
+                android:id="@+id/flLatestSpecimen"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/timeline_diptych_height"
+                android:layout_weight="1">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cvLatestPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:cardBackgroundColor="@color/surface_plant_placeholder"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/botanical_stem"
+                    app:strokeWidth="1.2dp">
+
+                    <ImageView
+                        android:id="@+id/ivLatestPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/content_desc_plant_photo"
+                        android:scaleType="centerInside"
+                        tools:src="@drawable/ic_plant_placeholder" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tvLatestStamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/bg_specimen_stamp_emerald"
+                    android:letterSpacing="0.06"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/white"
+                    android:textSize="9sp"
+                    android:textStyle="bold"
+                    tools:text="DAY 13 · LATEST" />
+
+                <!-- Dashed placeholder when waiting for next photo -->
+                <LinearLayout
+                    android:id="@+id/llAwaitingNextPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_specimen_dashed"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="10dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_sprout" />
+
+                    <TextView
+                        android:id="@+id/tvAwaitingHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="serif"
+                        android:gravity="center"
+                        android:text="@string/timeline_empty_compare_hint"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="italic" />
+                </LinearLayout>
+            </FrameLayout>
+
+        </LinearLayout>
+
+        <!-- Single wide invitation when no photos exist at all -->
+        <LinearLayout
+            android:id="@+id/llNoPhotosPrompt"
+            android:layout_width="match_parent"
+            android:layout_height="96dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_specimen_dashed"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sprout" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/timeline_empty_both"
+                android:textColor="@color/text_muted"
+                android:textSize="13sp"
+                android:textStyle="italic" />
+        </LinearLayout>
+
+        <!-- Italic serif field-note quote strip anchored by 3dp vertical sage stem -->
+        <LinearLayout
+            android:id="@+id/llQuoteStrip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View
+                android:layout_width="@dimen/stem_bar_width"
+                android:layout_height="18dp"
+                android:layout_marginEnd="9dp"
+                android:background="@drawable/bg_stem_accent_bar" />
+
+            <TextView
+                android:id="@+id/tvTimelineNote"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:maxLines="1"
+                android:textColor="@color/text_muted"
+                android:textSize="12.5sp"
+                android:textStyle="italic"
+                tools:text="New leaf unfurling near the east window!" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

@@ -3,6 +3,8 @@ package com.system.plantbuddy.feature.addplant
 import com.system.plantbuddy.data.DatabaseMock
 import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -243,6 +245,54 @@ class AddPlantPresenterTest {
         assertEquals(1, plants.size)
         assertEquals("content://img/local", plants.first().imageUri)
         assertEquals(1, scheduler.scheduledPlants.size)
+        assertTrue(view.closed)
+    }
+
+    @Test
+    fun savePlant_recordsDayOneSnapshotDescriptionAndSchedulesPhotoReminder() = runTest {
+        val now = 2_000_000L
+        val view = FakeAddPlantView()
+        val wateringScheduler = FakeScheduler()
+        val scheduledPhotoPlants = mutableListOf<Plant>()
+        val photoReminderScheduler = object : PhotoReminderAlarmScheduler {
+            override fun schedule(plant: Plant): ScheduleResult {
+                scheduledPhotoPlants.add(plant)
+                return ScheduleResult.EXACT
+            }
+            override fun cancel(plantId: String) = Unit
+        }
+        val photoStorage = FakePhotoStorage("supabase-storage://plant-photos/uid/p_day1.jpg")
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = wateringScheduler,
+            scope = this,
+            photoStorage = photoStorage,
+            clock = { now },
+            photoReminderScheduler = photoReminderScheduler,
+        )
+
+        presenter.savePlant(
+            name = "Calathea",
+            hours = "48",
+            minutes = "0",
+            imageUri = "content://img/day1",
+            description = "Loves filtered morning light",
+            photoIntervalDays = 4,
+            photoBytesProvider = { byteArrayOf(1, 2, 3) },
+        )
+        advanceUntilIdle()
+
+        val saved = DatabaseMock.getPlants().single()
+        assertEquals("Loves filtered morning light", saved.description)
+        assertEquals(4, saved.photoIntervalDays)
+        assertEquals(now + (4L * GrowthTimelineFormatter.MILLIS_PER_DAY), saved.nextPhotoTimeMillis)
+        assertEquals(1, scheduledPhotoPlants.size)
+
+        val photos = DatabaseMock.getPhotosForPlant(saved.id)
+        assertEquals(1, photos.size)
+        assertEquals("supabase-storage://plant-photos/uid/p_day1.jpg", photos.first().imageUri)
+        assertEquals("Loves filtered morning light", photos.first().caption)
+        assertEquals(now, photos.first().takenAtMillis)
         assertTrue(view.closed)
     }
 }

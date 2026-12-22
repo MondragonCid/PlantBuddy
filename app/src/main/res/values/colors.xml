@@ -52,4 +52,18 @@
     <!-- Destructive actions -->
     <color name="danger_red">#FFB91C1C</color>
     <color name="danger_red_tonal">#FFFEE2E2</color>
+
+    <!-- Organic herbarium & Growth Timeline tokens -->
+    <color name="terracotta_clay">#FFB85D3B</color>
+    <color name="terracotta_tonal_bg">#FFFDF0EA</color>
+    <color name="terracotta_tonal_text">#FFA84E2E</color>
+    <color name="linen_tab_tray">#FFE7EFE8</color>
+    <color name="linen_tab_border">#FFD5E2D7</color>
+    <color name="herbarium_note_bg">#FFFAFDF9</color>
+    <color name="specimen_mat_bg">#FFF1F6F1</color>
+    <color name="botanical_stem">#FF6FA584</color>
+    <color name="botanical_vine_line">#FFCFE0D3</color>
+    <color name="specimen_stamp_dark">#CC1B2E20</color>
+    <color name="specimen_stamp_emerald">#D9245B3D</color>
+    <color name="lightbox_backdrop">#F0132318</color>
 </resources>

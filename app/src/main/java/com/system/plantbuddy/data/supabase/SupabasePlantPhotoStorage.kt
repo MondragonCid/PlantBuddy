@@ -24,21 +24,46 @@ class SupabasePlantPhotoStorage(
             require(PlantIntervalValidator.isValidPlantId(plantId)) {
                 "Invalid plant identifier."
             }
-            require(jpegBytes.isNotEmpty() && (jpegBytes.size <= PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES)) {
-                "Photo payload is outside the allowed size range."
-            }
-            client.auth.awaitInitialization()
-            val userId = client.auth.currentUserOrNull()?.id
-                ?: throw SessionExpiredException()
-            val objectPath = "$userId/$plantId.jpg"
-            client.storage
-                .from(SupabaseClientProvider.PLANT_PHOTOS_BUCKET)
-                .upload(objectPath, jpegBytes) {
-                    upsert = true
-                    contentType = ContentType.Image.JPEG
-                }
-            "${SupabaseClientProvider.STORAGE_URI_PREFIX}${SupabaseClientProvider.PLANT_PHOTOS_BUCKET}/$objectPath"
+            uploadValidatedObject(objectFileName = "$plantId.jpg", jpegBytes = jpegBytes)
         }
+
+    /**
+     * Uploads a timeline snapshot to `<userId>/<plantId>_<photoId>.jpg` (single-segment path
+     * preserving bucket security invariants).
+     */
+    override suspend fun uploadTimelinePhoto(
+        plantId: String,
+        photoId: String,
+        jpegBytes: ByteArray,
+    ): String = withContext(Dispatchers.IO) {
+        require(PlantIntervalValidator.isValidPlantId(plantId)) {
+            "Invalid plant identifier."
+        }
+        require(PlantIntervalValidator.isValidPlantId(photoId)) {
+            "Invalid photo identifier."
+        }
+        uploadValidatedObject(objectFileName = "${plantId}_${photoId}.jpg", jpegBytes = jpegBytes)
+    }
+
+    private suspend fun uploadValidatedObject(
+        objectFileName: String,
+        jpegBytes: ByteArray,
+    ): String {
+        require(jpegBytes.isNotEmpty() && (jpegBytes.size <= PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES)) {
+            "Photo payload is outside the allowed size range."
+        }
+        client.auth.awaitInitialization()
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: throw SessionExpiredException()
+        val objectPath = "$userId/$objectFileName"
+        client.storage
+            .from(SupabaseClientProvider.PLANT_PHOTOS_BUCKET)
+            .upload(objectPath, jpegBytes) {
+                upsert = true
+                contentType = ContentType.Image.JPEG
+            }
+        return "${SupabaseClientProvider.STORAGE_URI_PREFIX}${SupabaseClientProvider.PLANT_PHOTOS_BUCKET}/$objectPath"
+    }
 
     /**
      * Downloads an authenticated photo only after verifying bucket membership and path safety.

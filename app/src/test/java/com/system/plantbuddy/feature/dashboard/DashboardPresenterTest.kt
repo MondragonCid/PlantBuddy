@@ -8,7 +8,12 @@ import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.PhotoCheckInStatus
+import com.system.plantbuddy.domain.PlantTimelineSummary
+import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler
 import kotlinx.coroutines.CompletableDeferred
@@ -27,6 +32,9 @@ class DashboardPresenterTest {
 
     private class FakeDashboardView : DashboardContract.View {
         var displayedPlants: List<Plant> = emptyList()
+        var displayedTimelines: List<PlantTimelineSummary> = emptyList()
+        var timelineDueCount: Int = 0
+        var checkInSavedPlantName: String? = null
         var isEmptyShown = false
         var emptyWasSearch = false
         var lastError: String? = null
@@ -35,6 +43,15 @@ class DashboardPresenterTest {
         override fun showPlants(plants: List<Plant>) {
             isEmptyShown = false
             displayedPlants = plants
+        }
+
+        override fun showTimelines(summaries: List<PlantTimelineSummary>, dueCount: Int) {
+            displayedTimelines = summaries
+            timelineDueCount = dueCount
+        }
+
+        override fun onCheckInSaved(plantName: String) {
+            checkInSavedPlantName = plantName
         }
 
         override fun showEmptyState(isSearchActive: Boolean) {
@@ -401,5 +418,81 @@ class DashboardPresenterTest {
 
         assertEquals(1, deleteCalls)
         assertFalse(presenter.isPlantActionInFlight(plant.id))
+    }
+
+    @Test
+    fun photoCheckIn_neverBlocksWatering_preservesOriginAndDeletesAllRefsOnPlantDelete() = runTest {
+        val now = 10_000_000_000L
+        val originUri = "supabase-storage://plant-photos/uid/p1_old.jpg"
+        val plant = Plant(
+            id = "p1",
+            name = "Fiddle Leaf",
+            imageUri = originUri,
+            nextWateringTimeMillis = now - 1_000L,
+            intervalMinutes = 60,
+            photoIntervalDays = 4,
+            nextPhotoTimeMillis = now - 5_000L,
+        )
+        DatabaseMock.addPlant(plant)
+        DatabaseMock.addPlantPhoto(
+            PlantPhoto("old1", "p1", originUri, "Origin day", now - (4L * GrowthTimelineFormatter.MILLIS_PER_DAY)),
+        )
+
+        val view = FakeDashboardView()
+        val photoStorage = FakePhotoStorage()
+        val photoCancelledIds = mutableListOf<String>()
+        val photoScheduledPlants = mutableListOf<Plant>()
+        val photoReminderScheduler = object : PhotoReminderAlarmScheduler {
+            override fun schedule(plant: Plant): ScheduleResult {
+                photoScheduledPlants.add(plant)
+                return ScheduleResult.EXACT
+            }
+            override fun cancel(plantId: String) {
+                photoCancelledIds.add(plantId)
+            }
+        }
+        val presenter = DashboardPresenter(
+            view = view,
+            scheduler = FakeScheduler(),
+            scope = this,
+            photoStorage = photoStorage,
+            clock = { now },
+            photoReminderScheduler = photoReminderScheduler,
+        )
+
+        presenter.loadPlants()
+        advanceUntilIdle()
+        assertEquals(1, view.timelineDueCount)
+        assertEquals(PhotoCheckInStatus.DueNow, view.displayedTimelines.single().checkInStatus)
+
+        // Watering MUST succeed even while photo check-in is due.
+        presenter.waterPlant(plant)
+        advanceUntilIdle()
+        assertTrue(DatabaseMock.getPlantById("p1")!!.isWateredAt(now))
+
+        var finishedResult: Boolean? = null
+        presenter.recordPhotoCheckIn(
+            plantId = "p1",
+            localUri = "content://img/day5",
+            caption = "Two new leaves!",
+            photoBytesProvider = { null },
+            onFinished = { finishedResult = it },
+        )
+        advanceUntilIdle()
+
+        assertEquals(true, finishedResult)
+        assertEquals("Fiddle Leaf", view.checkInSavedPlantName)
+        assertEquals(0, view.timelineDueCount)
+        assertEquals(2, DatabaseMock.getPhotosForPlant("p1").size)
+        assertEquals("content://img/day5", DatabaseMock.getPlantById("p1")?.imageUri)
+        assertEquals(1, photoScheduledPlants.size)
+
+        // Deleting the plant cleans up every timeline photo reference and cancels its photo reminder.
+        presenter.deletePlant(DatabaseMock.getPlantById("p1")!!)
+        advanceUntilIdle()
+        assertTrue(DatabaseMock.getPhotosForPlant("p1").isEmpty())
+        assertEquals(listOf("p1"), photoCancelledIds)
+        assertTrue(photoStorage.deletedRefs.contains(originUri))
+        assertTrue(photoStorage.deletedRefs.contains("content://img/day5"))
     }
 }

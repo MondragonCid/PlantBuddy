@@ -1,5 +1,6 @@
 package com.system.plantbuddy.data.supabase
 
+import com.system.plantbuddy.data.LocalPlantJournalCache
 import com.system.plantbuddy.data.PlantRepository
 import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.Plant
@@ -7,6 +8,7 @@ import com.system.plantbuddy.domain.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -29,7 +31,12 @@ class SupabasePlantRepository(
                 }
             }
             .decodeList<PlantDto>()
-            .map { dto -> dto.toDomain() }
+            .map { dto ->
+                LocalPlantJournalCache.mergeMetaIfMissing(
+                    plant = dto.toDomain(),
+                    hasExplicitJournalFields = dto.hasExplicitJournalFields(),
+                )
+            }
     }
 
     /**
@@ -38,7 +45,7 @@ class SupabasePlantRepository(
     override suspend fun getPlantById(plantId: String): Plant? = withContext(Dispatchers.IO) {
         if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext null
         val userId = requireUserId()
-        client.from(TABLE_PLANTS)
+        val dto = client.from(TABLE_PLANTS)
             .select {
                 filter {
                     eq("id", plantId)
@@ -46,13 +53,31 @@ class SupabasePlantRepository(
                 }
             }
             .decodeSingleOrNull<PlantDto>()
-            ?.toDomain()
+            ?: return@withContext null
+        LocalPlantJournalCache.mergeMetaIfMissing(
+            plant = dto.toDomain(),
+            hasExplicitJournalFields = dto.hasExplicitJournalFields(),
+        )
     }
 
     override suspend fun addPlant(plant: Plant) {
         withContext(Dispatchers.IO) {
-            val dto = PlantDto.fromDomain(plant, requireUserId())
-            client.from(TABLE_PLANTS).insert(dto)
+            val userId = requireUserId()
+            val dto = PlantDto.fromDomain(plant, userId)
+            try {
+                client.from(TABLE_PLANTS).insert(dto)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SessionExpiredException) {
+                throw e
+            } catch (e: Exception) {
+                if (isSchemaMismatchError(e)) {
+                    client.from(TABLE_PLANTS).insert(LegacyPlantDto.fromDomain(plant, userId))
+                } else {
+                    throw e
+                }
+            }
+            LocalPlantJournalCache.putMeta(plant)
         }
     }
 
@@ -60,12 +85,30 @@ class SupabasePlantRepository(
         withContext(Dispatchers.IO) {
             val userId = requireUserId()
             val dto = PlantDto.fromDomain(plant, userId)
-            client.from(TABLE_PLANTS).update(dto) {
-                filter {
-                    eq("id", plant.id)
-                    eq("user_id", userId)
+            try {
+                client.from(TABLE_PLANTS).update(dto) {
+                    filter {
+                        eq("id", plant.id)
+                        eq("user_id", userId)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: SessionExpiredException) {
+                throw e
+            } catch (e: Exception) {
+                if (isSchemaMismatchError(e)) {
+                    client.from(TABLE_PLANTS).update(LegacyPlantDto.fromDomain(plant, userId)) {
+                        filter {
+                            eq("id", plant.id)
+                            eq("user_id", userId)
+                        }
+                    }
+                } else {
+                    throw e
                 }
             }
+            LocalPlantJournalCache.putMeta(plant)
         }
     }
 
@@ -79,10 +122,22 @@ class SupabasePlantRepository(
                     eq("user_id", userId)
                 }
             }
+            LocalPlantJournalCache.removeMeta(plantId)
+            LocalPlantJournalCache.deletePhotosForPlant(plantId)
         }
     }
 
     companion object {
         private const val TABLE_PLANTS = "plants"
+
+        internal fun isSchemaMismatchError(error: Exception): Boolean {
+            val message = error.message?.lowercase().orEmpty()
+            return message.contains("pgrst204") ||
+                message.contains("pgrst205") ||
+                message.contains("schema cache") ||
+                message.contains("does not exist") ||
+                (message.contains("column") && message.contains("plants")) ||
+                message.contains("could not find the table")
+        }
     }
 }

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="10dp">
+
+    <!-- Continuous vertical botanical stem running behind the node -->
+    <View
+        android:id="@+id/viewVineTop"
+        android:layout_width="@dimen/vine_line_width"
+        android:layout_height="0dp"
+        android:background="@color/botanical_vine_line"
+        app:layout_constraintBottom_toTopOf="@+id/viewVineNode"
+        app:layout_constraintEnd_toEndOf="@+id/viewVineNode"
+        app:layout_constraintStart_toStartOf="@+id/viewVineNode"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/viewVineBottom"
+        android:layout_width="@dimen/vine_line_width"
+        android:layout_height="0dp"
+        android:background="@color/botanical_vine_line"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@+id/viewVineNode"
+        app:layout_constraintStart_toStartOf="@+id/viewVineNode"
+        app:layout_constraintTop_toBottomOf="@+id/viewVineNode" />
+
+    <!-- Organic milestone node (double emerald ring for latest, hollow sage for past) -->
+    <View
+        android:id="@+id/viewVineNode"
+        android:layout_width="@dimen/vine_node_latest_size"
+        android:layout_height="@dimen/vine_node_latest_size"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="24dp"
+        android:background="@drawable/bg_timeline_node_latest"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Snapshot specimen card -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cvSnapshotCard"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_marginBottom="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/viewVineNode"
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeColor="@color/surface_card_border"
+        app:strokeWidth="1dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cvSnapshotThumb"
+                android:layout_width="@dimen/timeline_snapshot_thumb_size"
+                android:layout_height="@dimen/timeline_snapshot_thumb_size"
+                app:cardBackgroundColor="@color/surface_plant_placeholder"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:strokeWidth="0dp">
+
+                <ImageView
+                    android:id="@+id/ivSnapshotPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerCrop"
+                    tools:src="@drawable/ic_plant_placeholder" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <ImageButton
+                android:id="@+id/btnDeleteSnapshot"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginTop="-4dp"
+                android:layout_marginEnd="-6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/content_desc_delete_snapshot"
+                android:padding="9dp"
+                android:src="@drawable/ic_delete"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <LinearLayout
+                android:id="@+id/llSnapshotBadges"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                app:layout_constraintEnd_toStartOf="@+id/btnDeleteSnapshot"
+                app:layout_constraintStart_toEndOf="@+id/cvSnapshotThumb"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <TextView
+                    android:id="@+id/tvSnapshotDay"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_status_badge"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="@color/status_badge_text"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    tools:text="Day 9" />
+
+                <TextView
+                    android:id="@+id/tvSnapshotTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:textColor="@color/terracotta_tonal_text"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="Latest"
+                    tools:visibility="visible" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvSnapshotDate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="3dp"
+                android:layout_marginEnd="8dp"
+                android:textColor="@color/text_muted"
+                android:textSize="11.5sp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@+id/cvSnapshotThumb"
+                app:layout_constraintTop_toBottomOf="@+id/llSnapshotBadges"
+                tools:text="Dec 18, 2026" />
+
+            <TextView
+                android:id="@+id/tvSnapshotCaption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginEnd="6dp"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:lineSpacingMultiplier="1.15"
+                android:maxLines="3"
+                android:textColor="@color/dark_forest"
+                android:textSize="13sp"
+                android:textStyle="italic"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@+id/cvSnapshotThumb"
+                app:layout_constraintTop_toBottomOf="@+id/tvSnapshotDate"
+                app:layout_constraintVertical_bias="0.0"
+                tools:text="First fenestrated leaf finally started unfurling this morning." />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </com.google.android.material.card.MaterialCardView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

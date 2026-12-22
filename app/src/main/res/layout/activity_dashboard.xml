@@ -26,7 +26,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:layout_marginEnd="12dp"
         android:letterSpacing="-0.025"
         android:text="@string/dashboard_title"
@@ -36,6 +36,25 @@
         app:layout_constraintEnd_toStartOf="@+id/btnLogout"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Editorial serif italic subtitle -->
+    <TextView
+        android:id="@+id/tvHeaderSubtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
+        android:fontFamily="serif"
+        android:maxLines="1"
+        android:text="@string/dashboard_subtitle_default"
+        android:textColor="@color/text_muted"
+        android:textSize="13.5sp"
+        android:textStyle="italic"
+        app:layout_constraintEnd_toStartOf="@+id/btnLogout"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvHeader" />
 
     <!-- Logout button -->
     <androidx.appcompat.widget.AppCompatButton
@@ -55,17 +74,108 @@
         android:textColor="@color/dark_forest"
         android:textSize="13sp"
         android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="@+id/tvHeader"
+        app:layout_constraintBottom_toBottomOf="@+id/tvHeaderSubtitle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/tvHeader" />
+
+    <!-- Organic Pressed-Linen Capsule Tab Switcher -->
+    <LinearLayout
+        android:id="@+id/llTabTray"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/tab_tray_height"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/bg_linen_tab_tray"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/tab_tray_padding"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/tvHeaderSubtitle">
+
+        <LinearLayout
+            android:id="@+id/tabMyPlants"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_linen_tab_active"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ivTabPlantsIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_sprout" />
+
+            <TextView
+                android:id="@+id/tvTabPlantsLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_my_plants"
+                android:textColor="@color/dark_forest"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/tabTimelines"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/ivTabTimelinesIcon"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_timeline_frames" />
+
+            <TextView
+                android:id="@+id/tvTabTimelinesLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_timelines"
+                android:textColor="@color/text_muted"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvTimelinesDueBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="19dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_terracotta_button"
+                android:gravity="center"
+                android:minWidth="19dp"
+                android:paddingHorizontal="6dp"
+                android:textColor="@color/white"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="2"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+    </LinearLayout>
 
     <!-- Search row -->
     <LinearLayout
         android:id="@+id/llSearchBar"
         android:layout_width="0dp"
-        android:layout_height="50dp"
+        android:layout_height="48dp"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:layout_marginEnd="24dp"
         android:background="@drawable/bg_input_field"
         android:gravity="center_vertical"
@@ -74,7 +184,7 @@
         android:paddingEnd="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tvHeader">
+        app:layout_constraintTop_toBottomOf="@+id/llTabTray">
 
         <ImageView
             android:layout_width="18dp"
@@ -130,6 +240,7 @@
             android:background="@drawable/bg_empty_state_circle">
 
             <ImageView
+                android:id="@+id/ivEmptyIcon"
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_gravity="center"
@@ -141,18 +252,20 @@
             android:id="@+id/tvEmptyState"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="serif"
             android:gravity="center"
             android:text="@string/empty_plants"
             android:textColor="@color/text_empty_state"
-            android:textSize="15sp" />
+            android:textSize="15sp"
+            android:textStyle="italic" />
     </LinearLayout>
 
-    <!-- Plant list -->
+    <!-- My Plants list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlants"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:clipToPadding="false"
         android:paddingHorizontal="24dp"
         android:paddingTop="2dp"
@@ -162,6 +275,23 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/llSearchBar"
         tools:listitem="@layout/item_plant" />
+
+    <!-- Timelines Herbarium Collection list -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvTimelines"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="16dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@+id/btnAddPlant"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/llSearchBar"
+        tools:listitem="@layout/item_plant_timeline" />
 
     <!-- Add plant button -->
     <androidx.appcompat.widget.AppCompatButton

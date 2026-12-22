@@ -1,7 +1,10 @@
 package com.system.plantbuddy.feature.plantdetail
 
+import com.system.plantbuddy.domain.AnnotatedPlantPhoto
 import com.system.plantbuddy.domain.CountdownDisplay
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.IntervalParts
+import com.system.plantbuddy.domain.PhotoCheckInStatus
 
 enum class PlantDetailMode {
     VIEW,
@@ -26,6 +29,10 @@ enum class PlantDetailNotice {
     WATERED,
     WATERING_UNDONE,
     DELETED,
+    CHECK_IN_SAVED,
+    DESCRIPTION_SAVED,
+    RHYTHM_UPDATED,
+    SNAPSHOT_DELETED,
 }
 
 enum class PlantDetailError {
@@ -43,6 +50,10 @@ enum class PlantDetailError {
     WATER_FAILED,
     UNDO_FAILED,
     DELETE_FAILED,
+    DESCRIPTION_TOO_LONG,
+    PHOTO_INTERVAL_INVALID,
+    CAPTION_TOO_LONG,
+    SNAPSHOT_DELETE_FAILED,
 }
 
 /**
@@ -66,11 +77,17 @@ data class PlantDetailUiState(
     val draftReplacedUri: String = "",
     val editPreviewImageUri: String = "",
     val canRemovePhotoInEdit: Boolean = false,
+    val description: String = "",
+    val photoIntervalDays: Int = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
+    val photoCheckInStatus: PhotoCheckInStatus = PhotoCheckInStatus.Disabled,
+    val timelineEntries: List<AnnotatedPlantPhoto> = emptyList(),
+    val currentDayNumber: Long = 1L,
+    val editDescriptionInput: String = "",
+    val editPhotoIntervalDaysInput: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
 )
 
 /**
- * MVP contract for the Plant Detail & Edit screen.
- * Presenters communicate exclusively via typed enums and immutable UI state.
+ * MVP contract for the Plant Detail, Field Notes & Growth Timeline screen.
  */
 interface PlantDetailContract {
 
@@ -79,6 +96,7 @@ interface PlantDetailContract {
         fun showNotice(notice: PlantDetailNotice)
         fun showError(error: PlantDetailError)
         fun showDeleteConfirmation(plantName: String)
+        fun showDeleteSnapshotConfirmation(photoId: String, dayNumber: Long) = Unit
         fun navigateToLogin()
         fun closeScreen()
     }
@@ -91,21 +109,41 @@ interface PlantDetailContract {
             minutes: String,
             photoMode: DraftPhotoMode,
             replacedUri: String,
+            description: String = "",
+            photoIntervalDays: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
         )
         fun onTick()
         fun onEditClicked()
         fun onCancelEditClicked()
-        fun onEditDraftChanged(name: String, hours: String, minutes: String)
+        fun onEditDraftChanged(
+            name: String,
+            hours: String,
+            minutes: String,
+            description: String = "",
+            photoIntervalDays: String = "",
+        )
         fun onPhotoSelected(localUri: String)
         fun onRemovePhotoClicked()
         fun onSaveEditClicked(
             name: String,
             hours: String,
             minutes: String,
+            description: String? = null,
+            photoIntervalDays: String? = null,
             photoBytesProvider: suspend (String) -> ByteArray?,
         )
         fun onPrimaryWaterActionClicked()
         fun onDeleteClicked()
         fun onConfirmDelete()
+        fun onPhotoIntervalPresetSelected(days: Int) = Unit
+        fun onQuickSaveDescription(rawDescription: String) = Unit
+        fun onLogCheckInPhoto(
+            localUri: String,
+            caption: String,
+            photoBytesProvider: suspend (String) -> ByteArray?,
+            onFinished: (Boolean) -> Unit = {},
+        ) = Unit
+        fun onDeleteSnapshotClicked(photoId: String) = Unit
+        fun onConfirmDeleteSnapshot(photoId: String) = Unit
     }
 }

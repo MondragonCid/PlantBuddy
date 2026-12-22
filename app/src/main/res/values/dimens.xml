@@ -29,4 +29,19 @@
     <dimen name="detail_status_icon_size">14dp</dimen>
     <dimen name="detail_status_icon_margin_end">6dp</dimen>
     <dimen name="detail_divider_height">1dp</dimen>
+
+    <!-- Growth Timeline & Herbarium Journal -->
+    <dimen name="tab_tray_height">46dp</dimen>
+    <dimen name="tab_tray_padding">4dp</dimen>
+    <dimen name="tab_tray_radius">24dp</dimen>
+    <dimen name="stem_bar_width">3dp</dimen>
+    <dimen name="vine_line_width">2dp</dimen>
+    <dimen name="vine_node_latest_size">16dp</dimen>
+    <dimen name="vine_node_past_size">10dp</dimen>
+    <dimen name="timeline_snapshot_thumb_size">84dp</dimen>
+    <dimen name="timeline_diptych_height">118dp</dimen>
+    <dimen name="timeline_card_radius">22dp</dimen>
+    <dimen name="rhythm_chip_height">36dp</dimen>
+    <dimen name="checkin_preview_size">148dp</dimen>
+    <dimen name="sheet_top_radius">28dp</dimen>
 </resources>

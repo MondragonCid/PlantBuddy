@@ -1,11 +1,15 @@
 package com.system.plantbuddy.feature.dashboard
 
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.PhotoCheckInStatus
+import com.system.plantbuddy.domain.PlantTimelineSummary
 
 data class PlantUiState(
     val statusText: String,
     val isWatered: Boolean,
     val canUndoWatering: Boolean,
+    val photoStatus: PhotoCheckInStatus = PhotoCheckInStatus.Disabled,
+    val photoBadgeText: String = "",
 )
 
 interface DashboardContract {
@@ -14,6 +18,9 @@ interface DashboardContract {
         fun showEmptyState(isSearchActive: Boolean)
         fun showError(message: String)
         fun navigateToLogin()
+        fun showTimelines(summaries: List<PlantTimelineSummary>, dueCount: Int) = Unit
+        fun showHeaderStats(thirstyCount: Int, photoDueCount: Int, totalPlants: Int) = Unit
+        fun onCheckInSaved(plantName: String) = Unit
     }
 
     interface Presenter {
@@ -27,5 +34,12 @@ interface DashboardContract {
         fun deletePlant(plant: Plant)
         fun searchPlants(query: String)
         fun logout()
+        fun recordPhotoCheckIn(
+            plantId: String,
+            localUri: String,
+            caption: String,
+            photoBytesProvider: suspend (String) -> ByteArray?,
+            onFinished: (Boolean) -> Unit = {},
+        ) = Unit
     }
 }

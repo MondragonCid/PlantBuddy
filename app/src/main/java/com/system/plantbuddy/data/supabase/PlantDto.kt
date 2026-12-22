@@ -1,6 +1,7 @@
 package com.system.plantbuddy.data.supabase
 
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.GrowthTimelineFormatter
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,6 +21,12 @@ data class PlantDto(
     val lastWateredTimeMillis: Long? = null,
     @SerialName("previous_deadline_millis")
     val previousDeadlineMillis: Long? = null,
+    @SerialName("description")
+    val description: String = "",
+    @SerialName("photo_interval_days")
+    val photoIntervalDays: Int = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
+    @SerialName("next_photo_time_millis")
+    val nextPhotoTimeMillis: Long = 0L,
 ) {
     fun toDomain(): Plant = Plant(
         id = id,
@@ -29,10 +36,56 @@ data class PlantDto(
         intervalMinutes = intervalMinutes,
         lastWateredTimeMillis = lastWateredTimeMillis,
         previousDeadlineMillis = previousDeadlineMillis,
+        description = description,
+        photoIntervalDays = photoIntervalDays,
+        nextPhotoTimeMillis = nextPhotoTimeMillis,
     )
+
+    fun hasExplicitJournalFields(): Boolean =
+        description.isNotBlank() ||
+            (nextPhotoTimeMillis > 0L) ||
+            (photoIntervalDays != GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS)
 
     companion object {
         fun fromDomain(plant: Plant, userId: String): PlantDto = PlantDto(
+            id = plant.id,
+            userId = userId,
+            name = plant.name,
+            imageUri = plant.imageUri,
+            nextWateringTimeMillis = plant.nextWateringTimeMillis,
+            intervalMinutes = plant.intervalMinutes,
+            lastWateredTimeMillis = plant.lastWateredTimeMillis,
+            previousDeadlineMillis = plant.previousDeadlineMillis,
+            description = plant.description,
+            photoIntervalDays = plant.photoIntervalDays,
+            nextPhotoTimeMillis = plant.nextPhotoTimeMillis,
+        )
+    }
+}
+
+/**
+ * Fallback DTO with original 8 columns so inserts/updates keep working if Supabase
+ * has not yet applied the Growth Timeline SQL migration.
+ */
+@Serializable
+internal data class LegacyPlantDto(
+    val id: String,
+    @SerialName("user_id")
+    val userId: String,
+    val name: String,
+    @SerialName("image_uri")
+    val imageUri: String = "",
+    @SerialName("next_watering_time_millis")
+    val nextWateringTimeMillis: Long,
+    @SerialName("interval_minutes")
+    val intervalMinutes: Int,
+    @SerialName("last_watered_time_millis")
+    val lastWateredTimeMillis: Long? = null,
+    @SerialName("previous_deadline_millis")
+    val previousDeadlineMillis: Long? = null,
+) {
+    companion object {
+        fun fromDomain(plant: Plant, userId: String): LegacyPlantDto = LegacyPlantDto(
             id = plant.id,
             userId = userId,
             name = plant.name,
