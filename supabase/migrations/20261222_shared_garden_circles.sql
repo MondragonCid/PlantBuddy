@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS public.garden_circle_members (
 
 CREATE TABLE IF NOT EXISTS public.garden_circle_plants (
     circle_id text NOT NULL REFERENCES public.garden_circles(id) ON DELETE CASCADE,
-    plant_id text NOT NULL REFERENCES public.plants(id) ON DELETE CASCADE,
+    plant_id uuid NOT NULL REFERENCES public.plants(id) ON DELETE CASCADE,
     owner_user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     shared_at_millis bigint NOT NULL,
     PRIMARY KEY (circle_id, plant_id)
@@ -55,7 +55,7 @@ AS $$
     );
 $$;
 
-CREATE OR REPLACE FUNCTION public.can_view_shared_plant(target_plant_id text)
+CREATE OR REPLACE FUNCTION public.can_view_shared_plant(target_plant_id uuid)
 RETURNS boolean
 LANGUAGE sql
 SECURITY DEFINER
@@ -97,10 +97,10 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION public.is_garden_circle_member(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.can_view_shared_plant(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.can_view_shared_plant(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.can_view_shared_storage_object(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_garden_circle_member(text) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.can_view_shared_plant(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_view_shared_plant(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.can_view_shared_storage_object(text, text) TO authenticated;
 
 -- 3. SECURITY DEFINER RPC functions for atomic Circle create / join / leave

@@ -14,7 +14,7 @@ ALTER TABLE public.plants
 -- 2. Create public.plant_photos for historical growth snapshots (never overwrites old photos).
 CREATE TABLE IF NOT EXISTS public.plant_photos (
     id text PRIMARY KEY,
-    plant_id text NOT NULL REFERENCES public.plants(id) ON DELETE CASCADE,
+    plant_id uuid NOT NULL REFERENCES public.plants(id) ON DELETE CASCADE,
     user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     image_uri text NOT NULL,
     caption text NOT NULL DEFAULT '',
