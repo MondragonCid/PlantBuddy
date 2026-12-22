@@ -6,6 +6,7 @@ import com.system.plantbuddy.data.model.User
 import com.system.plantbuddy.domain.CircleChatValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,6 +113,8 @@ class CircleChatPresenterTest {
         now += 1_000L
         presenter.onSendMessage("   ")
         advanceUntilIdle()
+        // advanceUntilIdle() ignores backgroundScope work; runCurrent() lets the realtime collector process emitted events.
+        runCurrent()
 
         val afterFirstSend = view.lastState!!.messages
         assertEquals(1, afterFirstSend.size)
@@ -133,6 +136,7 @@ class CircleChatPresenterTest {
             senderDisplayNameOverride = "Maya",
         )
         advanceUntilIdle()
+        runCurrent()
 
         val afterFriendRealtime = view.lastState!!.messages
         assertEquals(2, afterFriendRealtime.size)
@@ -152,6 +156,7 @@ class CircleChatPresenterTest {
         val myMessageId = afterFirstSend.single().id
         presenter.onDeleteMessage(myMessageId)
         advanceUntilIdle()
+        runCurrent()
         assertEquals(listOf(mayaMsg.id), view.lastState!!.messages.map { it.id })
         assertTrue(view.notices.any { it.first == GardenCircleNotice.MESSAGE_DELETED })
     }

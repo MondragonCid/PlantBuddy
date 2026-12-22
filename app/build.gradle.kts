@@ -40,6 +40,7 @@ android {
         applicationId = "com.system.plantbuddy"
         minSdk = 24
         targetSdk = 36
+        // Before sharing a new APK: bump versionCode by 1 and update versionName. Never change applicationId or the release keystore, or friends' phones will refuse the update.
         versionCode = 1
         versionName = "1.0"
 

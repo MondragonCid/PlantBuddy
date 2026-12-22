@@ -1,6 +1,6 @@
 # Plant Buddy — Chat Handover
 
-> Last updated: 2026-12-22 (added §2.C Logo / Branding). Detailed logo notes: [docs/LOGO_IMPLEMENTATION.md](docs/LOGO_IMPLEMENTATION.md).
+> Last updated: 2026-12-22 (added §2.D Release v1.0). Detailed guides: [docs/LOGO_IMPLEMENTATION.md](docs/LOGO_IMPLEMENTATION.md), [docs/RELEASING.md](docs/RELEASING.md), [supabase/README.md](supabase/README.md).
 
 ## 1. Project Overview
 - **Workspace:** `e:\PlantBuddyApplication`
@@ -35,15 +35,24 @@
 - **Regenerate assets:** `python tools/gen_logo.py` (Pillow only). Writes the mark PNG, all legacy mipmaps, and `tools/brand/preview_launcher.png`.
 - **Verification:** `.\gradlew.bat :app:assembleDebug --offline -q` → exit 0. Not yet checked visually on a device/emulator.
 
+### D. Release v1.0 (sideload APK for friends, 2026-12-22)
+- **Fixed failing unit test (`CircleChatPresenterTest`):** the test passed `realtimeScope = backgroundScope`, and `advanceUntilIdle()` in `kotlinx-coroutines-test` 1.11 skips `backgroundScope` work, so the realtime collector never processed emitted events. Added `runCurrent()` after `advanceUntilIdle()` at the three message/delete assertions. Root cause was test-only; `GardenCirclePresenter.kt` was unchanged.
+- **Supabase setup helpers:** added read-only [`supabase/verify_setup.sql`](supabase/verify_setup.sql) and [`supabase/README.md`](supabase/README.md) documenting the exact run order of all 5 idempotent scripts (`plants` + storage → `rls_policies.sql` → growth timeline → garden circles → group chat).
+- **Update safety & release docs:** added a version-bump reminder above `versionCode` in `app/build.gradle.kts` (kept `compileSdk = release(37)`), and added [`docs/RELEASING.md`](docs/RELEASING.md).
+- **Signed APK:** `release/PlantBuddy-v1.0.apk` (copied from `app/build/outputs/apk/release/app-release.apk`; `release/` is gitignored).
+- **Signing cert SHA-256:** `880094667cc30615775e70996b1070e3a49a52e3a25cdc513348dad7008ebd60`
+
 ---
 
-## 3. ⚠️ Current Working-Tree State (read first)
-- **HEAD (`3cf4453`) does not compile as committed:** `LoginActivity.kt` declares `class gitLoginActivity` (accidental "git" typo). The working tree already fixes it back to `class LoginActivity` — **uncommitted**. Commit this fix.
-- **Untracked:** `tools/` (`gen_logo.py`, `brand/plantbuddy_logo_source.webp`, `brand/preview_launcher.png`) and `docs/LOGO_IMPLEMENTATION.md`. Commit them (optionally gitignore `preview_launcher.png`).
+## 3. Current Working-Tree State
+- The earlier `gitLoginActivity` typo and untracked `tools/` / `docs/LOGO_IMPLEMENTATION.md` items are already resolved in git history (committed before `v1.0`).
+- `v1.0` tag marks the signed sideload release commit (local only, not pushed).
 
 ## 4. Pending / Next Steps
-- **Run Supabase SQL migration** (`supabase/migrations/20261222_growth_timeline.sql`) in the Supabase SQL Editor so notes/rhythms/snapshots sync remotely.
-- **Visual QA of the logo** on a device/emulator: launcher icon (adaptive + themed/monochrome on Android 13+), login landing badge, dashboard header.
+- **Verify Supabase setup:** run `supabase/verify_setup.sql` in the Supabase SQL Editor and run any missing scripts (most likely script 5: `20261223_circle_group_chat.sql`, without which chat falls back silently to `LocalCircleChatCache`).
+- **Back up keystore:** store `keystore/plantbuddy-release.jks` and `keystore/keystore.properties` safely off this PC.
+- **Optional Supabase setting:** consider turning off "Confirm email" for the friends-only app (see `docs/RELEASING.md`).
+- **Device smoke test & visual QA:** uninstall any Android Studio debug build once, install `release/PlantBuddy-v1.0.apk`, and check logo/adaptive icon, auth, add plant + photo, reminder notification, Garden Circle join from a second account, and live two-way chat.
 - **Optional branding follow-ups (not started, awaiting user decision):**
   - Add the logo to `docs/plantbuddy-overview.html` (nav brand + favicon).
   - Add a logo to the Sign Up screen (currently no logo slot).
