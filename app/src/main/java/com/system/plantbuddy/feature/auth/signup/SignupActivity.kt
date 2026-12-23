@@ -37,7 +37,7 @@ class SignupActivity : AppCompatActivity(), SignupContract.View {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        configureEdgeToEdge(isDarkBackground = true)
+        configureEdgeToEdge(isDarkBackground = false)
         setContentView(R.layout.activity_signup)
 
         presenter = SignupPresenter(

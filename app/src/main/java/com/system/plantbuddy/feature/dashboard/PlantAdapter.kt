@@ -14,6 +14,7 @@ import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.domain.PhotoCheckInStatus
 import com.system.plantbuddy.ui.PlantImageLoader
+import com.system.plantbuddy.ui.glass.GlassMotion
 
 class PlantAdapter(
     private val presenter: DashboardContract.Presenter,
@@ -40,7 +41,9 @@ class PlantAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlantViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_plant, parent, false)
-        return PlantViewHolder(view)
+        return PlantViewHolder(view).also { holder ->
+            GlassMotion.attachSpringPress(holder.btnWaterNow)
+        }
     }
 
     override fun onBindViewHolder(holder: PlantViewHolder, position: Int) {
@@ -282,7 +285,7 @@ class PlantAdapter(
     companion object {
         private const val PAYLOAD_TICK = "payload_tick"
         private const val PAYLOAD_REFRESH_THUMBNAIL = "payload_refresh_thumbnail"
-        private const val THUMBNAIL_SIZE_DP = 76
+        private const val THUMBNAIL_SIZE_DP = 360
         private const val DISABLED_BUTTON_ALPHA = 0.7f
         private const val DISABLED_DELETE_ALPHA = 0.4f
     }

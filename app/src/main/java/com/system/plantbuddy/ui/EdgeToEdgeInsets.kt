@@ -1,5 +1,6 @@
 package com.system.plantbuddy.ui
 
+import android.content.res.Configuration
 import android.graphics.Color
 import android.view.View
 import androidx.activity.SystemBarStyle
@@ -10,8 +11,14 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 
+fun AppCompatActivity.isSystemNightMode(): Boolean {
+    val nightModeFlags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+    return nightModeFlags == Configuration.UI_MODE_NIGHT_YES
+}
+
 fun AppCompatActivity.configureEdgeToEdge(isDarkBackground: Boolean) {
-    val barStyle = if (isDarkBackground) {
+    val effectiveDark = isDarkBackground || isSystemNightMode()
+    val barStyle = if (effectiveDark) {
         SystemBarStyle.dark(Color.TRANSPARENT)
     } else {
         SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)

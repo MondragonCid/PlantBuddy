@@ -50,7 +50,7 @@ class LoginActivity : AppCompatActivity(), LoginContract.View {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        configureEdgeToEdge(isDarkBackground = true)
+        configureEdgeToEdge(isDarkBackground = false)
         setContentView(R.layout.activity_login)
 
         presenter = LoginPresenter(

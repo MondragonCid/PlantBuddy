@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Base.Theme.PlantBuddy" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Base.Theme.PlantBuddy" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand_green</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/brand_green_tonal</item>
         <item name="colorOnPrimaryContainer">@color/brand_green_tonal_text</item>
         <item name="android:colorBackground">@color/surface_sage</item>
-        <item name="colorSurface">@color/white</item>
+        <item name="colorSurface">@color/glass_sheet_fill</item>
         <item name="colorOnSurface">@color/dark_forest</item>
         <item name="colorOutline">@color/surface_card_border</item>
     </style>

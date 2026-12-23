@@ -1,211 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="16dp"
+    android:background="@drawable/bg_liquid_glass_card"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:strokeColor="@color/surface_card_border"
-    app:strokeWidth="1dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:padding="10dp">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="14dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="14dp">
+        android:orientation="vertical">
 
-        <!-- Left-aligned plant thumbnail -->
+        <!-- Photo-first rounded Liquid Glass hero canvas -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cvPlantImage"
-            android:layout_width="76dp"
-            android:layout_height="76dp"
+            android:layout_width="match_parent"
+            android:layout_height="168dp"
             app:cardBackgroundColor="@color/surface_plant_placeholder"
-            app:cardCornerRadius="16dp"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:strokeWidth="0dp">
+            app:strokeColor="@color/glass_card_outer_border"
+            app:strokeWidth="1dp">
 
-            <ImageView
-                android:id="@+id/ivPlantPhoto"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@color/surface_plant_placeholder"
-                android:contentDescription="@string/content_desc_plant_photo"
-                android:scaleType="centerInside"
-                tools:src="@drawable/ic_plant_placeholder" />
+                android:layout_height="match_parent">
 
+                <ImageView
+                    android:id="@+id/ivPlantPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside"
+                    tools:src="@drawable/ic_plant_placeholder" />
+
+                <!-- Soft bottom gradient scrim for legible floating pills -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_liquid_glass_photo_scrim" />
+
+                <!-- Floating top-right frosted delete orb -->
+                <ImageView
+                    android:id="@+id/ivDeletePlant"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_light_circle_button"
+                    android:contentDescription="@string/content_desc_delete_plant"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_delete" />
+
+                <!-- Floating bottom-left status pills -->
+                <LinearLayout
+                    android:id="@+id/llStatusRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/llStatusBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_status_badge"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:id="@+id/ivStatusIcon"
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:layout_marginEnd="5dp"
+                            android:contentDescription="@string/content_desc_watering_status"
+                            android:src="@drawable/ic_water_drop" />
+
+                        <TextView
+                            android:id="@+id/tvStatusText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/status_badge_text"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            tools:text="In 2d 4h" />
+                    </LinearLayout>
+
+                    <!-- Non-blocking photo check-in chip -->
+                    <LinearLayout
+                        android:id="@+id/llPhotoStatusChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_terracotta_badge"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="5dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:id="@+id/ivPhotoChipIcon"
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginEnd="4dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_camera"
+                            app:tint="@color/terracotta_tonal_text" />
+
+                        <TextView
+                            android:id="@+id/tvPhotoChipText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/terracotta_tonal_text"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="Snapshot due" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Small terracotta camera dot indicator when snapshot is due -->
+                <FrameLayout
+                    android:id="@+id/flPhotoDueDot"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_margin="10dp"
+                    android:background="@drawable/bg_light_circle_button"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_camera"
+                        app:tint="@color/terracotta_clay" />
+                </FrameLayout>
+            </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Small organic terracotta camera indicator dot when snapshot is due -->
-        <FrameLayout
-            android:id="@+id/flPhotoDueDot"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="-4dp"
-            android:layout_marginBottom="-4dp"
-            android:background="@drawable/bg_light_circle_button"
-            android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="@+id/cvPlantImage"
-            app:layout_constraintEnd_toEndOf="@+id/cvPlantImage">
-
-            <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_gravity="center"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_camera"
-                app:tint="@color/terracotta_clay" />
-        </FrameLayout>
-
-        <!-- Delete button (48dp touch target) -->
-        <ImageView
-            android:id="@+id/ivDeletePlant"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/content_desc_delete_plant"
-            android:padding="14dp"
-            android:src="@drawable/ic_delete"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <!-- Plant name -->
-        <TextView
-            android:id="@+id/tvPlantName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/dark_forest"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toStartOf="@+id/ivDeletePlant"
-            app:layout_constraintStart_toEndOf="@+id/cvPlantImage"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Monstera Deliciosa" />
-
-        <!-- Watering + non-blocking photo status chips -->
+        <!-- Clean glass footer: Plant Name + Glossy Water Button -->
         <LinearLayout
-            android:id="@+id/llStatusRow"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@+id/cvPlantImage"
-            app:layout_constraintTop_toBottomOf="@+id/tvPlantName">
+            android:paddingHorizontal="6dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="4dp">
 
-            <LinearLayout
-                android:id="@+id/llStatusBadge"
-                android:layout_width="wrap_content"
+            <TextView
+                android:id="@+id/tvPlantName"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_status_badge"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="5dp">
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:letterSpacing="-0.02"
+                android:maxLines="1"
+                android:textColor="@color/dark_forest"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                tools:text="Monstera Deliciosa" />
 
-                <ImageView
-                    android:id="@+id/ivStatusIcon"
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:layout_marginEnd="5dp"
-                    android:contentDescription="@string/content_desc_watering_status"
-                    android:src="@drawable/ic_water_drop" />
-
-                <TextView
-                    android:id="@+id/tvStatusText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/status_badge_text"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold"
-                    tools:text="In 2d 4h" />
-            </LinearLayout>
-
-            <!-- Gentle non-blocking photo check-in chip -->
-            <LinearLayout
-                android:id="@+id/llPhotoStatusChip"
+            <!-- Water button (never blocked by photo reminders) -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnWaterNow"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_terracotta_badge"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="5dp"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <ImageView
-                    android:id="@+id/ivPhotoChipIcon"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:layout_marginEnd="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_camera"
-                    app:tint="@color/terracotta_tonal_text" />
-
-                <TextView
-                    android:id="@+id/tvPhotoChipText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/terracotta_tonal_text"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    tools:text="Snapshot due" />
-            </LinearLayout>
-
+                android:layout_height="38dp"
+                android:background="@drawable/bg_rounded_green"
+                android:drawableStart="@drawable/ic_water_drop_white"
+                android:drawablePadding="6dp"
+                android:elevation="2dp"
+                android:minWidth="92dp"
+                android:paddingHorizontal="16dp"
+                android:stateListAnimator="@null"
+                android:text="@string/btn_water"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
+    </LinearLayout>
 
-        <!-- Water button (never blocked by photo reminders) -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnWaterNow"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginStart="14dp"
-            android:layout_marginTop="10dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_rounded_green"
-            android:drawableStart="@drawable/ic_water_drop_white"
-            android:drawablePadding="6dp"
-            android:elevation="0dp"
-            android:minWidth="92dp"
-            android:paddingHorizontal="18dp"
-            android:stateListAnimator="@null"
-            android:text="@string/btn_water"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="12.5sp"
-            android:textStyle="bold"
-            app:layout_constrainedWidth="true"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintStart_toEndOf="@+id/cvPlantImage"
-            app:layout_constraintTop_toBottomOf="@+id/llStatusRow" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-</com.google.android.material.card.MaterialCardView>
+</FrameLayout>

@@ -45,6 +45,7 @@ import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.applyImeBottomPadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
+import com.system.plantbuddy.ui.glass.GlassMotion
 import com.system.plantbuddy.ui.hideKeyboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -196,6 +197,14 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
 
         findViewById<View>(R.id.btnCreateCircle).setOnClickListener { showCreateCircleSheet() }
         findViewById<View>(R.id.btnJoinCircle).setOnClickListener { showJoinCircleSheet() }
+
+        GlassMotion.attachSpringPress(tabMyPlants)
+        GlassMotion.attachSpringPress(tabTimelines)
+        GlassMotion.attachSpringPress(tabCircles)
+        GlassMotion.attachSpringPress(btnAddPlant)
+        GlassMotion.attachSpringPress(btnLogout)
+        GlassMotion.attachSpringPress(findViewById(R.id.btnCreateCircle))
+        GlassMotion.attachSpringPress(findViewById(R.id.btnJoinCircle))
 
         btnAddPlant.setOnClickListener {
             if (!isNavigatingAway) {

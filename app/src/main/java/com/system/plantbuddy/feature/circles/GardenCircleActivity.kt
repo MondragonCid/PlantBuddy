@@ -41,6 +41,7 @@ import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
+import com.system.plantbuddy.ui.glass.GlassMotion
 import com.system.plantbuddy.ui.hideKeyboard
 
 class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
@@ -192,6 +193,11 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         btnAttachSharedPlant.setOnClickListener { showTagSharedPlantSheet() }
         btnClearAttachedPlant.setOnClickListener { presenter.onTagPlantSelected(null) }
         btnSendCircleMessage.setOnClickListener { submitChatMessage() }
+        GlassMotion.attachSpringPress(tabCirclePlants)
+        GlassMotion.attachSpringPress(tabCircleChat)
+        GlassMotion.attachSpringPress(btnOpenSharePlants)
+        GlassMotion.attachSpringPress(btnAttachSharedPlant)
+        GlassMotion.attachSpringPress(btnSendCircleMessage)
         etCircleChatInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND) {
                 submitChatMessage()

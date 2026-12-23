@@ -47,19 +47,19 @@
         android:layout_marginBottom="4dp"
         android:clickable="true"
         android:focusable="true"
-        app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="18dp"
+        app:cardBackgroundColor="@android:color/transparent"
+        app:cardCornerRadius="26dp"
         app:cardElevation="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/viewVineNode"
         app:layout_constraintTop_toTopOf="parent"
-        app:strokeColor="@color/surface_card_border"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_liquid_glass_card"
             android:padding="12dp">
 
             <com.google.android.material.card.MaterialCardView

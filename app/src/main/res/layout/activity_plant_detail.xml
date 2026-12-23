@@ -1,13 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/scrollPlantDetail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_sage"
-    android:clipToPadding="false"
-    android:fillViewport="true">
+    android:background="@color/surface_sage">
+
+    <com.system.plantbuddy.ui.glass.AmbientBotanicalMeshView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollPlantDetail"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
@@ -197,15 +207,15 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="@dimen/detail_card_corner_radius"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/surface_card_border"
-                app:strokeWidth="@dimen/detail_card_stroke_width">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_liquid_glass_card"
                     android:orientation="vertical"
                     android:padding="@dimen/detail_card_padding">
 
@@ -434,15 +444,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="@dimen/detail_card_corner_radius"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="26dp"
                 app:cardElevation="0dp"
-                app:strokeColor="@color/surface_card_border"
-                app:strokeWidth="@dimen/detail_card_stroke_width">
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="@drawable/bg_liquid_glass_card"
                     android:orientation="vertical"
                     android:padding="18dp">
 
@@ -831,4 +841,6 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-</androidx.core.widget.NestedScrollView>
+    </androidx.core.widget.NestedScrollView>
+
+</FrameLayout>

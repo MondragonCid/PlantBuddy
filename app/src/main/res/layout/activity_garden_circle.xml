@@ -7,6 +7,16 @@
     android:layout_height="match_parent"
     android:background="@color/surface_sage">
 
+    <!-- Adaptive Light/Dark ambient botanical mesh backdrop -->
+    <com.system.plantbuddy.ui.glass.AmbientBotanicalMeshView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Top Bar -->
     <ImageButton
         android:id="@+id/btnCircleBack"
@@ -83,14 +93,15 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/btnCircleBack" />
 
-    <!-- Pressed-Linen 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
+    <!-- Liquid Glass 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
     <LinearLayout
         android:id="@+id/llCircleModeTray"
         android:layout_width="0dp"
         android:layout_height="@dimen/tab_tray_height"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="14dp"
-        android:background="@drawable/bg_linen_tab_tray"
+        android:background="@drawable/bg_liquid_glass_dock"
+        android:elevation="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="@dimen/tab_tray_padding"
@@ -469,7 +480,7 @@
             android:layout_marginHorizontal="14dp"
             android:layout_marginBottom="16dp"
             android:background="@drawable/bg_chat_composer_pill"
-            android:elevation="2dp"
+            android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingVertical="5dp"
