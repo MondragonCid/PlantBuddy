@@ -16,16 +16,15 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Photo-first rounded Liquid Glass hero canvas -->
+        <!-- Photo-first rounded hero canvas -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cvPlantImage"
             android:layout_width="match_parent"
             android:layout_height="168dp"
             app:cardBackgroundColor="@color/surface_plant_placeholder"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
-            app:strokeColor="@color/glass_card_outer_border"
-            app:strokeWidth="1dp">
+            app:strokeWidth="0dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
@@ -190,7 +189,7 @@
                 android:background="@drawable/bg_rounded_green"
                 android:drawableStart="@drawable/ic_water_drop_white"
                 android:drawablePadding="6dp"
-                android:elevation="2dp"
+                android:elevation="0dp"
                 android:minWidth="92dp"
                 android:paddingHorizontal="16dp"
                 android:stateListAnimator="@null"

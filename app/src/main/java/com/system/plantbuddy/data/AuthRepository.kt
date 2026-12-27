@@ -24,6 +24,7 @@ interface AuthRepository {
     suspend fun signOut()
     suspend fun getCurrentUserId(): String = "local-user"
     suspend fun getSuggestedDisplayName(): String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
+
 }
 
 class MockAuthRepository : AuthRepository {

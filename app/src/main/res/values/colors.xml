@@ -5,78 +5,78 @@
 
     <!-- App logo -->
     <color name="ic_launcher_background">#FFFFFFFF</color>
-    <color name="logo_badge_bg">#C8FFFFFF</color>
+    <color name="logo_badge_bg">#F7FFFFFF</color>
 
-    <!-- Sunlit Dew Glass (Light Mode) Palette -->
+    <!-- Soft Matte Botanical + Glass Dock (Light Mode) Palette -->
     <color name="brand_green">#FF267B4E</color>
-    <color name="brand_green_top">#FF3AA06A</color>
-    <color name="brand_green_bottom">#FF1E6840</color>
-    <color name="brand_green_rim">#80B8F5D2</color>
+    <color name="brand_green_top">#FF267B4E</color>
+    <color name="brand_green_bottom">#FF267B4E</color>
+    <color name="brand_green_rim">#33B8F5D2</color>
     <color name="brand_green_pressed">#FF1C5F3B</color>
-    <color name="brand_green_tonal">#B8DDF0E4</color>
+    <color name="brand_green_tonal">#FFE4F2E9</color>
     <color name="brand_green_tonal_text">#FF195A37</color>
     <color name="brand_mint_subtitle">#FF267B4E</color>
 
     <color name="dark_forest">#FF102418</color>
-    <color name="dark_forest_top">#FFF3F8F4</color>
-    <color name="dark_forest_mid">#FFE4F0E7</color>
-    <color name="dark_forest_bottom">#FFF4EFE4</color>
+    <color name="dark_forest_top">#FFF6FAF7</color>
+    <color name="dark_forest_mid">#FFEEF4F0</color>
+    <color name="dark_forest_bottom">#FFF5F2EB</color>
 
-    <color name="surface_sage">#FFEAF2EC</color>
-    <color name="surface_card_border">#2B183D28</color>
-    <color name="surface_plant_placeholder">#FFDDEBE1</color>
+    <color name="surface_sage">#FFEEF4F0</color>
+    <color name="surface_card_border">#17163824</color>
+    <color name="surface_plant_placeholder">#FFE3EFE7</color>
     <color name="surface_photo_ring_border">#FF8EB89D</color>
 
-    <!-- Liquid Glass Specular Surface Tokens (Light) -->
-    <color name="glass_card_fill">#99FFFFFF</color>
-    <color name="glass_card_sheen_top">#8CFFFFFF</color>
-    <color name="glass_card_sheen_mid">#14FFFFFF</color>
-    <color name="glass_card_rim_top">#F5FFFFFF</color>
-    <color name="glass_card_rim_bottom">#5CFFFFFF</color>
-    <color name="glass_card_outer_border">#24163824</color>
-    <color name="glass_dock_fill">#BDFFFFFF</color>
-    <color name="glass_lens_top">#FAFFFFFF</color>
-    <color name="glass_lens_bottom">#DEE8F4EC</color>
-    <color name="glass_input_fill">#B3FFFFFF</color>
-    <color name="glass_sheet_fill">#F0FAFDFB</color>
-    <color name="glass_orb_fill">#B8FFFFFF</color>
+    <!-- Matte Surface & Refined Floating Dock Tokens (Light) -->
+    <color name="glass_card_fill">#F7FFFFFF</color>
+    <color name="glass_card_sheen_top">#29FFFFFF</color>
+    <color name="glass_card_sheen_mid">#08FFFFFF</color>
+    <color name="glass_card_rim_top">#D9FFFFFF</color>
+    <color name="glass_card_rim_bottom">#1A163824</color>
+    <color name="glass_card_outer_border">#17163824</color>
+    <color name="glass_dock_fill">#D6FFFFFF</color>
+    <color name="glass_lens_top">#FFEAF3ED</color>
+    <color name="glass_lens_bottom">#FFE4EFE8</color>
+    <color name="glass_input_fill">#F0FFFFFF</color>
+    <color name="glass_sheet_fill">#FCFAFDFB</color>
+    <color name="glass_orb_fill">#EBFFFFFF</color>
     <color name="glass_photo_pill_fill">#82102017</color>
     <color name="glass_photo_pill_rim">#5CFFFFFF</color>
-    <color name="glass_photo_orb_fill">#CCFFFFFF</color>
-    <color name="glass_divider">#22183D28</color>
+    <color name="glass_photo_orb_fill">#EBFFFFFF</color>
+    <color name="glass_divider">#14163824</color>
 
-    <!-- Ambient Botanical Mesh Backdrop Tokens (Light) -->
-    <color name="mesh_bg_top">#FFF4F9F5</color>
-    <color name="mesh_bg_mid">#FFE4F0E7</color>
-    <color name="mesh_bg_bottom">#FFF5F0E4</color>
-    <color name="mesh_orb_1">#7D6ECE98</color>
-    <color name="mesh_orb_2">#70F0C086</color>
-    <color name="mesh_orb_3">#6B60BA8C</color>
+    <!-- Quiet Ambient Botanical Wash Backdrop Tokens (Light) -->
+    <color name="mesh_bg_top">#FFF6FAF7</color>
+    <color name="mesh_bg_mid">#FFEEF4F0</color>
+    <color name="mesh_bg_bottom">#FFF5F2EB</color>
+    <color name="mesh_orb_1">#296ECE98</color>
+    <color name="mesh_orb_2">#24E8BC84</color>
+    <color name="mesh_orb_3">#2160BA8C</color>
 
     <!-- Watering status badges -->
-    <color name="status_badge_bg">#C8E2F2E7</color>
+    <color name="status_badge_bg">#FFE7F5EC</color>
     <color name="status_badge_text">#FF1A5E39</color>
-    <color name="status_urgent_bg">#E0FEF0D6</color>
+    <color name="status_urgent_bg">#FFFEF3DC</color>
     <color name="status_urgent_text">#FFA94E08</color>
 
     <!-- Typography & icons -->
     <color name="text_input_dark">#FF102418</color>
-    <color name="text_hint">#FF728C7C</color>
-    <color name="text_muted">#FF4D6857</color>
-    <color name="text_empty_state">#FF4D6857</color>
-    <color name="icon_muted">#FF4D6857</color>
+    <color name="text_hint">#FF7B9485</color>
+    <color name="text_muted">#FF536D5D</color>
+    <color name="text_empty_state">#FF536D5D</color>
+    <color name="icon_muted">#FF536D5D</color>
     <color name="text_white_secondary">#D9FFFFFF</color>
     <color name="text_white_muted">#B3FFFFFF</color>
     <color name="divider_white">#33FFFFFF</color>
 
     <!-- Adaptive Auth Surfaces -->
-    <color name="auth_card_surface">#9EFFFFFF</color>
-    <color name="auth_card_border">#D9FFFFFF</color>
-    <color name="auth_logo_badge_bg">#B8FFFFFF</color>
-    <color name="auth_logo_badge_border">#EBFFFFFF</color>
+    <color name="auth_card_surface">#F7FFFFFF</color>
+    <color name="auth_card_border">#17163824</color>
+    <color name="auth_logo_badge_bg">#F7FFFFFF</color>
+    <color name="auth_logo_badge_border">#17163824</color>
     <color name="auth_primary_text">#FF102418</color>
-    <color name="auth_secondary_text">#FF4D6857</color>
-    <color name="auth_input_bg">#C8FFFFFF</color>
+    <color name="auth_secondary_text">#FF536D5D</color>
+    <color name="auth_input_bg">#F0FFFFFF</color>
 
     <color name="requirement_met">#FF1F7A4D</color>
     <color name="requirement_unmet">#FF6A8273</color>
@@ -91,15 +91,15 @@
 
     <!-- Organic herbarium & Growth Timeline tokens -->
     <color name="terracotta_clay">#FFBE5D3A</color>
-    <color name="terracotta_top">#FFD47551</color>
-    <color name="terracotta_bottom">#FFA84D2D</color>
-    <color name="terracotta_rim">#80F9C9B6</color>
-    <color name="terracotta_tonal_bg">#DDFDEEE7</color>
+    <color name="terracotta_top">#FFBE5D3A</color>
+    <color name="terracotta_bottom">#FFBE5D3A</color>
+    <color name="terracotta_rim">#33F9C9B6</color>
+    <color name="terracotta_tonal_bg">#FFFCEEE7</color>
     <color name="terracotta_tonal_text">#FFA24626</color>
-    <color name="linen_tab_tray">#B8FFFFFF</color>
-    <color name="linen_tab_border">#DEFFFFFF</color>
-    <color name="herbarium_note_bg">#99FFFFFF</color>
-    <color name="specimen_mat_bg">#66E3EFE7</color>
+    <color name="linen_tab_tray">#F0FFFFFF</color>
+    <color name="linen_tab_border">#17163824</color>
+    <color name="herbarium_note_bg">#F7FFFFFF</color>
+    <color name="specimen_mat_bg">#FFF1F6F2</color>
     <color name="botanical_stem">#FF5E9F78</color>
     <color name="botanical_vine_line">#999EC4AC</color>
     <color name="specimen_stamp_dark">#B8102017</color>

@@ -93,15 +93,15 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/btnCircleBack" />
 
-    <!-- Liquid Glass 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
+    <!-- Grounded 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
     <LinearLayout
         android:id="@+id/llCircleModeTray"
         android:layout_width="0dp"
         android:layout_height="@dimen/tab_tray_height"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="14dp"
-        android:background="@drawable/bg_liquid_glass_dock"
-        android:elevation="8dp"
+        android:background="@drawable/bg_linen_tab_tray"
+        android:elevation="0dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:padding="@dimen/tab_tray_padding"

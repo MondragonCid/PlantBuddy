@@ -12,10 +12,10 @@ import android.view.animation.OvershootInterpolator
  */
 object GlassMotion {
 
-    private const val PRESSED_SCALE = 0.96f
+    private const val PRESSED_SCALE = 0.975f
     private const val DOWN_DURATION_MS = 100L
-    private const val UP_DURATION_MS = 220L
-    private val bounceInterpolator = OvershootInterpolator(1.35f)
+    private const val UP_DURATION_MS = 200L
+    private val bounceInterpolator = OvershootInterpolator(1.05f)
 
     @SuppressLint("ClickableViewAccessibility")
     fun attachSpringPress(view: View, withHaptic: Boolean = true) {

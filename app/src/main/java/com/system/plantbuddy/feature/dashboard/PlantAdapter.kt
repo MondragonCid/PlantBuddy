@@ -204,7 +204,7 @@ class PlantAdapter(
             }
             PhotoCheckInStatus.DueNow -> {
                 val color = ContextCompat.getColor(context, R.color.terracotta_tonal_text)
-                holder.flPhotoDueDot.visibility = View.VISIBLE
+                holder.flPhotoDueDot.visibility = View.GONE
                 holder.llPhotoStatusChip.visibility = View.VISIBLE
                 holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
                 holder.tvPhotoChipText.setText(R.string.photo_chip_due)
@@ -214,7 +214,7 @@ class PlantAdapter(
             }
             PhotoCheckInStatus.NeedsFirstPhoto -> {
                 val color = ContextCompat.getColor(context, R.color.terracotta_tonal_text)
-                holder.flPhotoDueDot.visibility = View.VISIBLE
+                holder.flPhotoDueDot.visibility = View.GONE
                 holder.llPhotoStatusChip.visibility = View.VISIBLE
                 holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
                 holder.tvPhotoChipText.setText(R.string.photo_chip_first)
