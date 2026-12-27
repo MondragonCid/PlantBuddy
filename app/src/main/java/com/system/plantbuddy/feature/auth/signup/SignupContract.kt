@@ -1,7 +1,7 @@
 package com.system.plantbuddy.feature.auth.signup
 
-import com.system.plantbuddy.data.AuthProvider
-import com.system.plantbuddy.feature.auth.PasswordValidationResult
+import com.system.plantbuddy.data.repository.AuthProvider
+import com.system.plantbuddy.domain.validator.PasswordValidationResult
 
 interface SignupContract {
     interface View {

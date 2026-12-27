@@ -1,13 +1,28 @@
 package com.system.plantbuddy.data
 
 import android.content.Context
-import com.system.plantbuddy.data.supabase.SupabaseAuthRepository
-import com.system.plantbuddy.data.supabase.SupabaseCircleChatRepository
+import com.system.plantbuddy.data.local.LocalCircleChatCache
+import com.system.plantbuddy.data.local.LocalGardenCircleCache
+import com.system.plantbuddy.data.local.LocalPlantJournalCache
+import com.system.plantbuddy.data.repository.AuthRepository
+import com.system.plantbuddy.data.repository.CircleChatRepository
+import com.system.plantbuddy.data.repository.GardenCircleRepository
+import com.system.plantbuddy.data.repository.MockAuthRepository
+import com.system.plantbuddy.data.repository.MockCircleChatRepository
+import com.system.plantbuddy.data.repository.MockGardenCircleRepository
+import com.system.plantbuddy.data.repository.MockPlantJournalRepository
+import com.system.plantbuddy.data.repository.MockPlantRepository
+import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.repository.PlantJournalRepository
+import com.system.plantbuddy.data.repository.PlantPhotoStorage
+import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
-import com.system.plantbuddy.data.supabase.SupabaseGardenCircleRepository
-import com.system.plantbuddy.data.supabase.SupabasePlantJournalRepository
-import com.system.plantbuddy.data.supabase.SupabasePlantPhotoStorage
-import com.system.plantbuddy.data.supabase.SupabasePlantRepository
+import com.system.plantbuddy.data.supabase.repository.SupabaseAuthRepository
+import com.system.plantbuddy.data.supabase.repository.SupabaseCircleChatRepository
+import com.system.plantbuddy.data.supabase.repository.SupabaseGardenCircleRepository
+import com.system.plantbuddy.data.supabase.repository.SupabasePlantJournalRepository
+import com.system.plantbuddy.data.supabase.repository.SupabasePlantPhotoStorage
+import com.system.plantbuddy.data.supabase.repository.SupabasePlantRepository
 
 object RepositoryProvider {
 

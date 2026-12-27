@@ -32,8 +32,8 @@ import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
-import com.system.plantbuddy.domain.GardenCircleValidator
-import com.system.plantbuddy.domain.PlantTimelineSummary
+import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
+import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import com.system.plantbuddy.feature.addplant.AddPlantActivity
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.feature.circles.GardenCircleActivity

@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.CircleMessage
 import com.system.plantbuddy.data.model.SharedCirclePlant
-import com.system.plantbuddy.domain.CircleChatValidator
+import com.system.plantbuddy.domain.validator.CircleChatValidator
 import com.system.plantbuddy.ui.PlantImageLoader
 
 class CircleChatAdapter(

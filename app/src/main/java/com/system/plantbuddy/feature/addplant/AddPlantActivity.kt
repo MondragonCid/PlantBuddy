@@ -13,7 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
 import com.system.plantbuddy.ui.PhotoCheckInSheetController

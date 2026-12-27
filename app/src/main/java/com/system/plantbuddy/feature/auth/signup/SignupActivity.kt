@@ -15,9 +15,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.system.plantbuddy.R
-import com.system.plantbuddy.data.AuthProvider
 import com.system.plantbuddy.data.RepositoryProvider
-import com.system.plantbuddy.feature.auth.PasswordValidationResult
+import com.system.plantbuddy.data.repository.AuthProvider
+import com.system.plantbuddy.domain.validator.PasswordValidationResult
 import com.system.plantbuddy.feature.dashboard.DashboardActivity
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge

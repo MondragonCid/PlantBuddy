@@ -35,7 +35,7 @@ import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.CircleMember
 import com.system.plantbuddy.data.model.CircleMessage
 import com.system.plantbuddy.data.model.SharedCirclePlant
-import com.system.plantbuddy.domain.GardenCircleValidator
+import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.ui.PlantImageLoader

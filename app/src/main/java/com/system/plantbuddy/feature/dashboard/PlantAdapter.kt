@@ -12,7 +12,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
-import com.system.plantbuddy.domain.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.glass.GlassMotion
 

@@ -1,11 +1,12 @@
 package com.system.plantbuddy.feature.auth
 
-import com.system.plantbuddy.data.AuthProvider
-import com.system.plantbuddy.data.AuthRepository
-import com.system.plantbuddy.data.AuthResult
-import com.system.plantbuddy.data.DatabaseMock
-import com.system.plantbuddy.data.MockAuthRepository
+import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.data.repository.AuthProvider
+import com.system.plantbuddy.data.repository.AuthRepository
+import com.system.plantbuddy.data.repository.AuthResult
+import com.system.plantbuddy.data.repository.MockAuthRepository
+import com.system.plantbuddy.domain.validator.PasswordValidationResult
 import com.system.plantbuddy.feature.auth.login.LoginContract
 import com.system.plantbuddy.feature.auth.login.LoginPresenter
 import com.system.plantbuddy.feature.auth.signup.SignupContract

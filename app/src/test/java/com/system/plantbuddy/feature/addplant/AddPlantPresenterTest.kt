@@ -1,9 +1,9 @@
 package com.system.plantbuddy.feature.addplant
 
-import com.system.plantbuddy.data.DatabaseMock
-import com.system.plantbuddy.data.PlantPhotoStorage
+import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.Plant
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.data.repository.PlantPhotoStorage
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.notification.WateringAlarmScheduler

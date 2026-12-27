@@ -1,9 +1,9 @@
 package com.system.plantbuddy.feature.circles
 
-import com.system.plantbuddy.data.DatabaseMock
+import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.User
-import com.system.plantbuddy.domain.CircleChatValidator
+import com.system.plantbuddy.domain.validator.CircleChatValidator
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent

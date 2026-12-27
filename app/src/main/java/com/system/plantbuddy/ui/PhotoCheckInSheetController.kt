@@ -24,7 +24,7 @@ import androidx.core.content.FileProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.system.plantbuddy.R
-import com.system.plantbuddy.domain.AnnotatedPlantPhoto
+import com.system.plantbuddy.domain.formatter.AnnotatedPlantPhoto
 import java.io.File
 import java.text.DateFormat
 import java.util.Date

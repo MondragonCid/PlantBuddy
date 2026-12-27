@@ -2,8 +2,8 @@ package com.system.plantbuddy.feature.dashboard
 
 import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
-import com.system.plantbuddy.domain.PhotoCheckInStatus
-import com.system.plantbuddy.domain.PlantTimelineSummary
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
 
 data class PlantUiState(
     val statusText: String,

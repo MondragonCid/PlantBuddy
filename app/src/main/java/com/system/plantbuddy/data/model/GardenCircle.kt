@@ -1,6 +1,6 @@
 package com.system.plantbuddy.data.model
 
-import com.system.plantbuddy.domain.PlantTimelineSummary
+import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
 
 data class GardenCircle(
     val id: String,

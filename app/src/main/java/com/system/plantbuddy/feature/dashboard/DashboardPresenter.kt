@@ -1,26 +1,26 @@
 package com.system.plantbuddy.feature.dashboard
 
-import com.system.plantbuddy.data.AuthRepository
-import com.system.plantbuddy.data.GardenCircleRepository
-import com.system.plantbuddy.data.MockAuthRepository
-import com.system.plantbuddy.data.MockGardenCircleRepository
-import com.system.plantbuddy.data.MockPlantJournalRepository
-import com.system.plantbuddy.data.MockPlantRepository
-import com.system.plantbuddy.data.NoOpPlantPhotoStorage
-import com.system.plantbuddy.data.PlantJournalRepository
-import com.system.plantbuddy.data.PlantPhotoStorage
-import com.system.plantbuddy.data.PlantRepository
-import com.system.plantbuddy.data.SessionExpiredException
 import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
-import com.system.plantbuddy.domain.CircleNameValidationResult
-import com.system.plantbuddy.domain.CountdownDisplay
-import com.system.plantbuddy.domain.GardenCircleValidator
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
-import com.system.plantbuddy.domain.PhotoCheckInStatus
-import com.system.plantbuddy.domain.PlantIntervalValidator
-import com.system.plantbuddy.domain.WateringTimeFormatter
+import com.system.plantbuddy.data.repository.AuthRepository
+import com.system.plantbuddy.data.repository.GardenCircleRepository
+import com.system.plantbuddy.data.repository.MockAuthRepository
+import com.system.plantbuddy.data.repository.MockGardenCircleRepository
+import com.system.plantbuddy.data.repository.MockPlantJournalRepository
+import com.system.plantbuddy.data.repository.MockPlantRepository
+import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.repository.PlantJournalRepository
+import com.system.plantbuddy.data.repository.PlantPhotoStorage
+import com.system.plantbuddy.data.repository.PlantRepository
+import com.system.plantbuddy.data.repository.SessionExpiredException
+import com.system.plantbuddy.domain.formatter.CountdownDisplay
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
+import com.system.plantbuddy.domain.validator.CircleNameValidationResult
+import com.system.plantbuddy.domain.validator.GardenCircleValidator
+import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import com.system.plantbuddy.notification.NoOpPhotoReminderScheduler
 import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.WateringAlarmScheduler
@@ -478,7 +478,7 @@ class DashboardPresenter(
             allSummaries.filter { summary -> summary.plant.name.contains(currentQuery, ignoreCase = true) }
         }
         val sortedSummaries = filteredSummaries.sortedWith(
-            compareBy<com.system.plantbuddy.domain.PlantTimelineSummary> { summary ->
+            compareBy<com.system.plantbuddy.domain.formatter.PlantTimelineSummary> { summary ->
                 when (summary.checkInStatus) {
                     PhotoCheckInStatus.DueNow -> 0
                     PhotoCheckInStatus.NeedsFirstPhoto -> 1

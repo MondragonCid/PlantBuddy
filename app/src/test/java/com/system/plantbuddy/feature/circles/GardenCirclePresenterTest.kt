@@ -1,6 +1,6 @@
 package com.system.plantbuddy.feature.circles
 
-import com.system.plantbuddy.data.DatabaseMock
+import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.User
 import kotlinx.coroutines.ExperimentalCoroutinesApi

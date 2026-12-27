@@ -1,11 +1,11 @@
 package com.system.plantbuddy.feature.auth.signup
 
-import com.system.plantbuddy.data.AuthProvider
-import com.system.plantbuddy.data.AuthRepository
-import com.system.plantbuddy.data.AuthResult
-import com.system.plantbuddy.data.MockAuthRepository
 import com.system.plantbuddy.data.model.User
-import com.system.plantbuddy.feature.auth.PasswordValidator
+import com.system.plantbuddy.data.repository.AuthProvider
+import com.system.plantbuddy.data.repository.AuthRepository
+import com.system.plantbuddy.data.repository.AuthResult
+import com.system.plantbuddy.data.repository.MockAuthRepository
+import com.system.plantbuddy.domain.validator.PasswordValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

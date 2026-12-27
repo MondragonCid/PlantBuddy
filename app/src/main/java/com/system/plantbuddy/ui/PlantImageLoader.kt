@@ -13,8 +13,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.core.net.toUri
 import com.system.plantbuddy.R
-import com.system.plantbuddy.data.PlantPhotoStorage
 import com.system.plantbuddy.data.RepositoryProvider
+import com.system.plantbuddy.data.repository.PlantPhotoStorage
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream

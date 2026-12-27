@@ -12,8 +12,8 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.SharedCirclePlant
-import com.system.plantbuddy.domain.CountdownDisplay
-import com.system.plantbuddy.domain.WateringTimeFormatter
+import com.system.plantbuddy.domain.formatter.CountdownDisplay
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.ui.PlantImageLoader
 
 class SharedCirclePlantAdapter(

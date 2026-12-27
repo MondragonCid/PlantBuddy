@@ -10,7 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
-import com.system.plantbuddy.domain.AnnotatedPlantPhoto
+import com.system.plantbuddy.domain.formatter.AnnotatedPlantPhoto
 import com.system.plantbuddy.ui.PlantImageLoader
 import java.text.DateFormat
 import java.util.Date

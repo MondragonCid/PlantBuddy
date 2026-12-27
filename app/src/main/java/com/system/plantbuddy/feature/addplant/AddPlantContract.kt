@@ -1,6 +1,6 @@
 package com.system.plantbuddy.feature.addplant
 
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 
 interface AddPlantContract {
     interface View {

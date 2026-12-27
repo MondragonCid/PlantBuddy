@@ -1,6 +1,6 @@
 package com.system.plantbuddy.feature.auth.login
 
-import com.system.plantbuddy.data.AuthProvider
+import com.system.plantbuddy.data.repository.AuthProvider
 
 interface LoginContract {
     interface View {

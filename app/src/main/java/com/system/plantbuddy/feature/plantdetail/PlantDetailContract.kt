@@ -1,10 +1,10 @@
 package com.system.plantbuddy.feature.plantdetail
 
-import com.system.plantbuddy.domain.AnnotatedPlantPhoto
-import com.system.plantbuddy.domain.CountdownDisplay
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
-import com.system.plantbuddy.domain.IntervalParts
-import com.system.plantbuddy.domain.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.AnnotatedPlantPhoto
+import com.system.plantbuddy.domain.formatter.CountdownDisplay
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.IntervalParts
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 
 enum class PlantDetailMode {
     VIEW,

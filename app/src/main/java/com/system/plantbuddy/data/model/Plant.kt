@@ -1,6 +1,6 @@
 package com.system.plantbuddy.data.model
 
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 
 data class Plant(
     val id: String,

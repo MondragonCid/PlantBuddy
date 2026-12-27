@@ -16,8 +16,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.system.plantbuddy.R
-import com.system.plantbuddy.data.AuthProvider
 import com.system.plantbuddy.data.RepositoryProvider
+import com.system.plantbuddy.data.repository.AuthProvider
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.feature.auth.signup.SignupActivity
 import com.system.plantbuddy.feature.dashboard.DashboardActivity

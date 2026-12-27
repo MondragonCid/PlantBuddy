@@ -27,11 +27,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
-import com.system.plantbuddy.domain.CountdownDisplay
-import com.system.plantbuddy.domain.GrowthTimelineFormatter
-import com.system.plantbuddy.domain.IntervalParts
-import com.system.plantbuddy.domain.PhotoCheckInStatus
-import com.system.plantbuddy.domain.PlantIntervalValidator
+import com.system.plantbuddy.domain.formatter.CountdownDisplay
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.IntervalParts
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
