@@ -72,7 +72,7 @@
                 android:textColor="@color/text_muted"
                 android:textSize="12sp"
                 android:textStyle="italic"
-                tools:text="58 words · Open journal" />
+                tools:text="58 words jot down your thoughts" />
         </LinearLayout>
 
         <ImageButton

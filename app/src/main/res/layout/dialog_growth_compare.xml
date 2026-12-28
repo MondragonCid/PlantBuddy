@@ -92,7 +92,7 @@
                 android:textColor="@color/white"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
-                tools:text="DAY 1 · BEFORE" />
+                tools:text="DAY 1 BEFORE" />
 
             <TextView
                 android:id="@+id/tvCompareLatestBadge"
@@ -107,7 +107,7 @@
                 android:textColor="@color/white"
                 android:textSize="10.5sp"
                 android:textStyle="bold"
-                tools:text="DAY 24 · LATEST" />
+                tools:text="DAY 24 LATEST" />
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 

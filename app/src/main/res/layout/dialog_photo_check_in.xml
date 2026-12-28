@@ -51,7 +51,7 @@
                 android:textColor="@color/text_muted"
                 android:textSize="13sp"
                 android:textStyle="italic"
-                tools:text="Capture Monstera · resets 4-day reminder" />
+                tools:text="Capture Monstera | resets 4-day reminder" />
         </LinearLayout>
 
         <ImageButton

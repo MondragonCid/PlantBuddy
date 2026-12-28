@@ -21,10 +21,15 @@ class PlantAdapter(
     private val presenter: DashboardContract.Presenter,
     private val onPhotoCheckInClick: (Plant) -> Unit = {},
     private val onPlantClick: (Plant) -> Unit = {},
-) : RecyclerView.Adapter<PlantAdapter.PlantViewHolder>() {
+    private val onAddPlantClick: () -> Unit = {},
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var plants: List<Plant> = emptyList()
     private var isGridMode: Boolean = true
+    private var allowAddSlot: Boolean = true
+
+    private val shouldShowAddSlot: Boolean
+        get() = isGridMode && allowAddSlot && plants.isNotEmpty() && (plants.size % 2 == 1)
 
     class PlantViewHolder(
         view: View,
@@ -44,8 +49,16 @@ class PlantAdapter(
         val llStatusBadge: View = view.findViewById(R.id.llStatusBadge)
     }
 
-    override fun getItemViewType(position: Int): Int =
-        if (isGridMode) VIEW_TYPE_GRID else VIEW_TYPE_LIST
+    class AddSlotViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvTitle: TextView = view.findViewById(R.id.tvGhostSlotTitle)
+        val tvSubtitle: TextView = view.findViewById(R.id.tvGhostSlotSubtitle)
+    }
+
+    override fun getItemViewType(position: Int): Int = when {
+        shouldShowAddSlot && (position == plants.size) -> VIEW_TYPE_ADD_SLOT
+        isGridMode -> VIEW_TYPE_GRID
+        else -> VIEW_TYPE_LIST
+    }
 
     fun setGridMode(enabled: Boolean) {
         if (isGridMode == enabled) return
@@ -53,26 +66,50 @@ class PlantAdapter(
         notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlantViewHolder {
+    fun setAllowAddSlot(enabled: Boolean) {
+        val before = shouldShowAddSlot
+        allowAddSlot = enabled
+        val after = shouldShowAddSlot
+        if (before != after) {
+            notifyDataSetChanged()
+        }
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        if (viewType == VIEW_TYPE_ADD_SLOT) {
+            val view = inflater.inflate(R.layout.item_shared_shelf_add_slot, parent, false)
+            view.minimumHeight = (DASHBOARD_SLOT_MIN_HEIGHT_DP * view.resources.displayMetrics.density).toInt()
+            return AddSlotViewHolder(view).also { holder ->
+                GlassMotion.attachSpringPress(holder.itemView)
+            }
+        }
         val grid = viewType == VIEW_TYPE_GRID
         val layoutRes = if (grid) R.layout.item_plant_grid else R.layout.item_plant
-        val view = LayoutInflater.from(parent.context)
-            .inflate(layoutRes, parent, false)
+        val view = inflater.inflate(layoutRes, parent, false)
         return PlantViewHolder(view, isGrid = grid).also { holder ->
             GlassMotion.attachSpringPress(holder.btnWaterNow)
         }
     }
 
-    override fun onBindViewHolder(holder: PlantViewHolder, position: Int) {
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is AddSlotViewHolder) {
+            holder.tvTitle.setText(R.string.shelf_ghost_add_title)
+            holder.tvSubtitle.setText(R.string.shelf_ghost_add_sub)
+            holder.itemView.setOnClickListener { onAddPlantClick() }
+            return
+        }
+
+        val plantHolder = holder as PlantViewHolder
         val plant = plants[position]
-        holder.tvPlantName.text = plant.name
-        holder.tvPlantSubMeta?.text = formatCompactInterval(plant.intervalMinutes)
+        plantHolder.tvPlantName.text = plant.name
+        plantHolder.tvPlantSubMeta?.text = formatCompactInterval(plant.intervalMinutes)
 
-        bindThumbnail(holder, plant)
+        bindThumbnail(plantHolder, plant)
 
-        holder.itemView.setOnClickListener {
-            val adapterPosition = holder.bindingAdapterPosition
-            if (adapterPosition != RecyclerView.NO_POSITION) {
+        plantHolder.itemView.setOnClickListener {
+            val adapterPosition = plantHolder.bindingAdapterPosition
+            if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
                 val current = plants[adapterPosition]
                 if (!presenter.isPlantActionInFlight(current.id)) {
                     onPlantClick(current)
@@ -80,9 +117,9 @@ class PlantAdapter(
             }
         }
 
-        holder.llPhotoStatusChip.setOnClickListener {
-            val adapterPosition = holder.bindingAdapterPosition
-            if (adapterPosition != RecyclerView.NO_POSITION) {
+        plantHolder.llPhotoStatusChip.setOnClickListener {
+            val adapterPosition = plantHolder.bindingAdapterPosition
+            if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
                 val current = plants[adapterPosition]
                 if (!presenter.isPlantActionInFlight(current.id)) {
                     onPhotoCheckInClick(current)
@@ -90,28 +127,28 @@ class PlantAdapter(
             }
         }
 
-        holder.ivDeletePlant.setOnClickListener {
-            val adapterPosition = holder.bindingAdapterPosition
-            if (adapterPosition != RecyclerView.NO_POSITION) {
+        plantHolder.ivDeletePlant.setOnClickListener {
+            val adapterPosition = plantHolder.bindingAdapterPosition
+            if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
                 val current = plants[adapterPosition]
                 if (!presenter.isPlantActionInFlight(current.id)) {
-                    holder.ivDeletePlant.isEnabled = false
-                    holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
-                    holder.btnWaterNow.isEnabled = false
+                    plantHolder.ivDeletePlant.isEnabled = false
+                    plantHolder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
+                    plantHolder.btnWaterNow.isEnabled = false
                     presenter.deletePlant(current)
                 }
             }
         }
 
-        bindDynamicState(holder, plant)
+        bindDynamicState(plantHolder, plant)
     }
 
     override fun onBindViewHolder(
-        holder: PlantViewHolder,
+        holder: RecyclerView.ViewHolder,
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        if (payloads.isEmpty()) {
+        if (payloads.isEmpty() || holder !is PlantViewHolder || (position >= plants.size)) {
             super.onBindViewHolder(holder, position, payloads)
             return
         }
@@ -163,7 +200,7 @@ class PlantAdapter(
             holder.btnWaterNow.alpha = if (canTap) 1.0f else DISABLED_BUTTON_ALPHA
             holder.btnWaterNow.setOnClickListener {
                 val adapterPosition = holder.bindingAdapterPosition
-                if (adapterPosition != RecyclerView.NO_POSITION) {
+                if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
                     val current = plants[adapterPosition]
                     if (!presenter.isPlantActionInFlight(current.id) &&
                         presenter.getPlantUiState(current).canUndoWatering
@@ -195,7 +232,7 @@ class PlantAdapter(
             holder.btnWaterNow.alpha = if (isBusy) DISABLED_BUTTON_ALPHA else 1.0f
             holder.btnWaterNow.setOnClickListener {
                 val adapterPosition = holder.bindingAdapterPosition
-                if (adapterPosition != RecyclerView.NO_POSITION) {
+                if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
                     val current = plants[adapterPosition]
                     if (!presenter.isPlantActionInFlight(current.id)) {
                         holder.btnWaterNow.isEnabled = false
@@ -264,11 +301,20 @@ class PlantAdapter(
         }
     }
 
-    override fun getItemCount(): Int = plants.size
+    override fun getItemCount(): Int = plants.size + if (shouldShowAddSlot) 1 else 0
 
     fun updateData(newPlants: List<Plant>) {
         val oldPlants = plants
+        val hadAddSlot = shouldShowAddSlot
         val updatedPlants = newPlants.toList()
+        plants = updatedPlants
+        val hasAddSlot = shouldShowAddSlot
+
+        if (hadAddSlot != hasAddSlot) {
+            notifyDataSetChanged()
+            return
+        }
+
         val diffResult = DiffUtil.calculateDiff(
             object : DiffUtil.Callback() {
                 override fun getOldListSize(): Int = oldPlants.size
@@ -291,7 +337,6 @@ class PlantAdapter(
                 }
             },
         )
-        plants = updatedPlants
         diffResult.dispatchUpdatesTo(this)
     }
 
@@ -326,6 +371,8 @@ class PlantAdapter(
     companion object {
         private const val VIEW_TYPE_LIST = 0
         private const val VIEW_TYPE_GRID = 1
+        private const val VIEW_TYPE_ADD_SLOT = 2
+        private const val DASHBOARD_SLOT_MIN_HEIGHT_DP = 228
         private const val PAYLOAD_TICK = "payload_tick"
         private const val PAYLOAD_REFRESH_THUMBNAIL = "payload_refresh_thumbnail"
         private const val THUMBNAIL_SIZE_DP = 360

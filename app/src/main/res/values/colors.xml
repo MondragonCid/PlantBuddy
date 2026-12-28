@@ -108,4 +108,12 @@
     <color name="specimen_stamp_dark">#B8102017</color>
     <color name="specimen_stamp_emerald">#D9216A43</color>
     <color name="lightbox_backdrop">#F209140E</color>
+
+    <!-- Botanical Wooden Shelf Tokens (Light: Sunlit Honey Oak) -->
+    <color name="shelf_wood_top">#FFE7D5B7</color>
+    <color name="shelf_wood_front">#FFC9A87B</color>
+    <color name="shelf_wood_front_bottom">#FFB79363</color>
+    <color name="shelf_wood_edge">#478A6234</color>
+    <color name="shelf_bracket">#FF99774D</color>
+    <color name="shelf_shadow">#33483014</color>
 </resources>

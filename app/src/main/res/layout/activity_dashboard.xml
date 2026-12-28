@@ -244,7 +244,7 @@
                 android:textColor="@color/white"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                tools:text="All · 4" />
+                tools:text="All : 4" />
 
             <TextView
                 android:id="@+id/chipFilterWater"
@@ -259,7 +259,7 @@
                 android:textColor="@color/dark_forest"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                tools:text="Needs Water · 2" />
+                tools:text="Needs Water : 2" />
 
             <TextView
                 android:id="@+id/chipFilterPhoto"
@@ -273,7 +273,7 @@
                 android:textColor="@color/dark_forest"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                tools:text="Snapshot Due · 1" />
+                tools:text="Snapshot Due : 1" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -387,6 +387,8 @@
     </LinearLayout>
 
     <!-- My Plants list (scrolls cleanly beneath the floating Liquid Glass dock) -->
+
+    <!-- Timelines Herbarium Collection list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlants"
         android:layout_width="0dp"
@@ -398,11 +400,12 @@
         android:paddingBottom="108dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/barrierTopChromeBottom"
+        app:layout_constraintVertical_bias="0.0"
         tools:listitem="@layout/item_plant_grid" />
 
-    <!-- Timelines Herbarium Collection list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvTimelines"
         android:layout_width="0dp"

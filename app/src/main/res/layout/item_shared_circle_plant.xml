@@ -1,162 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
+    android:layout_marginHorizontal="5dp"
+    android:background="@drawable/bg_liquid_glass_card"
     android:clickable="true"
+    android:elevation="2dp"
     android:focusable="true"
-    app:cardBackgroundColor="@android:color/transparent"
-    app:cardCornerRadius="22dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="0dp">
+    android:foreground="?attr/selectableItemBackground"
+    android:minHeight="212dp"
+    android:padding="8dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_liquid_glass_card"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:orientation="vertical">
 
-        <!-- Plant Title + Owner Attribution + Watering Badge -->
-        <LinearLayout
+        <!-- Potted specimen hero photo -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cvSharedLatestPhoto"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="top"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvSharedPlantName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/dark_forest"
-                    android:textSize="17sp"
-                    android:textStyle="bold"
-                    tools:text="Fiddle Leaf Fig" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvSharedOwnerBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_status_badge"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="3dp"
-                        android:textColor="@color/status_badge_text"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold"
-                        tools:text="Tended by Alex" />
-
-                    <LinearLayout
-                        android:id="@+id/llViewOnlyHint"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="12dp"
-                            android:layout_height="12dp"
-                            android:layout_marginEnd="3dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_eye"
-                            app:tint="@color/text_muted" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/circle_view_only"
-                            android:textColor="@color/text_muted"
-                            android:textSize="10.5sp" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/llSharedWaterBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_status_badge"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="4dp">
-
-                <ImageView
-                    android:id="@+id/ivSharedWaterIcon"
-                    android:layout_width="11dp"
-                    android:layout_height="11dp"
-                    android:layout_marginEnd="4dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_water_drop" />
-
-                <TextView
-                    android:id="@+id/tvSharedWaterText"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/status_badge_text"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold"
-                    tools:text="In 1d 6h" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Herbarium Diptych Frame -->
-        <LinearLayout
-            android:id="@+id/llSharedDiptych"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_specimen_mat"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="10dp">
+            android:layout_height="128dp"
+            app:cardBackgroundColor="@color/surface_plant_placeholder"
+            app:cardCornerRadius="15dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="108dp"
-                android:layout_weight="1">
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
 
-                <com.google.android.material.card.MaterialCardView
+                <ImageView
+                    android:id="@+id/ivSharedLatestPhoto"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    app:cardBackgroundColor="@color/surface_plant_placeholder"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/surface_card_border"
-                    app:strokeWidth="1dp">
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside"
+                    tools:src="@drawable/ic_plant_placeholder" />
 
-                    <ImageView
-                        android:id="@+id/ivSharedOriginPhoto"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@string/content_desc_plant_photo"
-                        android:scaleType="centerInside"
-                        tools:src="@drawable/ic_plant_placeholder" />
-                </com.google.android.material.card.MaterialCardView>
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_liquid_glass_photo_scrim" />
 
+                <!-- Top-left Day badge -->
                 <TextView
-                    android:id="@+id/tvSharedOriginStamp"
+                    android:id="@+id/tvSharedLatestStamp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="bottom|start"
+                    android:layout_gravity="top|start"
                     android:layout_margin="7dp"
                     android:background="@drawable/bg_specimen_stamp_dark"
                     android:letterSpacing="0.06"
@@ -165,117 +60,130 @@
                     android:textColor="@color/white"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    tools:text="DAY 1" />
-            </FrameLayout>
+                    tools:text="DAY 18" />
 
-            <ImageView
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_marginHorizontal="6dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_growth_vine" />
+                <!-- Top-right quick Before/After compare orb (visible when 2+ snapshots) -->
+                <ImageButton
+                    android:id="@+id/btnSharedCompare"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/bg_light_circle_button"
+                    android:contentDescription="@string/btn_compare_growth"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_compare_slider"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
 
-            <FrameLayout
-                android:id="@+id/flSharedLatest"
-                android:layout_width="0dp"
-                android:layout_height="108dp"
-                android:layout_weight="1">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cvSharedLatestPhoto"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:cardBackgroundColor="@color/surface_plant_placeholder"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/botanical_stem"
-                    app:strokeWidth="1.2dp">
-
-                    <ImageView
-                        android:id="@+id/ivSharedLatestPhoto"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="@string/content_desc_plant_photo"
-                        android:scaleType="centerInside"
-                        tools:src="@drawable/ic_plant_placeholder" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    android:id="@+id/tvSharedLatestStamp"
+                <!-- Bottom-left watering status badge -->
+                <LinearLayout
+                    android:id="@+id/llSharedWaterBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="bottom|start"
                     android:layout_margin="7dp"
-                    android:background="@drawable/bg_specimen_stamp_emerald"
-                    android:letterSpacing="0.06"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="3dp"
-                    android:textColor="@color/white"
-                    android:textSize="9sp"
-                    android:textStyle="bold"
-                    tools:text="DAY 18" />
-
-                <LinearLayout
-                    android:id="@+id/llSharedAwaitingLatest"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/bg_specimen_dashed"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:padding="8dp"
-                    android:visibility="gone">
+                    android:background="@drawable/bg_status_badge"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3.5dp">
 
                     <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:id="@+id/ivSharedWaterIcon"
+                        android:layout_width="10.5dp"
+                        android:layout_height="10.5dp"
+                        android:layout_marginEnd="4dp"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/ic_sprout" />
+                        android:src="@drawable/ic_water_drop" />
 
                     <TextView
+                        android:id="@+id/tvSharedWaterText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="serif"
-                        android:gravity="center"
-                        android:text="@string/timeline_empty_compare_title"
-                        android:textColor="@color/text_muted"
-                        android:textSize="10.5sp"
-                        android:textStyle="italic" />
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/status_badge_text"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        tools:text="In 1d 6h" />
                 </LinearLayout>
             </FrameLayout>
-        </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <!-- Field Note quote strip -->
-        <LinearLayout
-            android:id="@+id/llSharedQuoteStrip"
+        <!-- Compact botanical plant-tag footer -->
+        <TextView
+            android:id="@+id/tvSharedPlantName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:textColor="@color/dark_forest"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="Fiddle Leaf Fig" />
 
-            <View
-                android:layout_width="@dimen/stem_bar_width"
-                android:layout_height="18dp"
-                android:layout_marginEnd="9dp"
-                android:background="@drawable/bg_stem_accent_bar" />
+        <!-- Owner attribution row -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/tvSharedPlantNote"
+                android:id="@+id/tvSharedOwnerInitial"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_status_badge"
+                android:gravity="center"
+                android:textColor="@color/status_badge_text"
+                android:textSize="9.5sp"
+                android:textStyle="bold"
+                tools:text="M" />
+
+            <TextView
+                android:id="@+id/tvSharedOwnerBadge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:fontFamily="serif"
                 android:maxLines="1"
                 android:textColor="@color/text_muted"
-                android:textSize="12.5sp"
-                android:textStyle="italic"
-                tools:text="Two glossy new leaves at the crown!" />
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="Maya" />
+
+            <TextView
+                android:id="@+id/tvSharedPhotoCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                tools:text="4p" />
         </LinearLayout>
 
+        <!-- Subtle 1-line field note preview -->
+        <TextView
+            android:id="@+id/tvSharedPlantNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="1"
+            android:textColor="@color/text_muted"
+            android:textSize="10.5sp"
+            android:textStyle="italic"
+            tools:text="Two new leaves at the crown!" />
     </LinearLayout>
 
-</com.google.android.material.card.MaterialCardView>
+</FrameLayout>

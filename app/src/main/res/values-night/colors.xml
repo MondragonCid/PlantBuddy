@@ -95,4 +95,12 @@
     <color name="botanical_vine_line">#4078D69E</color>
     <color name="specimen_stamp_dark">#B809150E</color>
     <color name="specimen_stamp_emerald">#D9297D4F</color>
+
+    <!-- Botanical Wooden Shelf Tokens (Dark: Smoked Walnut) -->
+    <color name="shelf_wood_top">#FF3B2F25</color>
+    <color name="shelf_wood_front">#FF261D16</color>
+    <color name="shelf_wood_front_bottom">#FF1A130E</color>
+    <color name="shelf_wood_edge">#29DAB68A</color>
+    <color name="shelf_bracket">#FF17110C</color>
+    <color name="shelf_shadow">#7A000000</color>
 </resources>

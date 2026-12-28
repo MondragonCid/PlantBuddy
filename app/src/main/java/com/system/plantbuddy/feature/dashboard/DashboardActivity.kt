@@ -48,6 +48,7 @@ import com.system.plantbuddy.feature.circles.GardenCircleActivity
 import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
 import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
+import com.system.plantbuddy.ui.BotanicalShelfDecoration
 import com.system.plantbuddy.ui.PhotoCheckInSheetController
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
@@ -98,6 +99,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private lateinit var plantAdapter: PlantAdapter
     private lateinit var timelineAdapter: TimelineCollectionAdapter
     private lateinit var circleListAdapter: GardenCircleListAdapter
+    private lateinit var plantShelfDecoration: BotanicalShelfDecoration
     private lateinit var llEmptyState: View
     private lateinit var ivEmptyIcon: ImageView
     private lateinit var tvEmptyState: TextView
@@ -107,6 +109,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private var activeTab: DashboardTab = DashboardTab.PLANTS
     private var activeFilterMode: PlantFilterMode = PlantFilterMode.ALL
     private var isGridMode: Boolean = true
+    private var isShelfDecorationAttached: Boolean = false
     private var latestPlantsCount: Int = 0
     private var latestTimelinesCount: Int = 0
     private var latestCirclesCount: Int = 0
@@ -194,10 +197,12 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         rvTimelines.applyImeBottomPadding()
         rvCircles.applyImeBottomPadding()
 
+        plantShelfDecoration = BotanicalShelfDecoration(this)
         plantAdapter = PlantAdapter(
             presenter = presenter,
             onPhotoCheckInClick = { plant -> openCheckInSheet(plant) },
             onPlantClick = { plant -> openPlantDetail(plant.id) },
+            onAddPlantClick = { openAddPlant() },
         )
         isGridMode = AppPreferences.isPlantGridMode(this)
         rvPlants.adapter = plantAdapter
@@ -237,6 +242,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         if (activeFilterMode != PlantFilterMode.ALL) {
             presenter.setFilterMode(activeFilterMode)
         }
+        updatePlantAddSlotState()
 
         tabMyPlants.setOnClickListener { selectTab(DashboardTab.PLANTS) }
         tabTimelines.setOnClickListener { selectTab(DashboardTab.TIMELINES) }
@@ -269,11 +275,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         GlassMotion.attachSpringPress(findViewById(R.id.btnJoinCircle))
 
         btnAddPlant.setOnClickListener {
-            if (!isNavigatingAway) {
-                isNavigatingAway = true
-                pendingThumbnailRefresh = true
-                startActivity(Intent(this, AddPlantActivity::class.java))
-            }
+            openAddPlant()
         }
 
         btnSettings.setOnClickListener {
@@ -292,6 +294,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     val query = s?.toString().orEmpty()
                     btnClearSearch.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
+                    updatePlantAddSlotState()
                     presenter.searchPlants(query)
                 }
                 override fun afterTextChanged(s: Editable?) = Unit
@@ -430,6 +433,13 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         val density = resources.displayMetrics.density
         val padH = ((if (isGridMode) 15 else 20) * density).toInt()
         rvPlants.setPadding(padH, rvPlants.paddingTop, padH, rvPlants.paddingBottom)
+        if (isGridMode && !isShelfDecorationAttached) {
+            rvPlants.addItemDecoration(plantShelfDecoration)
+            isShelfDecorationAttached = true
+        } else if (!isGridMode && isShelfDecorationAttached) {
+            rvPlants.removeItemDecoration(plantShelfDecoration)
+            isShelfDecorationAttached = false
+        }
         rvPlants.layoutManager = if (isGridMode) {
             GridLayoutManager(this, 2)
         } else {
@@ -441,11 +451,26 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         )
     }
 
+    private fun openAddPlant() {
+        if (!isNavigatingAway) {
+            isNavigatingAway = true
+            pendingThumbnailRefresh = true
+            startActivity(Intent(this, AddPlantActivity::class.java))
+        }
+    }
+
+    private fun updatePlantAddSlotState() {
+        val allow = (activeFilterMode == PlantFilterMode.ALL) &&
+            etSearch.text?.toString()?.trim().isNullOrEmpty()
+        plantAdapter.setAllowAddSlot(allow)
+    }
+
     private fun selectFilterMode(mode: PlantFilterMode) {
         if (activeFilterMode == mode) return
         activeFilterMode = mode
         renderFilterChips()
         updateWaterAllBannerVisibility()
+        updatePlantAddSlotState()
         presenter.setFilterMode(mode)
     }
 

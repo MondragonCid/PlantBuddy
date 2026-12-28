@@ -135,7 +135,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/circle_tab_plants"
+                android:text="@string/circle_tab_shelf"
                 android:textColor="@color/dark_forest"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -198,66 +198,61 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/llCircleModeTray">
 
-        <!-- Invite Code Strip -->
+        <!-- Streamlined Single-Line Invite Strip -->
         <LinearLayout
             android:id="@+id/llInviteStrip"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:background="@drawable/bg_herbarium_note_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp"
+            android:paddingVertical="7dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent">
 
-            <LinearLayout
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:letterSpacing="0.08"
+                android:text="@string/circle_invite_code_short"
+                android:textColor="@color/text_muted"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCircleInviteCodeValue"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="@string/circle_invite_code_label"
-                    android:textColor="@color/text_muted"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvCircleInviteCodeValue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.16"
-                    android:textColor="@color/brand_green_tonal_text"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    tools:text="K8M4P2" />
-            </LinearLayout>
+                android:fontFamily="monospace"
+                android:letterSpacing="0.14"
+                android:textColor="@color/brand_green_tonal_text"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="K8M4P2" />
 
             <ImageButton
                 android:id="@+id/btnCopyInviteCode"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_rounded_light_green"
                 android:contentDescription="@string/content_desc_copy_code"
-                android:padding="11dp"
+                android:padding="9dp"
                 android:src="@drawable/ic_copy" />
 
             <ImageButton
                 android:id="@+id/btnShareInviteCode"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
                 android:background="@drawable/bg_light_circle_button"
                 android:contentDescription="@string/content_desc_share_code"
-                android:padding="11dp"
+                android:padding="9dp"
                 android:src="@drawable/ic_share" />
         </LinearLayout>
 
@@ -347,10 +342,10 @@
             android:id="@+id/rvCircleSharedPlants"
             android:layout_width="0dp"
             android:layout_height="0dp"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="10dp"
             android:clipToPadding="false"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="2dp"
+            android:paddingHorizontal="15dp"
+            android:paddingTop="4dp"
             android:paddingBottom="24dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"

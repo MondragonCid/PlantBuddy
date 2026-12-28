@@ -367,4 +367,14 @@
     <string name="compare_caption_before_prefix">Day %1$d: %2$s</string>
     <string name="compare_caption_latest_prefix">Day %1$d: %2$s</string>
     <string name="compare_caption_fallback">No note recorded</string>
+
+    <!-- 2-Column Botanical Wooden Shelves -->
+    <string name="circle_tab_shelf">Shared Shelf</string>
+    <string name="circle_invite_code_short">CODE</string>
+    <string name="circle_owner_you_short">You</string>
+    <string name="shelf_photo_count_short">%1$dp</string>
+    <string name="shelf_ghost_place_title">Place on shelf</string>
+    <string name="shelf_ghost_place_sub">Share another plant</string>
+    <string name="shelf_ghost_add_title">Add to shelf</string>
+    <string name="shelf_ghost_add_sub">New plant buddy</string>
 </resources>

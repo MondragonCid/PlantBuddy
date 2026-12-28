@@ -4,66 +4,109 @@ import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
-import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.SharedCirclePlant
 import com.system.plantbuddy.domain.formatter.CountdownDisplay
 import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.ui.PlantImageLoader
+import com.system.plantbuddy.ui.glass.GlassMotion
 
 class SharedCirclePlantAdapter(
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val onPlantClick: (SharedCirclePlant) -> Unit,
-) : RecyclerView.Adapter<SharedCirclePlantAdapter.SharedPlantViewHolder>() {
+    private val onCompareClick: (SharedCirclePlant) -> Unit = {},
+    private val onAddToShelfClick: () -> Unit = {},
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var items: List<SharedCirclePlant> = emptyList()
+    private var showAddSlot: Boolean = false
 
     class SharedPlantViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvName: TextView = view.findViewById(R.id.tvSharedPlantName)
-        val tvOwnerBadge: TextView = view.findViewById(R.id.tvSharedOwnerBadge)
-        val llViewOnlyHint: View = view.findViewById(R.id.llViewOnlyHint)
+        val ivPhoto: ImageView = view.findViewById(R.id.ivSharedLatestPhoto)
+        val tvDayStamp: TextView = view.findViewById(R.id.tvSharedLatestStamp)
+        val btnCompare: ImageButton = view.findViewById(R.id.btnSharedCompare)
         val llWaterBadge: View = view.findViewById(R.id.llSharedWaterBadge)
         val ivWaterIcon: ImageView = view.findViewById(R.id.ivSharedWaterIcon)
         val tvWaterText: TextView = view.findViewById(R.id.tvSharedWaterText)
-        val llDiptych: View = view.findViewById(R.id.llSharedDiptych)
-        val ivOriginPhoto: ImageView = view.findViewById(R.id.ivSharedOriginPhoto)
-        val tvOriginStamp: TextView = view.findViewById(R.id.tvSharedOriginStamp)
-        val cvLatestPhoto: View = view.findViewById(R.id.cvSharedLatestPhoto)
-        val ivLatestPhoto: ImageView = view.findViewById(R.id.ivSharedLatestPhoto)
-        val tvLatestStamp: TextView = view.findViewById(R.id.tvSharedLatestStamp)
-        val llAwaitingLatest: View = view.findViewById(R.id.llSharedAwaitingLatest)
-        val llQuoteStrip: View = view.findViewById(R.id.llSharedQuoteStrip)
+        val tvName: TextView = view.findViewById(R.id.tvSharedPlantName)
+        val tvOwnerInitial: TextView = view.findViewById(R.id.tvSharedOwnerInitial)
+        val tvOwnerBadge: TextView = view.findViewById(R.id.tvSharedOwnerBadge)
+        val tvPhotoCount: TextView = view.findViewById(R.id.tvSharedPhotoCount)
         val tvNote: TextView = view.findViewById(R.id.tvSharedPlantNote)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SharedPlantViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_shared_circle_plant, parent, false)
-        return SharedPlantViewHolder(view)
+    class AddSlotViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvTitle: TextView = view.findViewById(R.id.tvGhostSlotTitle)
+        val tvSubtitle: TextView = view.findViewById(R.id.tvGhostSlotSubtitle)
     }
 
-    override fun onBindViewHolder(holder: SharedPlantViewHolder, position: Int) {
+    override fun getItemViewType(position: Int): Int =
+        if (showAddSlot && position == items.size) VIEW_TYPE_ADD_SLOT else VIEW_TYPE_PLANT
+
+    override fun getItemCount(): Int = items.size + if (showAddSlot) 1 else 0
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == VIEW_TYPE_ADD_SLOT) {
+            val view = inflater.inflate(R.layout.item_shared_shelf_add_slot, parent, false)
+            AddSlotViewHolder(view).also { holder ->
+                GlassMotion.attachSpringPress(holder.itemView)
+            }
+        } else {
+            val view = inflater.inflate(R.layout.item_shared_circle_plant, parent, false)
+            SharedPlantViewHolder(view).also { holder ->
+                GlassMotion.attachSpringPress(holder.itemView)
+                GlassMotion.attachSpringPress(holder.btnCompare)
+            }
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (holder is AddSlotViewHolder) {
+            holder.tvTitle.setText(R.string.shelf_ghost_place_title)
+            holder.tvSubtitle.setText(R.string.shelf_ghost_place_sub)
+            holder.itemView.setOnClickListener { onAddToShelfClick() }
+            return
+        }
+
+        val plantHolder = holder as SharedPlantViewHolder
         val item = items[position]
-        val context = holder.itemView.context
+        val context = plantHolder.itemView.context
         val plant = item.plant
         val summary = item.timelineSummary
 
-        holder.tvName.text = plant.name
+        plantHolder.tvName.text = plant.name
+
         if (item.isOwnedByCurrentUser) {
-            holder.tvOwnerBadge.setText(R.string.circle_tended_by_you)
-            holder.tvOwnerBadge.setBackgroundResource(R.drawable.bg_status_badge)
-            holder.tvOwnerBadge.setTextColor(ContextCompat.getColor(context, R.color.status_badge_text))
-            holder.llViewOnlyHint.visibility = View.GONE
+            val youLabel = context.getString(R.string.circle_owner_you_short)
+            plantHolder.tvOwnerInitial.text = youLabel.first().uppercaseChar().toString()
+            plantHolder.tvOwnerInitial.setBackgroundResource(R.drawable.bg_status_badge)
+            plantHolder.tvOwnerInitial.setTextColor(ContextCompat.getColor(context, R.color.status_badge_text))
+            plantHolder.tvOwnerBadge.text = youLabel
+            plantHolder.tvOwnerBadge.setTextColor(ContextCompat.getColor(context, R.color.brand_green_tonal_text))
         } else {
-            holder.tvOwnerBadge.text = context.getString(R.string.circle_tended_by, item.ownerDisplayName)
-            holder.tvOwnerBadge.setBackgroundResource(R.drawable.bg_specimen_mat)
-            holder.tvOwnerBadge.setTextColor(ContextCompat.getColor(context, R.color.text_muted))
-            holder.llViewOnlyHint.visibility = View.VISIBLE
+            val initial = item.ownerDisplayName.firstOrNull { it.isLetterOrDigit() }
+                ?.uppercaseChar()
+                ?.toString()
+                ?: "F"
+            plantHolder.tvOwnerInitial.text = initial
+            plantHolder.tvOwnerInitial.setBackgroundResource(R.drawable.bg_specimen_mat)
+            plantHolder.tvOwnerInitial.setTextColor(ContextCompat.getColor(context, R.color.text_muted))
+            plantHolder.tvOwnerBadge.text = item.ownerDisplayName
+            plantHolder.tvOwnerBadge.setTextColor(ContextCompat.getColor(context, R.color.text_muted))
+        }
+
+        if (summary.totalSnapshots > 0) {
+            plantHolder.tvPhotoCount.visibility = View.VISIBLE
+            plantHolder.tvPhotoCount.text = context.getString(R.string.shelf_photo_count_short, summary.totalSnapshots)
+        } else {
+            plantHolder.tvPhotoCount.visibility = View.GONE
         }
 
         val now = clock()
@@ -72,12 +115,12 @@ class SharedCirclePlantAdapter(
             context,
             if (isWatered) R.color.status_badge_text else R.color.status_urgent_text,
         )
-        holder.llWaterBadge.setBackgroundResource(
+        plantHolder.llWaterBadge.setBackgroundResource(
             if (isWatered) R.drawable.bg_status_badge else R.drawable.bg_status_badge_urgent,
         )
-        holder.tvWaterText.setTextColor(waterColor)
-        ImageViewCompat.setImageTintList(holder.ivWaterIcon, ColorStateList.valueOf(waterColor))
-        holder.tvWaterText.text = when (
+        plantHolder.tvWaterText.setTextColor(waterColor)
+        ImageViewCompat.setImageTintList(plantHolder.ivWaterIcon, ColorStateList.valueOf(waterColor))
+        plantHolder.tvWaterText.text = when (
             val countdown = WateringTimeFormatter.computeCountdown(plant.nextWateringTimeMillis, now)
         ) {
             CountdownDisplay.Overdue -> context.getString(R.string.status_needs_water)
@@ -87,70 +130,57 @@ class SharedCirclePlantAdapter(
             is CountdownDisplay.SecondsOnly -> context.getString(R.string.status_in_seconds, countdown.seconds)
         }
 
-        val thumbPx = (DIPTYCH_THUMB_SIZE_DP * holder.itemView.resources.displayMetrics.density).toInt()
-        val origin = summary.originPhoto
-        val latest = summary.latestPhoto
-        when {
-            origin == null -> {
-                holder.llDiptych.visibility = View.GONE
-            }
-            summary.totalSnapshots >= 2 && latest != null -> {
-                holder.llDiptych.visibility = View.VISIBLE
-                holder.cvLatestPhoto.visibility = View.VISIBLE
-                holder.tvLatestStamp.visibility = View.VISIBLE
-                holder.llAwaitingLatest.visibility = View.GONE
-                holder.tvOriginStamp.text = context.getString(R.string.timeline_stamp_day, origin.dayNumber)
-                holder.tvLatestStamp.text = context.getString(R.string.timeline_stamp_latest, latest.dayNumber)
-                PlantImageLoader.loadThumbnail(holder.ivOriginPhoto, origin.photo.imageUri, thumbPx)
-                PlantImageLoader.loadThumbnail(holder.ivLatestPhoto, latest.photo.imageUri, thumbPx)
-            }
-            else -> {
-                holder.llDiptych.visibility = View.VISIBLE
-                holder.cvLatestPhoto.visibility = View.GONE
-                holder.tvLatestStamp.visibility = View.GONE
-                holder.llAwaitingLatest.visibility = View.VISIBLE
-                holder.tvOriginStamp.text = context.getString(R.string.timeline_stamp_day, origin.dayNumber)
-                PlantImageLoader.loadThumbnail(holder.ivOriginPhoto, origin.photo.imageUri, thumbPx)
+        val heroUri = summary.latestPhoto?.photo?.imageUri
+            ?.takeIf { it.isNotBlank() }
+            ?: summary.originPhoto?.photo?.imageUri?.takeIf { it.isNotBlank() }
+            ?: plant.imageUri
+        val thumbPx = (SHELF_THUMB_SIZE_DP * plantHolder.itemView.resources.displayMetrics.density).toInt()
+        PlantImageLoader.loadThumbnail(plantHolder.ivPhoto, heroUri, thumbPx)
+
+        val dayNumber = summary.latestPhoto?.dayNumber ?: summary.originPhoto?.dayNumber ?: summary.currentDayNumber
+        if (summary.totalSnapshots > 0) {
+            plantHolder.tvDayStamp.visibility = View.VISIBLE
+            plantHolder.tvDayStamp.text = context.getString(R.string.timeline_stamp_day, dayNumber)
+        } else {
+            plantHolder.tvDayStamp.visibility = View.GONE
+        }
+
+        val canCompare = (summary.totalSnapshots >= 2) &&
+            (summary.originPhoto != null) &&
+            (summary.latestPhoto != null)
+        plantHolder.btnCompare.visibility = if (canCompare) View.VISIBLE else View.GONE
+        plantHolder.btnCompare.setOnClickListener {
+            val pos = plantHolder.bindingAdapterPosition
+            if ((pos != RecyclerView.NO_POSITION) && (pos < items.size)) {
+                onCompareClick(items[pos])
             }
         }
 
         if (summary.featuredNote.isNotBlank()) {
-            holder.llQuoteStrip.visibility = View.VISIBLE
-            holder.tvNote.text = summary.featuredNote
+            plantHolder.tvNote.visibility = View.VISIBLE
+            plantHolder.tvNote.text = summary.featuredNote
         } else {
-            holder.llQuoteStrip.visibility = View.GONE
+            plantHolder.tvNote.visibility = View.INVISIBLE
+            plantHolder.tvNote.text = ""
         }
 
-        holder.itemView.setOnClickListener {
-            val pos = holder.bindingAdapterPosition
-            if (pos != RecyclerView.NO_POSITION) {
+        plantHolder.itemView.setOnClickListener {
+            val pos = plantHolder.bindingAdapterPosition
+            if ((pos != RecyclerView.NO_POSITION) && (pos < items.size)) {
                 onPlantClick(items[pos])
             }
         }
     }
 
-    override fun getItemCount(): Int = items.size
-
-    fun updateData(newItems: List<SharedCirclePlant>) {
-        val oldList = items
-        val updated = newItems.toList()
-        val diff = DiffUtil.calculateDiff(
-            object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = oldList.size
-                override fun getNewListSize(): Int = updated.size
-
-                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                    oldList[oldItemPosition].plant.id == updated[newItemPosition].plant.id
-
-                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
-                    oldList[oldItemPosition] == updated[newItemPosition]
-            },
-        )
-        items = updated
-        diff.dispatchUpdatesTo(this)
+    fun updateData(newItems: List<SharedCirclePlant>, allowAddSlot: Boolean = false) {
+        items = newItems.toList()
+        showAddSlot = allowAddSlot && items.isNotEmpty() && (items.size % 2 == 1)
+        notifyDataSetChanged()
     }
 
     companion object {
-        private const val DIPTYCH_THUMB_SIZE_DP = 200
+        private const val VIEW_TYPE_PLANT = 0
+        private const val VIEW_TYPE_ADD_SLOT = 1
+        private const val SHELF_THUMB_SIZE_DP = 240
     }
 }

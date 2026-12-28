@@ -25,6 +25,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -38,6 +39,8 @@ import com.system.plantbuddy.data.model.SharedCirclePlant
 import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.feature.plantdetail.PlantDetailActivity
+import com.system.plantbuddy.ui.BotanicalShelfDecoration
+import com.system.plantbuddy.ui.PhotoCheckInSheetController
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
@@ -143,10 +146,24 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
             chatRepository = RepositoryProvider.circleChatRepository(),
         )
 
-        adapter = SharedCirclePlantAdapter { sharedPlant ->
-            openSharedPlantDetail(sharedPlant)
-        }
-        rvSharedPlants.layoutManager = LinearLayoutManager(this)
+        adapter = SharedCirclePlantAdapter(
+            onPlantClick = { sharedPlant -> openSharedPlantDetail(sharedPlant) },
+            onCompareClick = { sharedPlant ->
+                val origin = sharedPlant.timelineSummary.originPhoto
+                val latest = sharedPlant.timelineSummary.latestPhoto
+                if ((origin != null) && (latest != null)) {
+                    PhotoCheckInSheetController.showGrowthCompareDialog(
+                        context = this,
+                        plantName = sharedPlant.plant.name,
+                        originPhoto = origin,
+                        latestPhoto = latest,
+                    )
+                }
+            },
+            onAddToShelfClick = { showSharePlantsSheet() },
+        )
+        rvSharedPlants.layoutManager = GridLayoutManager(this, 2)
+        rvSharedPlants.addItemDecoration(BotanicalShelfDecoration(this))
         rvSharedPlants.adapter = adapter
 
         chatAdapter = CircleChatAdapter(
@@ -274,11 +291,13 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         if (!state.isLoading && state.visiblePlants.isEmpty()) {
             llEmptyFeed.visibility = View.VISIBLE
             rvSharedPlants.visibility = View.GONE
-            adapter.updateData(emptyList())
+            adapter.updateData(emptyList(), allowAddSlot = false)
         } else {
             llEmptyFeed.visibility = View.GONE
             rvSharedPlants.visibility = View.VISIBLE
-            adapter.updateData(state.visiblePlants)
+            val allowAddSlot = (state.selectedMemberUserId == null) ||
+                state.allSharedPlants.any { it.isOwnedByCurrentUser && (it.ownerUserId == state.selectedMemberUserId) }
+            adapter.updateData(state.visiblePlants, allowAddSlot = allowAddSlot)
         }
 
         // Chat Panel state
