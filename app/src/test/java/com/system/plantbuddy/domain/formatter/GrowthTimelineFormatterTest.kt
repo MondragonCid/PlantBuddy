@@ -152,7 +152,11 @@ class GrowthTimelineFormatterTest {
 
         val sanitized = GrowthTimelineFormatter.sanitizeFreeformText("  Line 1\u0000\n\n\n\nLine 2  ", 100)
         assertEquals("Line 1\n\nLine 2", sanitized)
-        assertFalse(GrowthTimelineFormatter.isCaptionWithinLimit("a".repeat(141)))
-        assertFalse(GrowthTimelineFormatter.isDescriptionWithinLimit("a".repeat(601)))
+        assertTrue(GrowthTimelineFormatter.isCaptionWithinLimit("a".repeat(GrowthTimelineFormatter.MAX_CAPTION_LENGTH)))
+        assertFalse(GrowthTimelineFormatter.isCaptionWithinLimit("a".repeat(GrowthTimelineFormatter.MAX_CAPTION_LENGTH + 1)))
+        assertTrue(GrowthTimelineFormatter.isDescriptionWithinLimit("a".repeat(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH)))
+        assertFalse(GrowthTimelineFormatter.isDescriptionWithinLimit("a".repeat(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH + 1)))
+        assertEquals(0, GrowthTimelineFormatter.countWords("   \n\t  "))
+        assertEquals(5, GrowthTimelineFormatter.countWords("Dec 28 — First new leaf!"))
     }
 }

@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.glass.GlassMotion
 
@@ -23,9 +24,14 @@ class PlantAdapter(
 ) : RecyclerView.Adapter<PlantAdapter.PlantViewHolder>() {
 
     private var plants: List<Plant> = emptyList()
+    private var isGridMode: Boolean = true
 
-    class PlantViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    class PlantViewHolder(
+        view: View,
+        val isGrid: Boolean,
+    ) : RecyclerView.ViewHolder(view) {
         val tvPlantName: TextView = view.findViewById(R.id.tvPlantName)
+        val tvPlantSubMeta: TextView? = view.findViewById(R.id.tvPlantSubMeta)
         val tvStatusText: TextView = view.findViewById(R.id.tvStatusText)
         val ivStatusIcon: ImageView = view.findViewById(R.id.ivStatusIcon)
         val ivPlantPhoto: ImageView = view.findViewById(R.id.ivPlantPhoto)
@@ -38,10 +44,21 @@ class PlantAdapter(
         val llStatusBadge: View = view.findViewById(R.id.llStatusBadge)
     }
 
+    override fun getItemViewType(position: Int): Int =
+        if (isGridMode) VIEW_TYPE_GRID else VIEW_TYPE_LIST
+
+    fun setGridMode(enabled: Boolean) {
+        if (isGridMode == enabled) return
+        isGridMode = enabled
+        notifyDataSetChanged()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlantViewHolder {
+        val grid = viewType == VIEW_TYPE_GRID
+        val layoutRes = if (grid) R.layout.item_plant_grid else R.layout.item_plant
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_plant, parent, false)
-        return PlantViewHolder(view).also { holder ->
+            .inflate(layoutRes, parent, false)
+        return PlantViewHolder(view, isGrid = grid).also { holder ->
             GlassMotion.attachSpringPress(holder.btnWaterNow)
         }
     }
@@ -49,6 +66,7 @@ class PlantAdapter(
     override fun onBindViewHolder(holder: PlantViewHolder, position: Int) {
         val plant = plants[position]
         holder.tvPlantName.text = plant.name
+        holder.tvPlantSubMeta?.text = formatCompactInterval(plant.intervalMinutes)
 
         bindThumbnail(holder, plant)
 
@@ -207,6 +225,7 @@ class PlantAdapter(
                 holder.flPhotoDueDot.visibility = View.GONE
                 holder.llPhotoStatusChip.visibility = View.VISIBLE
                 holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                holder.tvPhotoChipText.visibility = if (holder.isGrid) View.GONE else View.VISIBLE
                 holder.tvPhotoChipText.setText(R.string.photo_chip_due)
                 holder.tvPhotoChipText.setTextColor(color)
                 ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
@@ -217,24 +236,30 @@ class PlantAdapter(
                 holder.flPhotoDueDot.visibility = View.GONE
                 holder.llPhotoStatusChip.visibility = View.VISIBLE
                 holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                holder.tvPhotoChipText.visibility = if (holder.isGrid) View.GONE else View.VISIBLE
                 holder.tvPhotoChipText.setText(R.string.photo_chip_first)
                 holder.tvPhotoChipText.setTextColor(color)
                 ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
                 holder.llPhotoStatusChip.isEnabled = !isBusy
             }
             is PhotoCheckInStatus.Upcoming -> {
-                val color = ContextCompat.getColor(context, R.color.text_muted)
                 holder.flPhotoDueDot.visibility = View.GONE
-                holder.llPhotoStatusChip.visibility = View.VISIBLE
-                holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_rhythm_chip_unselected)
-                holder.tvPhotoChipText.text = if (photoStatus.days > 0L) {
-                    context.getString(R.string.photo_chip_upcoming_days, photoStatus.days)
+                if (holder.isGrid) {
+                    holder.llPhotoStatusChip.visibility = View.GONE
                 } else {
-                    context.getString(R.string.photo_chip_upcoming_hours, photoStatus.hours.coerceAtLeast(1L))
+                    val color = ContextCompat.getColor(context, R.color.text_muted)
+                    holder.llPhotoStatusChip.visibility = View.VISIBLE
+                    holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_rhythm_chip_unselected)
+                    holder.tvPhotoChipText.visibility = View.VISIBLE
+                    holder.tvPhotoChipText.text = if (photoStatus.days > 0L) {
+                        context.getString(R.string.photo_chip_upcoming_days, photoStatus.days)
+                    } else {
+                        context.getString(R.string.photo_chip_upcoming_hours, photoStatus.hours.coerceAtLeast(1L))
+                    }
+                    holder.tvPhotoChipText.setTextColor(color)
+                    ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
+                    holder.llPhotoStatusChip.isEnabled = !isBusy
                 }
-                holder.tvPhotoChipText.setTextColor(color)
-                ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
-                holder.llPhotoStatusChip.isEnabled = !isBusy
             }
         }
     }
@@ -282,7 +307,25 @@ class PlantAdapter(
         }
     }
 
+    private fun formatCompactInterval(intervalMinutes: Int): String {
+        val parts = WateringTimeFormatter.splitIntervalMinutes(intervalMinutes)
+        return when {
+            (parts.hours >= 24) && (parts.hours % 24 == 0) && (parts.minutes == 0) ->
+                "Every ${parts.hours / 24}d"
+            parts.hours >= 24 ->
+                "Every ${parts.hours / 24}d ${parts.hours % 24}h"
+            (parts.hours > 0) && (parts.minutes > 0) ->
+                "Every ${parts.hours}h ${parts.minutes}m"
+            parts.hours > 0 ->
+                "Every ${parts.hours}h"
+            else ->
+                "Every ${parts.minutes.coerceAtLeast(1)}m"
+        }
+    }
+
     companion object {
+        private const val VIEW_TYPE_LIST = 0
+        private const val VIEW_TYPE_GRID = 1
         private const val PAYLOAD_TICK = "payload_tick"
         private const val PAYLOAD_REFRESH_THUMBNAIL = "payload_refresh_thumbnail"
         private const val THUMBNAIL_SIZE_DP = 360

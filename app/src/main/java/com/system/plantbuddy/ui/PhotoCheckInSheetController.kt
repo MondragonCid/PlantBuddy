@@ -15,6 +15,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -261,6 +262,81 @@ class PhotoCheckInSheetController(
             PlantImageLoader.loadThumbnail(ivPhoto, annotatedPhoto.photo.imageUri, LIGHTBOX_SIZE_PX)
             view.findViewById<ImageButton>(R.id.btnCloseViewer).setOnClickListener { dialog.dismiss() }
             ivPhoto.setOnClickListener { dialog.dismiss() }
+            dialog.show()
+        }
+
+        fun showGrowthCompareDialog(
+            context: Context,
+            plantName: String,
+            originPhoto: AnnotatedPlantPhoto,
+            latestPhoto: AnnotatedPlantPhoto,
+        ) {
+            val dialog = Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+            val view = LayoutInflater.from(context).inflate(R.layout.dialog_growth_compare, null)
+            dialog.setContentView(view)
+            dialog.window?.apply {
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+
+            view.findViewById<TextView>(R.id.tvComparePlantName).text = plantName
+            val daySpan = (latestPhoto.dayNumber - originPhoto.dayNumber).coerceAtLeast(0L)
+            view.findViewById<TextView>(R.id.tvCompareGrowthSpan).text = if (daySpan > 0L) {
+                context.getString(R.string.compare_growth_span_days, daySpan)
+            } else {
+                context.getString(R.string.compare_growth_span_single)
+            }
+
+            view.findViewById<TextView>(R.id.tvCompareBeforeBadge).text =
+                context.getString(R.string.compare_badge_before, originPhoto.dayNumber)
+            view.findViewById<TextView>(R.id.tvCompareLatestBadge).text =
+                context.getString(R.string.compare_badge_latest, latestPhoto.dayNumber)
+
+            val fallbackCaption = context.getString(R.string.compare_caption_fallback)
+            view.findViewById<TextView>(R.id.tvCompareOriginCaption).text = context.getString(
+                R.string.compare_caption_before_prefix,
+                originPhoto.dayNumber,
+                originPhoto.photo.caption.ifBlank { fallbackCaption },
+            )
+            view.findViewById<TextView>(R.id.tvCompareLatestCaption).text = context.getString(
+                R.string.compare_caption_latest_prefix,
+                latestPhoto.dayNumber,
+                latestPhoto.photo.caption.ifBlank { fallbackCaption },
+            )
+
+            val compareView = view.findViewById<BeforeAfterCompareView>(R.id.beforeAfterCompareView)
+            val seekBar = view.findViewById<SeekBar>(R.id.seekBarCompare)
+            PlantImageLoader.loadThumbnail(compareView.beforeImageView, originPhoto.photo.imageUri, LIGHTBOX_SIZE_PX)
+            PlantImageLoader.loadThumbnail(compareView.latestImageView, latestPhoto.photo.imageUri, LIGHTBOX_SIZE_PX)
+
+            var isSyncingSlider = false
+            compareView.onSplitChangedListener = { fraction ->
+                if (!isSyncingSlider) {
+                    isSyncingSlider = true
+                    val progress = ((fraction - BeforeAfterCompareView.MIN_SPLIT) * 100f)
+                        .toInt()
+                        .coerceIn(0, seekBar.max)
+                    seekBar.progress = progress
+                    isSyncingSlider = false
+                }
+            }
+            seekBar.setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
+                        if (fromUser && !isSyncingSlider) {
+                            isSyncingSlider = true
+                            val fraction = BeforeAfterCompareView.MIN_SPLIT + (progress / 100f)
+                            compareView.setSplitFraction(fraction, notifyListener = false)
+                            isSyncingSlider = false
+                        }
+                    }
+                    override fun onStartTrackingTouch(bar: SeekBar?) = Unit
+                    override fun onStopTrackingTouch(bar: SeekBar?) = Unit
+                },
+            )
+
+            view.findViewById<ImageButton>(R.id.btnCloseCompare).setOnClickListener { dialog.dismiss() }
             dialog.show()
         }
     }

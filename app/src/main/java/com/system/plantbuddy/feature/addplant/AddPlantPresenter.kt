@@ -80,7 +80,7 @@ class AddPlantPresenter(
             raw = description,
             maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
         ) ?: run {
-            view.showError("Field notes cannot exceed 600 characters")
+            view.showError("Field journal cannot exceed ${GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH} characters")
             return
         }
         if (photoIntervalDays !in 0..GrowthTimelineFormatter.MAX_PHOTO_INTERVAL_DAYS) {

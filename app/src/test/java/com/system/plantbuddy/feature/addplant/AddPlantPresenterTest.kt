@@ -297,7 +297,10 @@ class AddPlantPresenterTest {
             description = "a".repeat(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH + 1),
             photoIntervalDays = 4,
         )
-        assertEquals("Field notes cannot exceed 600 characters", view.errorMessage)
+        assertEquals(
+            "Field journal cannot exceed ${GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH} characters",
+            view.errorMessage,
+        )
         assertTrue(DatabaseMock.getPlants().isEmpty())
 
         presenter.savePlant(

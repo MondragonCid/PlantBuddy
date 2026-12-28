@@ -86,7 +86,10 @@
     <color name="terracotta_tonal_text">#FFF8B499</color>
     <color name="linen_tab_tray">#F014231B</color>
     <color name="linen_tab_border">#17FFFFFF</color>
-    <color name="herbarium_note_bg">#F214231B</color>
+    <color name="herbarium_note_bg">#FF16241C</color>
+    <color name="journal_paper_border">#29D4B282</color>
+    <color name="water_banner_bg">#E61C3D2B</color>
+    <color name="water_banner_border">#3882E8AD</color>
     <color name="specimen_mat_bg">#FF101D16</color>
     <color name="botanical_stem">#FF78D69E</color>
     <color name="botanical_vine_line">#4078D69E</color>

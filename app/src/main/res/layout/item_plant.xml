@@ -45,7 +45,7 @@
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_liquid_glass_photo_scrim" />
 
-                <!-- Floating top-right frosted delete orb -->
+                <!-- Hidden on Dashboard photo to keep plant artwork uncluttered (Delete lives in Plant Detail) -->
                 <ImageView
                     android:id="@+id/ivDeletePlant"
                     android:layout_width="40dp"
@@ -55,7 +55,8 @@
                     android:background="@drawable/bg_light_circle_button"
                     android:contentDescription="@string/content_desc_delete_plant"
                     android:padding="10dp"
-                    android:src="@drawable/ic_delete" />
+                    android:src="@drawable/ic_delete"
+                    android:visibility="gone" />
 
                 <!-- Floating bottom-left status pills -->
                 <LinearLayout

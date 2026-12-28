@@ -33,7 +33,7 @@
         android:src="@drawable/ic_close"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="@color/white" />
+        app:tint="@color/dark_forest" />
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cvViewerImage"
@@ -81,17 +81,23 @@
             android:textStyle="bold"
             tools:text="Day 9 · Dec 18, 2026" />
 
-        <TextView
-            android:id="@+id/tvViewerCaption"
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:fontFamily="serif"
-            android:lineSpacingMultiplier="1.25"
-            android:textColor="@color/text_white_secondary"
-            android:textSize="15sp"
-            android:textStyle="italic"
-            tools:text="New fenestrated leaf finally opened today." />
+            android:overScrollMode="ifContentScrolls">
+
+            <TextView
+                android:id="@+id/tvViewerCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:lineSpacingMultiplier="1.35"
+                android:textColor="@color/dark_forest"
+                android:textSize="14.5sp"
+                android:textStyle="italic"
+                tools:text="New fenestrated leaf finally opened today." />
+        </androidx.core.widget.NestedScrollView>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -51,6 +51,7 @@ class DashboardPresenter(
     private var cachedCircles: List<GardenCircle> = emptyList()
     private var suggestedDisplayName: String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
     private var currentQuery: String = ""
+    private var currentFilterMode: PlantFilterMode = PlantFilterMode.ALL
     private var loadJob: Job? = null
     private val inFlightPlantIds = mutableSetOf<String>()
 
@@ -214,6 +215,59 @@ class DashboardPresenter(
         }
     }
 
+    override fun waterAllDuePlants() {
+        val now = clock()
+        val duePlants = cachedPlants.filter { plant ->
+            !plant.isWateredAt(now) && (plant.id !in inFlightPlantIds)
+        }
+        if (duePlants.isEmpty()) return
+
+        val batchIds = duePlants.map { it.id }
+        inFlightPlantIds.addAll(batchIds)
+
+        scope.launch {
+            var wateredCount = 0
+            var firstError: Exception? = null
+            try {
+                val updatedById = LinkedHashMap<String, Plant>(duePlants.size)
+                for (target in duePlants) {
+                    val updatedPlant = target.copy(
+                        previousDeadlineMillis = target.nextWateringTimeMillis,
+                        nextWateringTimeMillis = now + (target.intervalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE),
+                        lastWateredTimeMillis = now,
+                    )
+                    try {
+                        plantRepository.updatePlant(updatedPlant)
+                        scheduler.schedule(updatedPlant)
+                        updatedById[updatedPlant.id] = updatedPlant
+                        wateredCount++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: SessionExpiredException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (firstError == null) firstError = e
+                    }
+                }
+                if (updatedById.isNotEmpty()) {
+                    cachedPlants = cachedPlants.map { existing -> updatedById[existing.id] ?: existing }
+                }
+                applyFilterAndRender()
+                if (wateredCount > 0) {
+                    view.onBatchWatered(wateredCount)
+                } else if (firstError != null) {
+                    view.showError(ErrorMessageFormatter.friendlyMessage(firstError, "Unable to update watering status."))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
+            } finally {
+                inFlightPlantIds.removeAll(batchIds.toSet())
+            }
+        }
+    }
+
     override fun redoWatering(plant: Plant) {
         val target = cachedPlants.find { it.id == plant.id } ?: plant
         val oldDeadline = target.previousDeadlineMillis ?: return
@@ -300,7 +354,7 @@ class DashboardPresenter(
             raw = caption,
             maxLength = GrowthTimelineFormatter.MAX_CAPTION_LENGTH,
         ) ?: run {
-            view.showError("Note cannot exceed 140 characters.")
+            view.showError("Note cannot exceed ${GrowthTimelineFormatter.MAX_CAPTION_LENGTH} characters.")
             onFinished(false)
             return
         }
@@ -378,6 +432,12 @@ class DashboardPresenter(
 
     override fun searchPlants(query: String) {
         currentQuery = query.trim()
+        applyFilterAndRender()
+    }
+
+    override fun setFilterMode(mode: PlantFilterMode) {
+        if (currentFilterMode == mode) return
+        currentFilterMode = mode
         applyFilterAndRender()
     }
 
@@ -471,10 +531,10 @@ class DashboardPresenter(
             totalPlants = cachedPlants.size,
         )
 
-        val filteredPlants: List<Plant>
+        val queryMatchedPlants: List<Plant>
         val sortedSummaries: List<PlantTimelineSummary>
         if (currentQuery.isEmpty()) {
-            filteredPlants = cachedPlants
+            queryMatchedPlants = cachedPlants
             sortedSummaries = snapshot.sortedSummaries
         } else {
             val matchedPlants = ArrayList<Plant>()
@@ -485,7 +545,7 @@ class DashboardPresenter(
                     matchingIds.add(plant.id)
                 }
             }
-            filteredPlants = matchedPlants
+            queryMatchedPlants = matchedPlants
             sortedSummaries = if (matchingIds.isEmpty()) {
                 emptyList()
             } else {
@@ -493,9 +553,16 @@ class DashboardPresenter(
             }
         }
 
+        val filteredPlants = when (currentFilterMode) {
+            PlantFilterMode.ALL -> queryMatchedPlants
+            PlantFilterMode.NEEDS_WATER -> queryMatchedPlants.filter { plant -> !plant.isWateredAt(now) }
+            PlantFilterMode.SNAPSHOT_DUE -> queryMatchedPlants.filter { plant -> plant.id in snapshot.photoDueIds }
+        }
+
+        val hasActiveFilter = currentQuery.isNotEmpty() || (currentFilterMode != PlantFilterMode.ALL)
         if (filteredPlants.isEmpty()) {
-            view.showEmptyState(isSearchActive = currentQuery.isNotEmpty() && cachedPlants.isNotEmpty())
-            view.showTimelines(emptyList(), snapshot.photoDueCount)
+            view.showEmptyState(isSearchActive = hasActiveFilter && cachedPlants.isNotEmpty())
+            view.showTimelines(sortedSummaries, snapshot.photoDueCount)
         } else {
             view.showPlants(filteredPlants)
             view.showTimelines(sortedSummaries, snapshot.photoDueCount)
@@ -509,6 +576,7 @@ class DashboardPresenter(
     ): SummarySnapshot {
         var thirstyCount = 0
         var photoDueCount = 0
+        val photoDueIds = HashSet<String>()
         val summaries = ArrayList<PlantTimelineSummary>(plants.size)
         for (plant in plants) {
             if (!plant.isWateredAt(nowMillis)) {
@@ -523,6 +591,7 @@ class DashboardPresenter(
                 (summary.checkInStatus == PhotoCheckInStatus.NeedsFirstPhoto)
             ) {
                 photoDueCount++
+                photoDueIds.add(plant.id)
             }
             summaries.add(summary)
         }
@@ -538,6 +607,7 @@ class DashboardPresenter(
             sortedSummaries = sortedSummaries,
             thirstyCount = thirstyCount,
             photoDueCount = photoDueCount,
+            photoDueIds = photoDueIds,
         )
     }
 
@@ -557,6 +627,7 @@ class DashboardPresenter(
         val sortedSummaries: List<PlantTimelineSummary>,
         val thirstyCount: Int,
         val photoDueCount: Int,
+        val photoDueIds: Set<String>,
     )
 
     companion object {

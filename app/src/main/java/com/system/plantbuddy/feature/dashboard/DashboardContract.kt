@@ -5,6 +5,12 @@ import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
 
+enum class PlantFilterMode {
+    ALL,
+    NEEDS_WATER,
+    SNAPSHOT_DUE,
+}
+
 data class PlantUiState(
     val statusText: String,
     val isWatered: Boolean,
@@ -21,6 +27,7 @@ interface DashboardContract {
         fun showTimelines(summaries: List<PlantTimelineSummary>, dueCount: Int) = Unit
         fun showHeaderStats(thirstyCount: Int, photoDueCount: Int, totalPlants: Int) = Unit
         fun onCheckInSaved(plantName: String) = Unit
+        fun onBatchWatered(count: Int) = Unit
         fun showCircles(circles: List<GardenCircle>, suggestedDisplayName: String) = Unit
         fun onCircleCreatedOrJoined(circle: GardenCircle, wasCreated: Boolean) = Unit
     }
@@ -32,9 +39,11 @@ interface DashboardContract {
         fun calculateTimeRemaining(nextWateringTimeMillis: Long): String
         fun getPlantUiState(plant: Plant): PlantUiState
         fun waterPlant(plant: Plant)
+        fun waterAllDuePlants() = Unit
         fun redoWatering(plant: Plant)
         fun deletePlant(plant: Plant)
         fun searchPlants(query: String)
+        fun setFilterMode(mode: PlantFilterMode) = Unit
         fun logout()
         fun recordPhotoCheckIn(
             plantId: String,

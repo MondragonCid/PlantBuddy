@@ -44,18 +44,25 @@ object GrowthTimelineFormatter {
 
     const val DEFAULT_PHOTO_INTERVAL_DAYS = 4
     const val MAX_PHOTO_INTERVAL_DAYS = 365
-    const val MAX_DESCRIPTION_LENGTH = 600
-    const val MAX_CAPTION_LENGTH = 140
+    const val MAX_DESCRIPTION_LENGTH = 5_000
+    const val MAX_CAPTION_LENGTH = 1_000
     const val MILLIS_PER_HOUR = 3_600_000L
     const val MILLIS_PER_DAY = 86_400_000L
     const val SYNTHETIC_ORIGIN_PREFIX = "origin-"
 
     private val EXCESSIVE_NEWLINES_REGEX = Regex("\n{3,}")
+    private val WORD_SPLIT_REGEX = Regex("\\s+")
 
     private fun cleanFreeformText(raw: String): String =
         raw.filter { ch -> (ch == '\n') || !ch.isISOControl() }
             .replace(EXCESSIVE_NEWLINES_REGEX, "\n\n")
             .trim()
+
+    fun countWords(raw: String): Int {
+        val cleaned = cleanFreeformText(raw)
+        if (cleaned.isEmpty()) return 0
+        return cleaned.split(WORD_SPLIT_REGEX).count { it.isNotEmpty() }
+    }
 
     fun sanitizeFreeformText(raw: String, maxLength: Int): String {
         val cleaned = cleanFreeformText(raw)

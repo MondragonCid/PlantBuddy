@@ -192,9 +192,9 @@
     <string name="msg_description_saved">Field notes updated.</string>
     <string name="msg_rhythm_updated">Check-in rhythm updated.</string>
     <string name="msg_snapshot_deleted">Snapshot removed.</string>
-    <string name="err_description_too_long">Field notes cannot exceed 600 characters.</string>
+    <string name="err_description_too_long">Field journal cannot exceed 5,000 characters.</string>
     <string name="err_photo_interval_invalid">Check-in interval must be between 0 and 365 days.</string>
-    <string name="err_caption_too_long">Note cannot exceed 140 characters.</string>
+    <string name="err_caption_too_long">Note cannot exceed 1,000 characters.</string>
     <string name="err_snapshot_delete_failed">Unable to remove snapshot.</string>
     <string name="err_camera_unavailable">Camera app unavailable. Opening gallery instead.</string>
     <string name="err_checkin_choose_photo">Please take or select a photo first.</string>
@@ -329,4 +329,42 @@
     <string name="settings_sign_out_dialog_title">Sign out of PlantBuddy?</string>
     <string name="settings_sign_out_dialog_message">You\'ll be returned to the login screen. Your synced plants stay safely saved in your account.</string>
     <string name="settings_version_format">PlantBuddy v%1$s</string>
+
+    <!-- Dashboard Grid, Filters & Batch Watering -->
+    <string name="content_desc_toggle_grid_mode">Switch between grid and list view</string>
+    <string name="filter_all_count">All · %1$d</string>
+    <string name="filter_needs_water_count">Needs Water · %1$d</string>
+    <string name="filter_snapshot_due_count">Snapshot Due · %1$d</string>
+    <string name="water_all_banner_title">%1$d plants need water</string>
+    <string name="water_all_banner_sub">Hydrate your whole shelf in one tap</string>
+    <string name="btn_water_all">Water All</string>
+    <string name="msg_batch_watered">Watered %1$d plants!</string>
+    <string name="msg_batch_watered_single">Watered 1 plant!</string>
+    <string name="empty_filter_plants">No plants match this filter right now.</string>
+
+    <!-- Botanical Field Journal & Editorial Plant Detail -->
+    <string name="label_field_journal">Field Journal</string>
+    <string name="label_journal_stat">Journal</string>
+    <string name="journal_word_count">%1$d words</string>
+    <string name="journal_word_count_single">1 word</string>
+    <string name="journal_word_count_empty">Empty</string>
+    <string name="journal_open_meta">%1$s · Open journal</string>
+    <string name="journal_btn_write">Write</string>
+    <string name="journal_read_more">Read full journal →</string>
+    <string name="journal_show_less">Show less ↑</string>
+    <string name="journal_insert_date">+ Insert %1$s</string>
+    <string name="journal_open_hint">Open botanical journal</string>
+    <string name="journal_composer_hint">Write about sunlight, repotting, new leaves, soil mix, or favorite memories…</string>
+    <string name="journal_btn_save">Save Journal Entry</string>
+    <string name="label_rhythm_inline">Rhythm:</string>
+
+    <!-- Before / After Growth Slider -->
+    <string name="btn_compare_growth">Compare</string>
+    <string name="compare_growth_span_days">%1$d days of growth · Drag slider to compare</string>
+    <string name="compare_growth_span_single">Growth snapshot comparison · Drag slider</string>
+    <string name="compare_badge_before">DAY %1$d · BEFORE</string>
+    <string name="compare_badge_latest">DAY %1$d · LATEST</string>
+    <string name="compare_caption_before_prefix">Day %1$d: %2$s</string>
+    <string name="compare_caption_latest_prefix">Day %1$d: %2$s</string>
+    <string name="compare_caption_fallback">No note recorded</string>
 </resources>

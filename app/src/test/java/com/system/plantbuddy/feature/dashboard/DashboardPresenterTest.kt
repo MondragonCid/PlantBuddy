@@ -35,6 +35,7 @@ class DashboardPresenterTest {
         var lastCircleResult: Pair<GardenCircle, Boolean>? = null
         var timelineDueCount: Int = 0
         var checkInSavedPlantName: String? = null
+        var lastBatchWateredCount: Int = 0
         var isEmptyShown = false
         var emptyWasSearch = false
         var lastError: String? = null
@@ -60,6 +61,10 @@ class DashboardPresenterTest {
 
         override fun onCheckInSaved(plantName: String) {
             checkInSavedPlantName = plantName
+        }
+
+        override fun onBatchWatered(count: Int) {
+            lastBatchWateredCount = count
         }
 
         override fun showEmptyState(isSearchActive: Boolean) {
@@ -426,5 +431,45 @@ class DashboardPresenterTest {
         advanceUntilIdle()
         assertEquals(false, view.lastCircleResult?.second)
         assertEquals(code, view.lastCircleResult?.first?.inviteCode)
+    }
+
+    @Test
+    fun filterModes_andWaterAllDuePlants_filterAccuratelyAndBatchHydrateOnlyThirstyPlants() = runTest {
+        val now = 10_000_000_000L
+        val thirsty1 = Plant("p1", "Monstera", "uri-1", now - 2_000L, 60, photoIntervalDays = 4, nextPhotoTimeMillis = now - 1_000L)
+        val thirsty2 = Plant("p2", "Snake Plant", "uri-2", now - 5_000L, 120, photoIntervalDays = 0)
+        val hydrated = Plant("p3", "Fiddle Fig", "uri-3", now + 60_000L, 60, photoIntervalDays = 4, nextPhotoTimeMillis = now + 100_000L)
+        DatabaseMock.addPlant(thirsty1)
+        DatabaseMock.addPlant(thirsty2)
+        DatabaseMock.addPlant(hydrated)
+
+        val view = FakeDashboardView()
+        val scheduler = FakeWateringScheduler()
+        val presenter = DashboardPresenter(view = view, scheduler = scheduler, scope = this, clock = { now })
+
+        presenter.loadPlants()
+        advanceUntilIdle()
+        assertEquals(listOf("p1", "p2", "p3"), view.displayedPlants.map { it.id })
+
+        presenter.setFilterMode(PlantFilterMode.NEEDS_WATER)
+        assertEquals(listOf("p1", "p2"), view.displayedPlants.map { it.id })
+
+        presenter.setFilterMode(PlantFilterMode.SNAPSHOT_DUE)
+        assertEquals(listOf("p1"), view.displayedPlants.map { it.id })
+
+        presenter.setFilterMode(PlantFilterMode.ALL)
+        presenter.waterAllDuePlants()
+        advanceUntilIdle()
+
+        assertEquals(2, view.lastBatchWateredCount)
+        assertEquals(listOf("p1", "p2"), scheduler.scheduledPlants.map { it.id })
+        assertTrue(DatabaseMock.getPlantById("p1")!!.isWateredAt(now))
+        assertTrue(DatabaseMock.getPlantById("p2")!!.isWateredAt(now))
+        assertEquals(now + 60_000L, DatabaseMock.getPlantById("p3")!!.nextWateringTimeMillis)
+
+        presenter.setFilterMode(PlantFilterMode.NEEDS_WATER)
+        assertTrue(view.isEmptyShown)
+        assertTrue(view.emptyWasSearch)
+        assertEquals(3, view.displayedTimelines.size)
     }
 }

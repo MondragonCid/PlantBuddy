@@ -29,6 +29,7 @@ object AppPreferences {
     private const val KEY_WATERING_REMINDERS = "watering_reminders_enabled"
     private const val KEY_PHOTO_REMINDERS = "photo_reminders_enabled"
     private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
+    private const val KEY_PLANT_GRID_MODE = "plant_grid_mode"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -64,5 +65,12 @@ object AppPreferences {
 
     fun setHapticsEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_HAPTICS_ENABLED, enabled).apply()
+    }
+
+    fun isPlantGridMode(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PLANT_GRID_MODE, true)
+
+    fun setPlantGridMode(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PLANT_GRID_MODE, enabled).apply()
     }
 }

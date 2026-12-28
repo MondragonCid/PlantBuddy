@@ -94,54 +94,72 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/tvHeader" />
 
-    <!-- Search row (shown on My Plants & Timelines tabs) -->
+    <!-- Search row + Grid/List mode toggle (shown on My Plants & Timelines tabs) -->
     <LinearLayout
         android:id="@+id/llSearchBar"
         android:layout_width="0dp"
         android:layout_height="46dp"
         android:layout_marginHorizontal="20dp"
         android:layout_marginTop="14dp"
-        android:background="@drawable/bg_input_field"
-        android:elevation="0dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvHeaderSubtitle">
 
-        <ImageView
-            android:layout_width="17dp"
-            android:layout_height="17dp"
-            android:layout_marginEnd="10dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_search" />
-
-        <EditText
-            android:id="@+id/etSearch"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:hint="@string/hint_search_plants"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:singleLine="true"
-            android:textColor="@color/dark_forest"
-            android:textColorHint="@color/text_hint"
-            android:textSize="13.5sp" />
+            android:background="@drawable/bg_input_field"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp">
+
+            <ImageView
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_marginEnd="10dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search" />
+
+            <EditText
+                android:id="@+id/etSearch"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/hint_search_plants"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:singleLine="true"
+                android:textColor="@color/dark_forest"
+                android:textColorHint="@color/text_hint"
+                android:textSize="13.5sp" />
+
+            <ImageButton
+                android:id="@+id/btnClearSearch"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/content_desc_clear_search"
+                android:padding="8dp"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <ImageButton
-            android:id="@+id/btnClearSearch"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/content_desc_clear_search"
-            android:padding="8dp"
-            android:src="@drawable/ic_close"
-            android:visibility="gone" />
+            android:id="@+id/btnToggleLayoutMode"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_input_field"
+            android:contentDescription="@string/content_desc_toggle_grid_mode"
+            android:padding="13dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_view_list" />
     </LinearLayout>
 
     <!-- Circles Create / Join action strip (shown on Circles tab) -->
@@ -195,6 +213,137 @@
         app:barrierDirection="bottom"
         app:constraint_referenced_ids="llSearchBar,llCirclesActionRow" />
 
+    <!-- Care Filter Pills (shown on My Plants tab) -->
+    <HorizontalScrollView
+        android:id="@+id/hsvFilterPills"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="20dp"
+        android:scrollbars="none"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/chipFilterAll"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_rhythm_chip_selected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="All · 4" />
+
+            <TextView
+                android:id="@+id/chipFilterWater"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_rhythm_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/dark_forest"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Needs Water · 2" />
+
+            <TextView
+                android:id="@+id/chipFilterPhoto"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_rhythm_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/dark_forest"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Snapshot Due · 1" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- One-Tap Water All Thirsty Banner (shown on My Plants when 2+ plants need water) -->
+    <LinearLayout
+        android:id="@+id/llWaterAllBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_water_all_banner"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/hsvFilterPills"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvWaterAllTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/dark_forest"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="2 plants need water" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/water_all_banner_sub"
+                android:textColor="@color/text_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnWaterAllNow"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_rounded_green"
+            android:drawableStart="@drawable/ic_water_drop_white"
+            android:drawablePadding="5dp"
+            android:elevation="0dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_water_all"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/barrierTopChromeBottom"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="barrierControlsBottom,hsvFilterPills,llWaterAllBanner" />
+
     <!-- Empty state -->
     <LinearLayout
         android:id="@+id/llEmptyState"
@@ -208,7 +357,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom">
+        app:layout_constraintTop_toBottomOf="@+id/barrierTopChromeBottom">
 
         <FrameLayout
             android:layout_width="68dp"
@@ -244,14 +393,14 @@
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
         android:clipToPadding="false"
-        android:paddingHorizontal="20dp"
+        android:paddingHorizontal="15dp"
         android:paddingTop="4dp"
         android:paddingBottom="108dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
-        tools:listitem="@layout/item_plant" />
+        app:layout_constraintTop_toBottomOf="@+id/barrierTopChromeBottom"
+        tools:listitem="@layout/item_plant_grid" />
 
     <!-- Timelines Herbarium Collection list -->
     <androidx.recyclerview.widget.RecyclerView
@@ -267,7 +416,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
+        app:layout_constraintTop_toBottomOf="@+id/barrierTopChromeBottom"
         tools:listitem="@layout/item_plant_timeline" />
 
     <!-- Shared Garden Circles list -->
@@ -284,7 +433,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/barrierControlsBottom"
+        app:layout_constraintTop_toBottomOf="@+id/barrierTopChromeBottom"
         tools:listitem="@layout/item_garden_circle" />
 
     <!-- Floating Frosted Glass Bottom Dock + Clean Emerald '+' Button -->

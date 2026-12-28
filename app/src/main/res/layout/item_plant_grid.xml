@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="5dp"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_liquid_glass_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Portrait-friendly botanical shelf photo -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cvPlantImage"
+            android:layout_width="match_parent"
+            android:layout_height="126dp"
+            app:cardBackgroundColor="@color/surface_plant_placeholder"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@+id/ivPlantPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@color/surface_plant_placeholder"
+                    android:contentDescription="@string/content_desc_plant_photo"
+                    android:scaleType="centerInside"
+                    tools:src="@drawable/ic_plant_placeholder" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_liquid_glass_photo_scrim" />
+
+                <!-- Hidden delete view preserved for shared ViewHolder compatibility -->
+                <ImageView
+                    android:id="@+id/ivDeletePlant"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+
+                <!-- Compact terracotta photo check-in dot (top-right when due) -->
+                <LinearLayout
+                    android:id="@+id/llPhotoStatusChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/bg_terracotta_badge"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:padding="6dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <ImageView
+                        android:id="@+id/ivPhotoChipIcon"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_camera"
+                        app:tint="@color/terracotta_tonal_text" />
+
+                    <TextView
+                        android:id="@+id/tvPhotoChipText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Floating bottom-left watering status badge -->
+                <LinearLayout
+                    android:id="@+id/llStatusBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|start"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/bg_status_badge"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="4dp">
+
+                    <ImageView
+                        android:id="@+id/ivStatusIcon"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:layout_marginEnd="4dp"
+                        android:contentDescription="@string/content_desc_watering_status"
+                        android:src="@drawable/ic_water_drop" />
+
+                    <TextView
+                        android:id="@+id/tvStatusText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/status_badge_text"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        tools:text="In 2d 4h" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/flPhotoDueDot"
+                    android:layout_width="1dp"
+                    android:layout_height="1dp"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Compact botanical shelf footer -->
+        <TextView
+            android:id="@+id/tvPlantName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:textColor="@color/dark_forest"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
+            tools:text="Monstera Deliciosa" />
+
+        <TextView
+            android:id="@+id/tvPlantSubMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="1"
+            android:textColor="@color/text_muted"
+            android:textSize="11sp"
+            android:textStyle="italic"
+            tools:text="Every 4d" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnWaterNow"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_rounded_green"
+            android:drawableStart="@drawable/ic_water_drop_white"
+            android:drawablePadding="5dp"
+            android:elevation="0dp"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:stateListAnimator="@null"
+            android:text="@string/btn_water"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</FrameLayout>

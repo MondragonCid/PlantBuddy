@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/lightbox_backdrop"
+    android:padding="20dp">
+
+    <!-- Header -->
+    <LinearLayout
+        android:id="@+id/llCompareHeader"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="12dp"
+        android:orientation="vertical"
+        app:layout_constraintBottom_toBottomOf="@+id/btnCloseCompare"
+        app:layout_constraintEnd_toStartOf="@+id/btnCloseCompare"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/btnCloseCompare">
+
+        <TextView
+            android:id="@+id/tvComparePlantName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            tools:text="Monstera Deliciosa" />
+
+        <TextView
+            android:id="@+id/tvCompareGrowthSpan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="serif"
+            android:textColor="@color/text_white_muted"
+            android:textSize="12.5sp"
+            android:textStyle="italic"
+            tools:text="23 days of growth · Drag slider to compare" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnCloseCompare"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_auth_circle_button"
+        android:contentDescription="@string/content_desc_close_viewer"
+        android:padding="13dp"
+        android:src="@drawable/ic_close"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/dark_forest" />
+
+    <!-- Interactive Split-Screen Photo Stage -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cvCompareStage"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginVertical="18dp"
+        app:cardBackgroundColor="@color/surface_plant_placeholder"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:layout_constraintBottom_toTopOf="@+id/llCompareFooter"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/btnCloseCompare"
+        app:strokeColor="@color/glass_card_outer_border"
+        app:strokeWidth="1dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <com.system.plantbuddy.ui.BeforeAfterCompareView
+                android:id="@+id/beforeAfterCompareView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/tvCompareBeforeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_specimen_stamp_dark"
+                android:letterSpacing="0.06"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/white"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                tools:text="DAY 1 · BEFORE" />
+
+            <TextView
+                android:id="@+id/tvCompareLatestBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_specimen_stamp_emerald"
+                android:letterSpacing="0.06"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textColor="@color/white"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                tools:text="DAY 24 · LATEST" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Caption Summary + Accessible Scrubber Bar -->
+    <LinearLayout
+        android:id="@+id/llCompareFooter"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_auth_frosted_card"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/tvCompareOriginCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="2"
+            android:textColor="@color/text_muted"
+            android:textSize="12.5sp"
+            android:textStyle="italic"
+            tools:text="Day 1: Young 3-leaf cutting from the plant market" />
+
+        <TextView
+            android:id="@+id/tvCompareLatestCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="2"
+            android:textColor="@color/dark_forest"
+            android:textSize="13sp"
+            android:textStyle="italic"
+            tools:text="Day 24: First fenestrated leaf finally unfurling" />
+
+        <SeekBar
+            android:id="@+id/seekBarCompare"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:max="90"
+            android:progress="45"
+            android:progressTint="@color/brand_green"
+            android:thumbTint="@color/brand_green" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

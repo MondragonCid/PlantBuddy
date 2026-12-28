@@ -21,6 +21,7 @@ import com.system.plantbuddy.ui.PlantImageLoader
 class TimelineCollectionAdapter(
     private val onCheckInClick: (Plant) -> Unit,
     private val onOpenDetailClick: (Plant) -> Unit,
+    private val onCompareClick: (PlantTimelineSummary) -> Unit = {},
 ) : RecyclerView.Adapter<TimelineCollectionAdapter.TimelineViewHolder>() {
 
     private var summaries: List<PlantTimelineSummary> = emptyList()
@@ -28,6 +29,7 @@ class TimelineCollectionAdapter(
     class TimelineViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvPlantName: TextView = view.findViewById(R.id.tvTimelinePlantName)
         val tvMeta: TextView = view.findViewById(R.id.tvTimelineMeta)
+        val btnCompare: View = view.findViewById(R.id.btnTimelineCompare)
         val btnCheckIn: TextView = view.findViewById(R.id.btnTimelineCheckIn)
         val llDiptychMat: View = view.findViewById(R.id.llDiptychMat)
         val ivOriginPhoto: ImageView = view.findViewById(R.id.ivOriginPhoto)
@@ -132,12 +134,28 @@ class TimelineCollectionAdapter(
             holder.llQuoteStrip.visibility = View.GONE
         }
 
+        val canCompare = (summary.totalSnapshots >= 2) && (origin != null) && (latest != null)
+        holder.btnCompare.visibility = if (canCompare) View.VISIBLE else View.GONE
+
         holder.itemView.setOnClickListener {
             val pos = holder.bindingAdapterPosition
             if (pos != RecyclerView.NO_POSITION) {
                 onOpenDetailClick(summaries[pos].plant)
             }
         }
+        val compareAction = View.OnClickListener {
+            val pos = holder.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION) {
+                val target = summaries[pos]
+                if ((target.totalSnapshots >= 2) && (target.originPhoto != null) && (target.latestPhoto != null)) {
+                    onCompareClick(target)
+                } else {
+                    onOpenDetailClick(target.plant)
+                }
+            }
+        }
+        holder.btnCompare.setOnClickListener(compareAction)
+        holder.llDiptychMat.setOnClickListener(compareAction)
         val checkInAction = View.OnClickListener {
             val pos = holder.bindingAdapterPosition
             if (pos != RecyclerView.NO_POSITION) {

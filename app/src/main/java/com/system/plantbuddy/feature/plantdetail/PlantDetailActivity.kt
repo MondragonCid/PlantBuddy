@@ -3,12 +3,13 @@ package com.system.plantbuddy.feature.plantdetail
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.Editable
-import android.text.InputFilter
 import android.text.TextWatcher
+import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -24,6 +25,8 @@ import androidx.core.widget.ImageViewCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
@@ -39,11 +42,14 @@ import com.system.plantbuddy.ui.PhotoCheckInSheetController
 import com.system.plantbuddy.ui.PlantImageLoader
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
+import com.system.plantbuddy.ui.glass.GlassMotion
 import com.system.plantbuddy.ui.hideKeyboard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 
 class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
@@ -71,13 +77,19 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var tvStatusText: TextView
     private lateinit var tvIntervalValue: TextView
     private lateinit var tvLastWateredValue: TextView
+    private lateinit var tvDetailJournalStatValue: TextView
     private lateinit var btnPrimaryWater: Button
+    private lateinit var flJournalPhotoFrame: View
+    private lateinit var ivJournalPhoto: ImageView
+    private lateinit var tvJournalWordCount: TextView
     private lateinit var btnQuickEditNote: TextView
     private lateinit var tvDetailDescription: TextView
+    private lateinit var btnExpandJournal: TextView
     private lateinit var cvDetailRhythmCard: View
     private lateinit var tvPhotoReminderStatus: TextView
     private lateinit var tvCustomRhythmBadge: TextView
     private lateinit var detailRhythmChips: List<Pair<Int, TextView>>
+    private lateinit var btnCompareGrowth: View
     private lateinit var btnSnapTimelinePhoto: Button
     private lateinit var llTimelineEmpty: View
     private lateinit var rvTimelineSnapshots: RecyclerView
@@ -95,6 +107,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private var latestState: PlantDetailUiState? = null
     private var lastRenderedImageUri: String? = null
     private var isBindingState: Boolean = false
+    private var isJournalExpanded: Boolean = false
+    private var activeJournalSheet: BottomSheetDialog? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickRunnable = object : Runnable {
@@ -177,6 +191,12 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(tickRunnable)
+    }
+
+    override fun onDestroy() {
+        activeJournalSheet?.dismiss()
+        activeJournalSheet = null
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -341,12 +361,18 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         tvStatusText = findViewById(R.id.tvDetailStatusText)
         tvIntervalValue = findViewById(R.id.tvDetailIntervalValue)
         tvLastWateredValue = findViewById(R.id.tvDetailLastWateredValue)
+        tvDetailJournalStatValue = findViewById(R.id.tvDetailJournalStatValue)
         btnPrimaryWater = findViewById(R.id.btnPrimaryWaterAction)
+        flJournalPhotoFrame = findViewById(R.id.flJournalPhotoFrame)
+        ivJournalPhoto = findViewById(R.id.ivJournalPhoto)
+        tvJournalWordCount = findViewById(R.id.tvJournalWordCount)
         btnQuickEditNote = findViewById(R.id.btnQuickEditNote)
         tvDetailDescription = findViewById(R.id.tvDetailDescription)
+        btnExpandJournal = findViewById(R.id.btnExpandJournal)
         cvDetailRhythmCard = findViewById(R.id.cvDetailRhythmCard)
         tvPhotoReminderStatus = findViewById(R.id.tvPhotoReminderStatus)
         tvCustomRhythmBadge = findViewById(R.id.tvCustomRhythmBadge)
+        btnCompareGrowth = findViewById(R.id.btnCompareGrowth)
         btnSnapTimelinePhoto = findViewById(R.id.btnSnapTimelinePhoto)
         llTimelineEmpty = findViewById(R.id.llTimelineEmpty)
         rvTimelineSnapshots = findViewById(R.id.rvTimelineSnapshots)
@@ -388,9 +414,29 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnEdit.setOnClickListener { presenter.onEditClicked() }
         btnDelete.setOnClickListener { presenter.onDeleteClicked() }
         btnPrimaryWater.setOnClickListener { presenter.onPrimaryWaterActionClicked() }
-        btnQuickEditNote.setOnClickListener { showQuickEditNoteDialog() }
+        btnQuickEditNote.setOnClickListener { showFieldJournalSheet() }
+        btnExpandJournal.setOnClickListener {
+            isJournalExpanded = !isJournalExpanded
+            latestState?.let { renderJournalSection(it) }
+        }
+        btnCompareGrowth.setOnClickListener {
+            val state = latestState ?: return@setOnClickListener
+            if (state.timelineEntries.size >= 2) {
+                PhotoCheckInSheetController.showGrowthCompareDialog(
+                    context = this,
+                    plantName = state.plantName,
+                    originPhoto = state.timelineEntries.last(),
+                    latestPhoto = state.timelineEntries.first(),
+                )
+            }
+        }
         btnSnapTimelinePhoto.setOnClickListener { openCheckInSheet() }
         llTimelineEmpty.setOnClickListener { openCheckInSheet() }
+
+        GlassMotion.attachSpringPress(btnPrimaryWater)
+        GlassMotion.attachSpringPress(btnQuickEditNote)
+        GlassMotion.attachSpringPress(btnCompareGrowth)
+        GlassMotion.attachSpringPress(btnSnapTimelinePhoto)
 
         detailRhythmChips.forEach { (days, chip) ->
             chip.setOnClickListener {
@@ -417,6 +463,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             }
         }
         flPhotoRing.setOnClickListener(openGalleryForEdit)
+        flJournalPhotoFrame.setOnClickListener(openGalleryForEdit)
         btnReplacePhoto.setOnClickListener(openGalleryForEdit)
         btnRemovePhoto.setOnClickListener { presenter.onRemovePhotoClicked() }
 
@@ -476,33 +523,75 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         }
     }
 
-    private fun showQuickEditNoteDialog() {
+    private fun showFieldJournalSheet() {
         val state = latestState ?: return
-        val paddingPx = (20 * resources.displayMetrics.density).toInt()
-        val input = EditText(this).apply {
-            setText(state.description)
-            setSelection(text?.length ?: 0)
-            hint = getString(R.string.dialog_edit_note_hint)
-            setBackgroundResource(R.drawable.bg_input_field)
-            setPadding(paddingPx, paddingPx / 2, paddingPx, paddingPx / 2)
-            minLines = 3
-            maxLines = 6
-            filters = arrayOf(InputFilter.LengthFilter(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH))
-            setTextColor(ContextCompat.getColor(this@PlantDetailActivity, R.color.dark_forest))
-            setHintTextColor(ContextCompat.getColor(this@PlantDetailActivity, R.color.text_hint))
+        activeJournalSheet?.dismiss()
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_field_journal, null)
+        sheet.setContentView(view)
+        (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        val ivPhoto = view.findViewById<ImageView>(R.id.ivJournalSheetPhoto)
+        val tvSheetTitle = view.findViewById<TextView>(R.id.tvJournalSheetTitle)
+        val tvWordCount = view.findViewById<TextView>(R.id.tvJournalSheetWordCount)
+        val btnClose = view.findViewById<View>(R.id.btnCloseJournalSheet)
+        val btnInsertDate = view.findViewById<TextView>(R.id.btnInsertJournalDate)
+        val etInput = view.findViewById<EditText>(R.id.etJournalSheetInput)
+        val btnSave = view.findViewById<Button>(R.id.btnSaveJournalSheet)
+
+        GlassMotion.attachSpringPress(btnClose)
+        GlassMotion.attachSpringPress(btnInsertDate)
+        GlassMotion.attachSpringPress(btnSave)
+
+        val thumbPx = (JOURNAL_THUMB_SIZE_DP * resources.displayMetrics.density).toInt()
+        PlantImageLoader.loadThumbnail(ivPhoto, state.imageUri, thumbPx)
+        tvSheetTitle.text = state.plantName
+
+        val todayShort = SimpleDateFormat("MMM d", Locale.getDefault()).format(Date())
+        btnInsertDate.text = getString(R.string.journal_insert_date, todayShort)
+
+        fun updateLiveWordCount(text: String) {
+            tvWordCount.text = getString(R.string.journal_open_meta, formatWordCount(text))
         }
-        val container = android.widget.FrameLayout(this).apply {
-            setPadding(paddingPx, paddingPx / 2, paddingPx, 0)
-            addView(input)
+
+        etInput.setText(state.description)
+        etInput.setSelection(etInput.text?.length ?: 0)
+        updateLiveWordCount(state.description)
+
+        etInput.addTextChangedListener(
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    updateLiveWordCount(s?.toString().orEmpty())
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            },
+        )
+
+        btnInsertDate.setOnClickListener {
+            val editable = etInput.text ?: return@setOnClickListener
+            val start = etInput.selectionStart.coerceAtLeast(0).coerceAtMost(editable.length)
+            val needsBreak = (start > 0) && (editable[start - 1] != '\n')
+            val prefix = if (needsBreak) "\n\n$todayShort — " else "$todayShort — "
+            editable.insert(start, prefix)
+            etInput.setSelection((start + prefix.length).coerceAtMost(editable.length))
+            etInput.requestFocus()
         }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.dialog_edit_note_title)
-            .setView(container)
-            .setNegativeButton(R.string.btn_cancel, null)
-            .setPositiveButton(R.string.btn_save_changes) { _, _ ->
-                presenter.onQuickSaveDescription(input.text?.toString().orEmpty())
-            }
-            .show()
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+        btnSave.setOnClickListener {
+            hideKeyboard(etInput)
+            presenter.onQuickSaveDescription(etInput.text?.toString().orEmpty())
+            sheet.dismiss()
+        }
+
+        activeJournalSheet = sheet
+        sheet.setOnDismissListener {
+            if (activeJournalSheet === sheet) activeJournalSheet = null
+        }
+        sheet.show()
     }
 
     private fun restoreDraftIfSaved(savedInstanceState: Bundle?) {
@@ -547,8 +636,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private fun renderPhotoIfChanged(uriString: String) {
         if (uriString == lastRenderedImageUri) return
         lastRenderedImageUri = uriString
-        val targetSizePx = (HERO_PHOTO_SIZE_DP * resources.displayMetrics.density).toInt()
-        PlantImageLoader.loadThumbnail(ivPlantPhoto, uriString, targetSizePx)
+        val heroPx = (HERO_PHOTO_SIZE_DP * resources.displayMetrics.density).toInt()
+        val thumbPx = (JOURNAL_THUMB_SIZE_DP * resources.displayMetrics.density).toInt()
+        PlantImageLoader.loadThumbnail(ivPlantPhoto, uriString, heroPx)
+        PlantImageLoader.loadThumbnail(ivJournalPhoto, uriString, thumbPx)
     }
 
     private fun renderViewContent(state: PlantDetailUiState) {
@@ -598,23 +689,15 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
 
         renderPrimaryWaterAction(state.primaryAction, state.isMutating)
 
-        // Field Notes
-        if (state.description.isNotBlank()) {
-            tvDetailDescription.text = state.description
-            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.dark_forest))
-            btnQuickEditNote.setText(R.string.btn_edit_note)
-        } else {
-            tvDetailDescription.setText(R.string.empty_field_notes)
-            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
-            btnQuickEditNote.setText(R.string.btn_add_note)
-        }
-        btnQuickEditNote.isEnabled = !state.isMutating
+        // Field Journal
+        renderJournalSection(state)
 
         // Growth Check-In Rhythm
         renderRhythmSection(state)
 
         // Growth Timeline
         btnSnapTimelinePhoto.isEnabled = !state.isMutating
+        btnCompareGrowth.visibility = if (state.timelineEntries.size >= 2) View.VISIBLE else View.GONE
         if (state.timelineEntries.isEmpty()) {
             llTimelineEmpty.visibility = View.VISIBLE
             rvTimelineSnapshots.visibility = View.GONE
@@ -624,6 +707,44 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             rvTimelineSnapshots.visibility = View.VISIBLE
             snapshotAdapter.updateData(state.timelineEntries)
         }
+    }
+
+    private fun renderJournalSection(state: PlantDetailUiState) {
+        val wordLabel = formatWordCount(state.description)
+        tvDetailJournalStatValue.text = wordLabel
+        tvJournalWordCount.text = getString(R.string.journal_open_meta, wordLabel)
+
+        if (state.description.isNotBlank()) {
+            tvDetailDescription.text = state.description
+            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.dark_forest))
+            btnQuickEditNote.setText(R.string.journal_btn_write)
+            val isLong = (state.description.length > JOURNAL_COLLAPSE_THRESHOLD) ||
+                (state.description.count { it == '\n' } >= JOURNAL_PREVIEW_MAX_LINES)
+            if (isLong) {
+                btnExpandJournal.visibility = View.VISIBLE
+                tvDetailDescription.maxLines =
+                    if (isJournalExpanded) Int.MAX_VALUE else JOURNAL_PREVIEW_MAX_LINES
+                btnExpandJournal.setText(
+                    if (isJournalExpanded) R.string.journal_show_less else R.string.journal_read_more,
+                )
+            } else {
+                btnExpandJournal.visibility = View.GONE
+                tvDetailDescription.maxLines = Int.MAX_VALUE
+            }
+        } else {
+            tvDetailDescription.setText(R.string.empty_field_notes)
+            tvDetailDescription.setTextColor(ContextCompat.getColor(this, R.color.text_muted))
+            tvDetailDescription.maxLines = Int.MAX_VALUE
+            btnExpandJournal.visibility = View.GONE
+            btnQuickEditNote.setText(R.string.journal_btn_write)
+        }
+        btnQuickEditNote.isEnabled = !state.isMutating
+    }
+
+    private fun formatWordCount(text: String): String = when (val words = GrowthTimelineFormatter.countWords(text)) {
+        0 -> getString(R.string.journal_word_count_empty)
+        1 -> getString(R.string.journal_word_count_single)
+        else -> getString(R.string.journal_word_count, words)
     }
 
     private fun renderRhythmSection(state: PlantDetailUiState) {
@@ -771,7 +892,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         private const val KEY_DRAFT_PHOTO_MODE = "key_draft_photo_mode"
         private const val KEY_DRAFT_REPLACED_URI = "key_draft_replaced_uri"
         private const val TICK_INTERVAL_MS = 1_000L
-        private const val HERO_PHOTO_SIZE_DP = 176
+        private const val HERO_PHOTO_SIZE_DP = 440
+        private const val JOURNAL_THUMB_SIZE_DP = 112
+        private const val JOURNAL_COLLAPSE_THRESHOLD = 220
+        private const val JOURNAL_PREVIEW_MAX_LINES = 6
         private const val ALPHA_ENABLED = 1.0f
         private const val ALPHA_DISABLED_BUTTON = 0.7f
         private const val ALPHA_DISABLED_ICON = 0.4f
