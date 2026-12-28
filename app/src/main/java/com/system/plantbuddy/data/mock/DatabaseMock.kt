@@ -87,6 +87,8 @@ object DatabaseMock {
 
     fun getCurrentUserId(): String = currentUserEmail.ifBlank { "local-user" }
 
+    fun getCurrentUserEmail(): String? = currentUserEmail.ifBlank { null }
+
     fun getSuggestedDisplayName(): String =
         GardenCircleValidator.deriveDisplayNameFromEmail(currentUserEmail)
 

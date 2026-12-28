@@ -5,10 +5,14 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.AppPreferences
 import com.system.plantbuddy.feature.dashboard.DashboardActivity
 
 class PhotoReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!AppPreferences.isPhotoRemindersEnabled(context)) {
+            return
+        }
         postPlantNotification(context, intent, NOTIFICATION_CONFIG)
     }
 

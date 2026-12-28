@@ -24,6 +24,7 @@ interface AuthRepository {
     suspend fun hasActiveSession(): Boolean
     suspend fun signOut()
     suspend fun getCurrentUserId(): String = "local-user"
+    suspend fun getCurrentUserEmail(): String? = null
     suspend fun getSuggestedDisplayName(): String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
 
 }
@@ -61,6 +62,8 @@ class MockAuthRepository : AuthRepository {
     }
 
     override suspend fun getCurrentUserId(): String = DatabaseMock.getCurrentUserId()
+
+    override suspend fun getCurrentUserEmail(): String? = DatabaseMock.getCurrentUserEmail()
 
     override suspend fun getSuggestedDisplayName(): String = DatabaseMock.getSuggestedDisplayName()
 }

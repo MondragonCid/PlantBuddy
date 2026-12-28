@@ -56,7 +56,7 @@
         android:textColor="@color/dark_forest"
         android:textSize="30sp"
         android:textStyle="bold"
-        app:layout_constraintEnd_toStartOf="@+id/btnLogout"
+        app:layout_constraintEnd_toStartOf="@+id/btnSettings"
         app:layout_constraintStart_toEndOf="@+id/ivHeaderLogo"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -75,28 +75,21 @@
         android:textColor="@color/text_muted"
         android:textSize="13sp"
         android:textStyle="italic"
-        app:layout_constraintEnd_toStartOf="@+id/btnLogout"
+        app:layout_constraintEnd_toStartOf="@+id/btnSettings"
         app:layout_constraintStart_toEndOf="@+id/ivHeaderLogo"
         app:layout_constraintTop_toBottomOf="@+id/tvHeader" />
 
-    <!-- Matte Logout pill -->
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/btnLogout"
-        android:layout_width="wrap_content"
-        android:layout_height="40dp"
+    <!-- Matte Settings gear button -->
+    <ImageButton
+        android:id="@+id/btnSettings"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
         android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_rounded_white"
-        android:drawableStart="@drawable/ic_logout"
-        android:drawablePadding="6dp"
-        android:elevation="0dp"
-        android:minWidth="0dp"
-        android:paddingHorizontal="14dp"
-        android:stateListAnimator="@null"
-        android:text="@string/btn_logout"
-        android:textAllCaps="false"
-        android:textColor="@color/dark_forest"
-        android:textSize="12.5sp"
-        android:textStyle="bold"
+        android:background="@drawable/bg_light_circle_button"
+        android:contentDescription="@string/content_desc_settings"
+        android:padding="10dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_settings"
         app:layout_constraintBottom_toBottomOf="@+id/tvHeaderSubtitle"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/tvHeader" />

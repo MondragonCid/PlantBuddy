@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.AppPreferences
 
 class WateringReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!AppPreferences.isWateringRemindersEnabled(context)) {
+            return
+        }
         postPlantNotification(context, intent, NOTIFICATION_CONFIG)
     }
 

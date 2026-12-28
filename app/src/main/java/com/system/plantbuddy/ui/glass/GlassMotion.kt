@@ -5,6 +5,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.OvershootInterpolator
+import com.system.plantbuddy.data.AppPreferences
 
 /**
  * Lightweight iOS-inspired tactile press physics for Liquid Glass controls and cards.
@@ -22,7 +23,7 @@ object GlassMotion {
         view.setOnTouchListener { target, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (withHaptic) {
+                    if (withHaptic && AppPreferences.isHapticsEnabled(target.context)) {
                         target.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                     }
                     target.animate()

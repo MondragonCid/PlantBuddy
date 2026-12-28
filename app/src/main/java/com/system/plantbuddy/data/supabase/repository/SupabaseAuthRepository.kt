@@ -95,6 +95,15 @@ class SupabaseAuthRepository(
         client.requireAuthenticatedUserId()
     }
 
+    override suspend fun getCurrentUserEmail(): String? = withContext(Dispatchers.IO) {
+        try {
+            client.auth.awaitInitialization()
+            client.auth.currentUserOrNull()?.email?.takeIf { it.isNotBlank() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override suspend fun getSuggestedDisplayName(): String = withContext(Dispatchers.IO) {
         try {
             client.auth.awaitInitialization()

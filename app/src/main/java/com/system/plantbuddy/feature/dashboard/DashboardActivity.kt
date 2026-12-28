@@ -5,10 +5,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -28,7 +30,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.system.plantbuddy.BuildConfig
 import com.system.plantbuddy.R
+import com.system.plantbuddy.data.AppPreferences
 import com.system.plantbuddy.data.RepositoryProvider
 import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
@@ -48,6 +54,7 @@ import com.system.plantbuddy.ui.configureEdgeToEdge
 import com.system.plantbuddy.ui.glass.GlassMotion
 import com.system.plantbuddy.ui.hideKeyboard
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DashboardActivity : AppCompatActivity(), DashboardContract.View {
@@ -101,6 +108,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
     private var pendingThumbnailRefresh = false
     private var isLoggingOut = false
     private var activeCircleSheet: BottomSheetDialog? = null
+    private var activeSettingsSheet: BottomSheetDialog? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val refreshRunnable = object : Runnable {
@@ -160,7 +168,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         etSearch = findViewById(R.id.etSearch)
         btnClearSearch = findViewById(R.id.btnClearSearch)
         btnAddPlant = findViewById(R.id.btnAddPlant)
-        val btnLogout = findViewById<Button>(R.id.btnLogout)
+        val btnSettings = findViewById<View>(R.id.btnSettings)
 
         rvPlants.applyImeBottomPadding()
         rvTimelines.applyImeBottomPadding()
@@ -202,7 +210,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         GlassMotion.attachSpringPress(tabTimelines)
         GlassMotion.attachSpringPress(tabCircles)
         GlassMotion.attachSpringPress(btnAddPlant)
-        GlassMotion.attachSpringPress(btnLogout)
+        GlassMotion.attachSpringPress(btnSettings)
         GlassMotion.attachSpringPress(findViewById(R.id.btnCreateCircle))
         GlassMotion.attachSpringPress(findViewById(R.id.btnJoinCircle))
 
@@ -214,11 +222,8 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
             }
         }
 
-        btnLogout.setOnClickListener {
-            if (!isLoggingOut) {
-                isLoggingOut = true
-                presenter.logout()
-            }
+        btnSettings.setOnClickListener {
+            showSettingsSheet()
         }
 
         btnClearSearch.setOnClickListener {
@@ -252,11 +257,28 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         renderTabChrome()
         requestNotificationPermissionIfNeeded()
         handleNotificationIntent(intent)
+
+        if (savedInstanceState?.getBoolean(KEY_SETTINGS_OPEN, false) == true) {
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed) {
+                    showSettingsSheet()
+                }
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_ACTIVE_TAB, activeTab.name)
+        outState.putBoolean(KEY_SETTINGS_OPEN, activeSettingsSheet?.isShowing == true)
+    }
+
+    override fun onDestroy() {
+        activeSettingsSheet?.dismiss()
+        activeSettingsSheet = null
+        activeCircleSheet?.dismiss()
+        activeCircleSheet = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -463,6 +485,176 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         sheet.show()
     }
 
+    private fun showSettingsSheet() {
+        activeSettingsSheet?.dismiss()
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_settings, null)
+        sheet.setContentView(view)
+        (view.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+
+        val btnClose = view.findViewById<View>(R.id.btnCloseSettings)
+        val tabThemeSystem = view.findViewById<View>(R.id.tabThemeSystem)
+        val tabThemeLight = view.findViewById<View>(R.id.tabThemeLight)
+        val tabThemeDark = view.findViewById<View>(R.id.tabThemeDark)
+        val ivThemeSystemIcon = view.findViewById<ImageView>(R.id.ivThemeSystemIcon)
+        val tvThemeSystemLabel = view.findViewById<TextView>(R.id.tvThemeSystemLabel)
+        val ivThemeLightIcon = view.findViewById<ImageView>(R.id.ivThemeLightIcon)
+        val tvThemeLightLabel = view.findViewById<TextView>(R.id.tvThemeLightLabel)
+        val ivThemeDarkIcon = view.findViewById<ImageView>(R.id.ivThemeDarkIcon)
+        val tvThemeDarkLabel = view.findViewById<TextView>(R.id.tvThemeDarkLabel)
+        val switchWatering = view.findViewById<MaterialSwitch>(R.id.switchWateringReminders)
+        val switchPhoto = view.findViewById<MaterialSwitch>(R.id.switchPhotoReminders)
+        val rowSystemNotifications = view.findViewById<View>(R.id.rowSystemNotifications)
+        val switchHaptics = view.findViewById<MaterialSwitch>(R.id.switchHaptics)
+        val tvAvatar = view.findViewById<TextView>(R.id.tvSettingsAvatar)
+        val tvDisplayName = view.findViewById<TextView>(R.id.tvSettingsDisplayName)
+        val tvEmail = view.findViewById<TextView>(R.id.tvSettingsEmail)
+        val btnSignOut = view.findViewById<View>(R.id.btnSettingsSignOut)
+        val tvVersion = view.findViewById<TextView>(R.id.tvSettingsVersion)
+
+        GlassMotion.attachSpringPress(btnClose)
+        GlassMotion.attachSpringPress(tabThemeSystem)
+        GlassMotion.attachSpringPress(tabThemeLight)
+        GlassMotion.attachSpringPress(tabThemeDark)
+        GlassMotion.attachSpringPress(btnSignOut)
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+
+        val darkInk = ContextCompat.getColor(this, R.color.dark_forest)
+        val mutedInk = ContextCompat.getColor(this, R.color.text_muted)
+        val emerald = ContextCompat.getColor(this, R.color.brand_green)
+
+        fun renderThemeSelection(selected: AppPreferences.ThemeMode) {
+            val isSystem = selected == AppPreferences.ThemeMode.SYSTEM
+            val isLight = selected == AppPreferences.ThemeMode.LIGHT
+            val isDark = selected == AppPreferences.ThemeMode.DARK
+
+            tabThemeSystem.setBackgroundResource(if (isSystem) R.drawable.bg_linen_tab_active else 0)
+            tvThemeSystemLabel.setTextColor(if (isSystem) darkInk else mutedInk)
+            ImageViewCompat.setImageTintList(
+                ivThemeSystemIcon,
+                ColorStateList.valueOf(if (isSystem) emerald else mutedInk),
+            )
+
+            tabThemeLight.setBackgroundResource(if (isLight) R.drawable.bg_linen_tab_active else 0)
+            tvThemeLightLabel.setTextColor(if (isLight) darkInk else mutedInk)
+            ImageViewCompat.setImageTintList(
+                ivThemeLightIcon,
+                ColorStateList.valueOf(if (isLight) emerald else mutedInk),
+            )
+
+            tabThemeDark.setBackgroundResource(if (isDark) R.drawable.bg_linen_tab_active else 0)
+            tvThemeDarkLabel.setTextColor(if (isDark) darkInk else mutedInk)
+            ImageViewCompat.setImageTintList(
+                ivThemeDarkIcon,
+                ColorStateList.valueOf(if (isDark) emerald else mutedInk),
+            )
+        }
+
+        fun onThemePicked(mode: AppPreferences.ThemeMode) {
+            if (AppPreferences.getThemeMode(this) == mode) return
+            renderThemeSelection(mode)
+            AppPreferences.setThemeMode(this, mode)
+        }
+
+        renderThemeSelection(AppPreferences.getThemeMode(this))
+        tabThemeSystem.setOnClickListener { onThemePicked(AppPreferences.ThemeMode.SYSTEM) }
+        tabThemeLight.setOnClickListener { onThemePicked(AppPreferences.ThemeMode.LIGHT) }
+        tabThemeDark.setOnClickListener { onThemePicked(AppPreferences.ThemeMode.DARK) }
+
+        switchWatering.isChecked = AppPreferences.isWateringRemindersEnabled(this)
+        switchWatering.setOnCheckedChangeListener { _, isChecked ->
+            AppPreferences.setWateringRemindersEnabled(this, isChecked)
+        }
+
+        switchPhoto.isChecked = AppPreferences.isPhotoRemindersEnabled(this)
+        switchPhoto.setOnCheckedChangeListener { _, isChecked ->
+            AppPreferences.setPhotoRemindersEnabled(this, isChecked)
+        }
+
+        rowSystemNotifications.setOnClickListener {
+            openSystemNotificationSettings()
+        }
+
+        switchHaptics.isChecked = AppPreferences.isHapticsEnabled(this)
+        switchHaptics.setOnCheckedChangeListener { _, isChecked ->
+            AppPreferences.setHapticsEnabled(this, isChecked)
+        }
+
+        fun bindAccountSummary(displayName: String, email: String?) {
+            val resolvedName = displayName.ifBlank { GardenCircleValidator.DEFAULT_DISPLAY_NAME }
+            val initial = resolvedName.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "P"
+            tvAvatar.text = initial
+            tvDisplayName.text = resolvedName
+            tvEmail.text = email?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.settings_account_local_mode)
+        }
+
+        bindAccountSummary(suggestedDisplayName, null)
+        lifecycleScope.launch {
+            val authRepo = RepositoryProvider.authRepository()
+            val name = authRepo.getSuggestedDisplayName()
+            val email = authRepo.getCurrentUserEmail()
+            if (sheet.isShowing) {
+                bindAccountSummary(name, email)
+            }
+        }
+
+        btnSignOut.setOnClickListener {
+            confirmSignOut(sheet)
+        }
+
+        tvVersion.text = getString(R.string.settings_version_format, BuildConfig.VERSION_NAME)
+
+        activeSettingsSheet = sheet
+        sheet.setOnDismissListener {
+            if (activeSettingsSheet === sheet) activeSettingsSheet = null
+        }
+        sheet.show()
+    }
+
+    private fun openSystemNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+            }
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", packageName, null)
+                    },
+                )
+            } catch (_: Exception) {
+                // Best-effort system shortcut; ignore if ROM blocks Settings intents.
+            }
+        }
+    }
+
+    private fun confirmSignOut(settingsSheet: BottomSheetDialog) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.settings_sign_out_dialog_title)
+            .setMessage(R.string.settings_sign_out_dialog_message)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .setPositiveButton(R.string.settings_btn_sign_out) { _, _ ->
+                if (!isLoggingOut) {
+                    isLoggingOut = true
+                    settingsSheet.dismiss()
+                    presenter.logout()
+                }
+            }
+            .show()
+    }
+
     private fun openCheckInSheet(plant: Plant) {
         photoCheckInController.show(
             plantName = plant.name,
@@ -595,6 +787,7 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         const val EXTRA_OPEN_TIMELINES = "extra_open_timelines"
         const val EXTRA_TARGET_PLANT_ID = "extra_target_plant_id"
         private const val KEY_ACTIVE_TAB = "key_active_tab"
+        private const val KEY_SETTINGS_OPEN = "key_settings_open"
         private const val TICK_INTERVAL_MS = 1000L
     }
 }

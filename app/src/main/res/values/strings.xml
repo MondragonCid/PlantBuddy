@@ -303,4 +303,30 @@
     <string name="err_chat_too_long">Messages can be up to 500 characters.</string>
     <string name="err_chat_send_failed">Unable to send message. Please try again.</string>
     <string name="err_chat_delete_failed">Unable to delete message.</string>
+
+    <!-- Settings Bottom Sheet -->
+    <string name="content_desc_settings">Settings</string>
+    <string name="content_desc_close_settings">Close settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Appearance, reminders &amp; account</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_section_reminders">Reminders</string>
+    <string name="settings_watering_reminders_title">Watering Reminders</string>
+    <string name="settings_watering_reminders_sub">Alerts when a plant is due for water</string>
+    <string name="settings_photo_reminders_title">Photo Check-In Reminders</string>
+    <string name="settings_photo_reminders_sub">Gentle prompts for growth snapshots</string>
+    <string name="settings_system_notifications_title">System Notification Settings</string>
+    <string name="settings_system_notifications_sub">Sound, vibration &amp; Android channels</string>
+    <string name="settings_section_interaction">Interaction</string>
+    <string name="settings_haptics_title">Haptic Feedback</string>
+    <string name="settings_haptics_sub">Subtle vibration on buttons &amp; dock taps</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_account_local_mode">Local device mode</string>
+    <string name="settings_btn_sign_out">Sign Out</string>
+    <string name="settings_sign_out_dialog_title">Sign out of PlantBuddy?</string>
+    <string name="settings_sign_out_dialog_message">You\'ll be returned to the login screen. Your synced plants stay safely saved in your account.</string>
+    <string name="settings_version_format">PlantBuddy v%1$s</string>
 </resources>
