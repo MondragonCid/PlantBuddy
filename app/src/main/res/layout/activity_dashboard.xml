@@ -307,7 +307,7 @@
             android:layout_height="60dp"
             android:layout_weight="1"
             android:background="@drawable/bg_liquid_glass_dock"
-            android:elevation="4dp"
+            android:elevation="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="5dp">
@@ -438,7 +438,7 @@
             android:layout_marginStart="10dp"
             android:background="@drawable/bg_circle_green_button"
             android:contentDescription="@string/btn_add_plant"
-            android:elevation="4dp"
+            android:elevation="6dp"
             android:gravity="center"
             android:minWidth="0dp"
             android:minHeight="0dp"

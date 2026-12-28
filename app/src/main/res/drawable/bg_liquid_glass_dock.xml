@@ -11,7 +11,7 @@
         </shape>
     </item>
 
-    <!-- Frosted translucent capsule body with soft edge highlight -->
+    <!-- Frosted translucent capsule body with crisp luminous glass rim -->
     <item
         android:bottom="1dp"
         android:left="1dp"
@@ -20,18 +20,18 @@
         <shape android:shape="rectangle">
             <solid android:color="@color/glass_dock_fill" />
             <stroke
-                android:width="1dp"
+                android:width="1.2dp"
                 android:color="@color/glass_card_rim_top" />
             <corners android:radius="999dp" />
         </shape>
     </item>
 
-    <!-- Whisper-soft upper frost sheen -->
+    <!-- Soft upper frosted glass sheen (dock only) -->
     <item
-        android:bottom="30dp"
-        android:left="12dp"
-        android:right="12dp"
-        android:top="2dp">
+        android:bottom="26dp"
+        android:left="6dp"
+        android:right="6dp"
+        android:top="1.5dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
