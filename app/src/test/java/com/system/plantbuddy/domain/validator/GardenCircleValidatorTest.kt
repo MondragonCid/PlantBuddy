@@ -47,4 +47,28 @@ class GardenCircleValidatorTest {
         assertEquals("Gardener", GardenCircleValidator.deriveDisplayNameFromEmail(""))
         assertEquals("Gardener", GardenCircleValidator.deriveDisplayNameFromEmail(null))
     }
+
+    @Test
+    fun sanitizeDisplayName_stripsControlCharsCapsAtMaxAndFallsBack() {
+        assertEquals("Gardener", GardenCircleValidator.sanitizeDisplayName(" \u0000\n\t "))
+        assertEquals("Custom", GardenCircleValidator.sanitizeDisplayName("", fallback = "Custom"))
+        assertEquals("Max Rivera", GardenCircleValidator.sanitizeDisplayName("  Max\u0007   Rivera  "))
+        assertEquals(
+            "a".repeat(GardenCircleValidator.MAX_DISPLAY_NAME_LENGTH),
+            GardenCircleValidator.sanitizeDisplayName("a".repeat(GardenCircleValidator.MAX_DISPLAY_NAME_LENGTH + 10)),
+        )
+        assertEquals(
+            "a".repeat(29),
+            GardenCircleValidator.sanitizeDisplayName("${"a".repeat(29)}   b"),
+        )
+    }
+
+    @Test
+    fun isValidCircleId_delegatesToPlantIdFormatValidation() {
+        assertTrue(GardenCircleValidator.isValidCircleId("circle-123_abc"))
+        assertFalse(GardenCircleValidator.isValidCircleId(null))
+        assertFalse(GardenCircleValidator.isValidCircleId(""))
+        assertFalse(GardenCircleValidator.isValidCircleId("   "))
+        assertFalse(GardenCircleValidator.isValidCircleId("../bad"))
+    }
 }

@@ -32,6 +32,11 @@ data class PlantTimelineSummary(
     val featuredNote: String,
 )
 
+data class TimelineBundle(
+    val summary: PlantTimelineSummary,
+    val entriesNewestFirst: List<AnnotatedPlantPhoto>,
+)
+
 /**
  * Pure-Kotlin domain helpers for Plant Buddy's Growth Timeline & Photo Check-In journal.
  */
@@ -45,13 +50,15 @@ object GrowthTimelineFormatter {
     const val MILLIS_PER_DAY = 86_400_000L
     const val SYNTHETIC_ORIGIN_PREFIX = "origin-"
 
-    val PRESET_INTERVAL_DAYS: List<Int> = listOf(2, 4, 7, 14, 0)
+    private val EXCESSIVE_NEWLINES_REGEX = Regex("\n{3,}")
+
+    private fun cleanFreeformText(raw: String): String =
+        raw.filter { ch -> (ch == '\n') || !ch.isISOControl() }
+            .replace(EXCESSIVE_NEWLINES_REGEX, "\n\n")
+            .trim()
 
     fun sanitizeFreeformText(raw: String, maxLength: Int): String {
-        val cleaned = raw.filter { ch -> (ch == '\n') || !ch.isISOControl() }
-            .replace("\r", "")
-            .replace(Regex("\n{3,}"), "\n\n")
-            .trim()
+        val cleaned = cleanFreeformText(raw)
         return if (maxLength >= 0 && cleaned.length > maxLength) {
             cleaned.take(maxLength).trimEnd()
         } else {
@@ -59,21 +66,17 @@ object GrowthTimelineFormatter {
         }
     }
 
-    fun isDescriptionWithinLimit(raw: String): Boolean {
-        val cleaned = raw.filter { ch -> (ch == '\n') || !ch.isISOControl() }
-            .replace("\r", "")
-            .replace(Regex("\n{3,}"), "\n\n")
-            .trim()
-        return cleaned.length <= MAX_DESCRIPTION_LENGTH
+    fun sanitizeIfWithinLimit(raw: String, maxLength: Int): String? {
+        if (maxLength < 0) return null
+        val cleaned = cleanFreeformText(raw)
+        return if (cleaned.length > maxLength) null else cleaned
     }
 
-    fun isCaptionWithinLimit(raw: String): Boolean {
-        val cleaned = raw.filter { ch -> (ch == '\n') || !ch.isISOControl() }
-            .replace("\r", "")
-            .replace(Regex("\n{3,}"), "\n\n")
-            .trim()
-        return cleaned.length <= MAX_CAPTION_LENGTH
-    }
+    fun isDescriptionWithinLimit(raw: String): Boolean =
+        cleanFreeformText(raw).length <= MAX_DESCRIPTION_LENGTH
+
+    fun isCaptionWithinLimit(raw: String): Boolean =
+        cleanFreeformText(raw).length <= MAX_CAPTION_LENGTH
 
     fun validatePhotoIntervalDays(
         rawInput: String,
@@ -171,11 +174,11 @@ object GrowthTimelineFormatter {
         }.reversed()
     }
 
-    fun buildTimelineSummary(
+    fun buildTimelineBundle(
         plant: Plant,
         storedPhotos: List<PlantPhoto>,
         nowMillis: Long,
-    ): PlantTimelineSummary {
+    ): TimelineBundle {
         val annotatedNewestFirst = buildAnnotatedTimeline(
             plant = plant,
             storedPhotos = storedPhotos,
@@ -200,7 +203,7 @@ object GrowthTimelineFormatter {
         val featuredNote = latest?.photo?.caption?.takeIf { it.isNotBlank() }
             ?: plant.description.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
 
-        return PlantTimelineSummary(
+        val summary = PlantTimelineSummary(
             plant = plant,
             originPhoto = origin,
             latestPhoto = latest,
@@ -209,15 +212,18 @@ object GrowthTimelineFormatter {
             checkInStatus = status,
             featuredNote = featuredNote,
         )
+        return TimelineBundle(
+            summary = summary,
+            entriesNewestFirst = annotatedNewestFirst,
+        )
     }
+
+    fun buildTimelineSummary(
+        plant: Plant,
+        storedPhotos: List<PlantPhoto>,
+        nowMillis: Long,
+    ): PlantTimelineSummary = buildTimelineBundle(plant, storedPhotos, nowMillis).summary
 
     fun isSyntheticOriginId(photoId: String): Boolean =
         photoId.startsWith(SYNTHETIC_ORIGIN_PREFIX)
-
-    fun formatCompactStatus(status: PhotoCheckInStatus): String = when (status) {
-        PhotoCheckInStatus.Disabled -> "Off"
-        PhotoCheckInStatus.NeedsFirstPhoto -> "Add Day 1"
-        PhotoCheckInStatus.DueNow -> "Snapshot due"
-        is PhotoCheckInStatus.Upcoming -> if (status.days > 0L) "${status.days}d" else "${status.hours.coerceAtLeast(1L)}h"
-    }
 }

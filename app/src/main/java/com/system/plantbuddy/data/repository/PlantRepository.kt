@@ -17,8 +17,6 @@ class MockPlantRepository : PlantRepository {
 
     override suspend fun getPlantById(plantId: String): Plant? = DatabaseMock.getPlantById(plantId)
 
-    override suspend fun getSharedPlantById(plantId: String): Plant? = DatabaseMock.getPlantById(plantId)
-
     override suspend fun addPlant(plant: Plant) = DatabaseMock.addPlant(plant)
 
     override suspend fun updatePlant(plant: Plant) = DatabaseMock.updatePlant(plant)

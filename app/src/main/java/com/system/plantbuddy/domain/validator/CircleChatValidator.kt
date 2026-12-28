@@ -17,6 +17,7 @@ object CircleChatValidator {
     const val MAX_PLANT_NAME_LENGTH = 60
     const val DEFAULT_TAGGED_PLANT_BODY = "Shared a plant update"
 
+    private val WHITESPACE_REGEX = Regex("\\s+")
     private val timeOnlyFormatter: DateTimeFormatter =
         DateTimeFormatter.ofPattern("h:mm a", Locale.US)
     private val monthDayTimeFormatter: DateTimeFormatter =
@@ -46,7 +47,7 @@ object CircleChatValidator {
     }
 
     fun sanitizePlantName(rawName: String?): String =
-        rawName.orEmpty().trim().replace(Regex("\\s+"), " ").take(MAX_PLANT_NAME_LENGTH)
+        rawName.orEmpty().trim().replace(WHITESPACE_REGEX, " ").take(MAX_PLANT_NAME_LENGTH)
 
     fun extractSenderInitial(displayName: String): String {
         val firstAlphaNum = displayName.trim().firstOrNull { it.isLetterOrDigit() }

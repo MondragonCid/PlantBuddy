@@ -65,4 +65,26 @@ class CircleChatValidatorTest {
         assertEquals("Dec 20, 7:05 PM", CircleChatValidator.formatTimestamp(earlierSameYear, nowMillis, zone))
         assertEquals("Aug 14, 2025", CircleChatValidator.formatTimestamp(previousYear, nowMillis, zone))
     }
+
+    @Test
+    fun sanitizePlantName_collapsesWhitespaceAndCapsAtMaxLength() {
+        assertEquals("", CircleChatValidator.sanitizePlantName(null))
+        assertEquals("Monstera Deliciosa", CircleChatValidator.sanitizePlantName("  Monstera\t  Deliciosa  "))
+        assertEquals(
+            "a".repeat(CircleChatValidator.MAX_PLANT_NAME_LENGTH),
+            CircleChatValidator.sanitizePlantName("a".repeat(CircleChatValidator.MAX_PLANT_NAME_LENGTH + 15)),
+        )
+    }
+
+    @Test
+    fun formatTimestamp_handlesNonPositiveAndFutureClockSkew() {
+        val zone = ZoneId.of("UTC")
+        assertEquals("", CircleChatValidator.formatTimestamp(0L, 1_000L, zone))
+        assertEquals("", CircleChatValidator.formatTimestamp(-500L, 1_000L, zone))
+
+        val futureMsg = LocalDateTime.of(2026, 12, 22, 16, 45)
+            .atZone(zone).toInstant().toEpochMilli()
+        val slightlyBehindNow = futureMsg - 60_000L
+        assertEquals("4:45 PM", CircleChatValidator.formatTimestamp(futureMsg, slightlyBehindNow, zone))
+    }
 }

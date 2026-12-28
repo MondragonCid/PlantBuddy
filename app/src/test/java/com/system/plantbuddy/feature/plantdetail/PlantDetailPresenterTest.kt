@@ -4,13 +4,14 @@ import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.repository.PlantPhotoStorage
-import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
-import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
 import com.system.plantbuddy.notification.ScheduleResult
-import com.system.plantbuddy.notification.WateringAlarmScheduler
+import com.system.plantbuddy.testutil.FakePhotoReminderScheduler
+import com.system.plantbuddy.testutil.FakePlantPhotoStorage
+import com.system.plantbuddy.testutil.FakePlantRepository
+import com.system.plantbuddy.testutil.FakeWateringScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -30,6 +31,7 @@ class PlantDetailPresenterTest {
         val notices = mutableListOf<PlantDetailNotice>()
         val errors = mutableListOf<PlantDetailError>()
         var deleteDialogPlantName: String? = null
+        var deleteSnapshotConfirmation: Pair<String, Long>? = null
         var navigatedToLogin = false
         var closed = false
 
@@ -49,56 +51,16 @@ class PlantDetailPresenterTest {
             deleteDialogPlantName = plantName
         }
 
+        override fun showDeleteSnapshotConfirmation(photoId: String, dayNumber: Long) {
+            deleteSnapshotConfirmation = photoId to dayNumber
+        }
+
         override fun navigateToLogin() {
             navigatedToLogin = true
         }
 
         override fun closeScreen() {
             closed = true
-        }
-    }
-
-    private class FakeScheduler(
-        private val scheduleResult: ScheduleResult = ScheduleResult.EXACT,
-    ) : WateringAlarmScheduler {
-        val scheduledPlants = mutableListOf<Plant>()
-        val cancelledIds = mutableListOf<String>()
-        var cancelAllCount = 0
-
-        override fun schedule(plant: Plant): ScheduleResult {
-            scheduledPlants.add(plant)
-            return scheduleResult
-        }
-
-        override fun cancel(plantId: String) {
-            cancelledIds.add(plantId)
-        }
-
-        override fun cancelAll() {
-            cancelAllCount++
-        }
-    }
-
-    private class FakePhotoStorage(
-        override val isCloudStorage: Boolean = true,
-        private val uploadedRef: String? = "supabase-storage://plant-photos/user-1/p1.jpg",
-        private val throwOnUpload: Boolean = false,
-    ) : PlantPhotoStorage {
-        var uploadCount = 0
-        val deletedRefs = mutableListOf<String>()
-
-        override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String? {
-            uploadCount++
-            if (throwOnUpload) {
-                throw RuntimeException("Upload error")
-            }
-            return uploadedRef
-        }
-
-        override suspend fun downloadPlantPhoto(storageRef: String): ByteArray? = null
-
-        override suspend fun deletePlantPhoto(storageRef: String) {
-            deletedRefs.add(storageRef)
         }
     }
 
@@ -113,7 +75,7 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(plant)
 
         val validView = FakeDetailView()
-        val presenter = PlantDetailPresenter(validView, FakeScheduler(), this, clock = { 10_000_000L })
+        val presenter = PlantDetailPresenter(validView, FakeWateringScheduler(), this, clock = { 10_000_000L })
         presenter.loadPlant("p1")
         advanceUntilIdle()
 
@@ -122,12 +84,12 @@ class PlantDetailPresenterTest {
         assertFalse(validView.closed)
 
         val malformedView = FakeDetailView()
-        PlantDetailPresenter(malformedView, FakeScheduler(), this).loadPlant("../bad")
+        PlantDetailPresenter(malformedView, FakeWateringScheduler(), this).loadPlant("../bad")
         assertEquals(listOf(PlantDetailError.PLANT_NOT_FOUND), malformedView.errors)
         assertTrue(malformedView.closed)
 
         val missingView = FakeDetailView()
-        PlantDetailPresenter(missingView, FakeScheduler(), this).loadPlant("missing-id")
+        PlantDetailPresenter(missingView, FakeWateringScheduler(), this).loadPlant("missing-id")
         advanceUntilIdle()
         assertEquals(listOf(PlantDetailError.PLANT_NOT_FOUND), missingView.errors)
         assertTrue(missingView.closed)
@@ -139,7 +101,7 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(plant)
 
         val view = FakeDetailView()
-        val presenter = PlantDetailPresenter(view, FakeScheduler(), this, clock = { 10_000_000L })
+        val presenter = PlantDetailPresenter(view, FakeWateringScheduler(), this, clock = { 10_000_000L })
         presenter.loadPlant("p1")
         advanceUntilIdle()
 
@@ -161,7 +123,7 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(plant)
 
         val view = FakeDetailView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = PlantDetailPresenter(view, scheduler, this, clock = { now })
         presenter.loadPlant("p1")
         advanceUntilIdle()
@@ -187,7 +149,7 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(plantWithHistory)
         DatabaseMock.addPlant(plantWithoutHistory)
 
-        val scheduler1 = FakeScheduler()
+        val scheduler1 = FakeWateringScheduler()
         val presenter1 = PlantDetailPresenter(FakeDetailView(), scheduler1, this, clock = { now })
         presenter1.loadPlant("p1")
         advanceUntilIdle()
@@ -200,7 +162,7 @@ class PlantDetailPresenterTest {
         assertEquals(expectedPastDeadline, updated1.nextWateringTimeMillis)
         assertEquals(listOf("p1"), scheduler1.cancelledIds)
 
-        val scheduler2 = FakeScheduler(ScheduleResult.INEXACT_FALLBACK)
+        val scheduler2 = FakeWateringScheduler(ScheduleResult.INEXACT_FALLBACK)
         val view2 = FakeDetailView()
         val presenter2 = PlantDetailPresenter(view2, scheduler2, this, clock = { now })
         presenter2.loadPlant("p2")
@@ -222,10 +184,10 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(Plant("p1", "Fern", photoRef, 20_000_000L, 60))
 
         val evictedUris = mutableListOf<String>()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true, uploadedRef = photoRef)
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true, uploadedRef = photoRef)
         val presenter = PlantDetailPresenter(
             view = FakeDetailView(),
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             photoCacheEvictor = { uri -> evictedUris.add(uri) },
@@ -252,10 +214,10 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(Plant("p1", "Fern", photoRef, 20_000_000L, 60))
 
         val evictedUris = mutableListOf<String>()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true)
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true)
         val presenter = PlantDetailPresenter(
             view = FakeDetailView(),
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             photoCacheEvictor = { uri -> evictedUris.add(uri) },
@@ -278,10 +240,10 @@ class PlantDetailPresenterTest {
     fun saveEdit_validatesNameIntervalAndPhotoSizeAndUploadFailures() = runTest {
         DatabaseMock.addPlant(Plant("p1", "Fern", "", 20_000_000L, 60))
         val view = FakeDetailView()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true, throwOnUpload = true)
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true, throwOnUpload = true)
         val presenter = PlantDetailPresenter(
             view = view,
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             clock = { 10_000_000L },
@@ -330,7 +292,7 @@ class PlantDetailPresenterTest {
         DatabaseMock.addPlant(Plant("p1", "Aloe", "", oldDeadline, 60))
 
         val view = FakeDetailView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = PlantDetailPresenter(view, scheduler, this, clock = { now })
         presenter.loadPlant("p1")
         advanceUntilIdle()
@@ -361,19 +323,15 @@ class PlantDetailPresenterTest {
         val photoRef = "supabase-storage://plant-photos/user-1/p1.jpg"
         val plant = Plant("p1", "Aloe", photoRef, 20_000_000L, 60)
         var shouldFailDelete = true
-        val failingRepo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> = listOf(plant)
-            override suspend fun getPlantById(plantId: String): Plant? =
-                if (plantId == plant.id) plant else null
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) = Unit
-            override suspend fun deletePlant(plantId: String) {
+        val failingRepo = FakePlantRepository(
+            initialPlants = listOf(plant),
+            onDeletePlant = {
                 if (shouldFailDelete) throw RuntimeException("DB error")
-            }
-        }
+            },
+        )
         val view = FakeDetailView()
-        val scheduler = FakeScheduler()
-        val photoStorage = FakePhotoStorage()
+        val scheduler = FakeWateringScheduler()
+        val photoStorage = FakePlantPhotoStorage()
         val evictedUris = mutableListOf<String>()
         val presenter = PlantDetailPresenter(
             view = view,
@@ -411,25 +369,14 @@ class PlantDetailPresenterTest {
         val plant = Plant("p1", "Basil", "", 5_000_000L, 60)
         val updateGate = CompletableDeferred<Unit>()
         val deleteGate = CompletableDeferred<Unit>()
-        var updateCalls = 0
-        var deleteCalls = 0
-        val repo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> = listOf(plant)
-            override suspend fun getPlantById(plantId: String): Plant? =
-                if (plantId == plant.id) plant else null
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) {
-                updateCalls++
-                updateGate.await()
-            }
-            override suspend fun deletePlant(plantId: String) {
-                deleteCalls++
-                deleteGate.await()
-            }
-        }
+        val repo = FakePlantRepository(
+            initialPlants = listOf(plant),
+            onUpdatePlant = { updateGate.await() },
+            onDeletePlant = { deleteGate.await() },
+        )
         val presenter = PlantDetailPresenter(
             view = FakeDetailView(),
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             plantRepository = repo,
             clock = { 10_000_000L },
@@ -444,35 +391,40 @@ class PlantDetailPresenterTest {
         presenter.onConfirmDelete()
         updateGate.complete(Unit)
         advanceUntilIdle()
-        assertEquals(1, updateCalls)
-        assertEquals(0, deleteCalls)
+        assertEquals(1, repo.updateCalls)
+        assertEquals(0, repo.deleteCalls)
 
         presenter.onConfirmDelete()
         presenter.onConfirmDelete()
         presenter.onPrimaryWaterActionClicked()
         deleteGate.complete(Unit)
         advanceUntilIdle()
-        assertEquals(1, deleteCalls)
-        assertEquals(1, updateCalls)
+        assertEquals(1, repo.deleteCalls)
+        assertEquals(1, repo.updateCalls)
     }
 
     @Test
     fun sessionExpired_cancelsAllAlarmsAndNavigatesToLogin() = runTest {
-        val expiredRepo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> = throw SessionExpiredException()
-            override suspend fun getPlantById(plantId: String): Plant? = throw SessionExpiredException()
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) = Unit
-            override suspend fun deletePlant(plantId: String) = Unit
-        }
+        val expiredRepo = FakePlantRepository(
+            onGetPlants = { throw SessionExpiredException() },
+            onGetPlantById = { _, _ -> throw SessionExpiredException() },
+        )
         val view = FakeDetailView()
-        val scheduler = FakeScheduler()
-        val presenter = PlantDetailPresenter(view, scheduler, this, plantRepository = expiredRepo)
+        val scheduler = FakeWateringScheduler()
+        val photoReminderScheduler = FakePhotoReminderScheduler()
+        val presenter = PlantDetailPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+            plantRepository = expiredRepo,
+            photoReminderScheduler = photoReminderScheduler,
+        )
 
         presenter.loadPlant("p1")
         advanceUntilIdle()
 
         assertEquals(1, scheduler.cancelAllCount)
+        assertEquals(1, photoReminderScheduler.cancelAllCount)
         assertTrue(view.navigatedToLogin)
     }
 
@@ -498,18 +450,11 @@ class PlantDetailPresenterTest {
         )
 
         val view = FakeDetailView()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true, uploadedRef = checkInUri)
-        val photoScheduled = mutableListOf<Plant>()
-        val photoReminderScheduler = object : PhotoReminderAlarmScheduler {
-            override fun schedule(plant: Plant): ScheduleResult {
-                photoScheduled.add(plant)
-                return ScheduleResult.EXACT
-            }
-            override fun cancel(plantId: String) = Unit
-        }
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true, uploadedRef = checkInUri)
+        val photoReminderScheduler = FakePhotoReminderScheduler()
         val presenter = PlantDetailPresenter(
             view = view,
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             clock = { now },
@@ -530,7 +475,7 @@ class PlantDetailPresenterTest {
         assertTrue(photoStorage.deletedRefs.isEmpty())
         assertEquals(checkInUri, DatabaseMock.getPlantById("p1")?.imageUri)
         assertEquals(2, view.lastState?.timelineEntries?.size)
-        assertEquals(1, photoScheduled.size)
+        assertEquals(1, photoReminderScheduler.scheduledPlants.size)
 
         presenter.onQuickSaveDescription("Moved closer to the north window")
         advanceUntilIdle()
@@ -570,7 +515,7 @@ class PlantDetailPresenterTest {
         )
 
         val view = FakeDetailView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = PlantDetailPresenter(
             view = view,
             scheduler = scheduler,
@@ -608,5 +553,76 @@ class PlantDetailPresenterTest {
         assertEquals("Alex's window rescue", DatabaseMock.getPlantById("fp1")?.description)
         assertEquals(4, DatabaseMock.getPlantById("fp1")?.photoIntervalDays)
         assertEquals(1, DatabaseMock.getPhotosForPlant("fp1").size)
+    }
+
+    @Test
+    fun onEditDraftChanged_preservesNonEmptyDescriptionAndPhotoIntervalWhenDefaultsPassed() = runTest {
+        val now = 10_000_000L
+        DatabaseMock.addPlant(
+            Plant(
+                id = "p1",
+                name = "Fern",
+                imageUri = "",
+                nextWateringTimeMillis = now + 60_000L,
+                intervalMinutes = 60,
+                description = "Keep this note",
+                photoIntervalDays = 7,
+            ),
+        )
+        val view = FakeDetailView()
+        val presenter = PlantDetailPresenter(view, FakeWateringScheduler(), this, clock = { now })
+        presenter.loadPlant("p1")
+        advanceUntilIdle()
+
+        presenter.onEditClicked()
+        presenter.onEditDraftChanged(name = "Fern 2", hours = "2", minutes = "0")
+        presenter.onTick()
+
+        assertEquals("Keep this note", view.lastState?.editDescriptionInput)
+        assertEquals("7", view.lastState?.editPhotoIntervalDaysInput)
+
+        presenter.onSaveEditClicked(name = "Fern 2", hours = "2", minutes = "0") { null }
+        advanceUntilIdle()
+        val saved = DatabaseMock.getPlantById("p1")!!
+        assertEquals("Keep this note", saved.description)
+        assertEquals(7, saved.photoIntervalDays)
+    }
+
+    @Test
+    fun deleteSyntheticOriginSnapshot_confirmsAndClearsPlantImageUri() = runTest {
+        val now = 20_000_000_000L
+        val originUri = "supabase-storage://plant-photos/user-1/origin.jpg"
+        DatabaseMock.addPlant(
+            Plant(
+                id = "p1",
+                name = "Pothos",
+                imageUri = originUri,
+                nextWateringTimeMillis = now + 60_000L,
+                intervalMinutes = 60,
+            ),
+        )
+        val view = FakeDetailView()
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true)
+        val presenter = PlantDetailPresenter(
+            view = view,
+            scheduler = FakeWateringScheduler(),
+            scope = this,
+            photoStorage = photoStorage,
+            clock = { now },
+        )
+
+        presenter.loadPlant("p1")
+        advanceUntilIdle()
+
+        val syntheticId = "${GrowthTimelineFormatter.SYNTHETIC_ORIGIN_PREFIX}p1"
+        presenter.onDeleteSnapshotClicked(syntheticId)
+        assertEquals(syntheticId to 1L, view.deleteSnapshotConfirmation)
+
+        presenter.onConfirmDeleteSnapshot(syntheticId)
+        advanceUntilIdle()
+
+        assertEquals("", DatabaseMock.getPlantById("p1")?.imageUri)
+        assertEquals(listOf(originUri), photoStorage.deletedRefs)
+        assertTrue(view.notices.contains(PlantDetailNotice.SNAPSHOT_DELETED))
     }
 }

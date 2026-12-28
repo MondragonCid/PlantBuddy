@@ -11,6 +11,7 @@ import com.system.plantbuddy.data.repository.MockGardenCircleRepository
 import com.system.plantbuddy.data.repository.MockPlantRepository
 import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
+import com.system.plantbuddy.domain.formatter.ErrorMessageFormatter
 import com.system.plantbuddy.domain.validator.ChatMessageValidationResult
 import com.system.plantbuddy.domain.validator.CircleChatValidator
 import com.system.plantbuddy.domain.validator.CircleNameValidationResult
@@ -100,7 +101,7 @@ class GardenCirclePresenter(
             } catch (e: Exception) {
                 isLoading = false
                 renderState()
-                view.showError(friendlyError(e, "Unable to load Garden Circle."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to load Garden Circle."))
             }
         }
     }
@@ -153,7 +154,7 @@ class GardenCirclePresenter(
             } catch (e: Exception) {
                 isMutating = false
                 renderState()
-                view.showError(friendlyError(e, "Unable to rename Garden Circle."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to rename Garden Circle."))
             }
         }
     }
@@ -191,7 +192,7 @@ class GardenCirclePresenter(
             } catch (e: Exception) {
                 isMutating = false
                 renderState()
-                view.showError(friendlyError(e, "Unable to update shared plants."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to update shared plants."))
             }
         }
     }
@@ -222,7 +223,7 @@ class GardenCirclePresenter(
             } catch (e: Exception) {
                 isMutating = false
                 renderState()
-                view.showError(friendlyError(e, "Unable to update Garden Circle."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to update Garden Circle."))
             }
         }
     }
@@ -294,7 +295,7 @@ class GardenCirclePresenter(
             } catch (e: Exception) {
                 isSendingMessage = false
                 renderState()
-                view.showError(friendlyError(e, "Unable to send message. Please try again."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to send message. Please try again."))
             }
         }
     }
@@ -318,7 +319,7 @@ class GardenCirclePresenter(
             } catch (_: SessionExpiredException) {
                 view.navigateToLogin()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to delete message."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to delete message."))
             }
         }
     }
@@ -338,13 +339,11 @@ class GardenCirclePresenter(
                 chatRepository.observeCircleMessages(circleId).collect { event ->
                     when (event) {
                         is CircleChatRealtimeEvent.MessageInserted -> {
-                            val alreadyPresent = messages.any { it.id == event.message.id }
+                            if (messages.any { it.id == event.message.id }) return@collect
                             messages = upsertMessage(messages, event.message)
-                            if (!alreadyPresent) {
-                                renderState()
-                                if (activeTab == CircleSectionTab.CHAT) {
-                                    view.scrollChatToBottom()
-                                }
+                            renderState()
+                            if (activeTab == CircleSectionTab.CHAT) {
+                                view.scrollChatToBottom()
                             }
                         }
                         is CircleChatRealtimeEvent.MessageDeleted -> {
@@ -416,13 +415,5 @@ class GardenCirclePresenter(
                 isSendingMessage = isSendingMessage,
             ),
         )
-    }
-
-    private fun friendlyError(error: Exception, fallback: String): String =
-        error.message?.lineSequence()?.firstOrNull()?.take(ERROR_MESSAGE_MAX_LENGTH)
-            ?.takeIf { it.isNotBlank() } ?: fallback
-
-    companion object {
-        private const val ERROR_MESSAGE_MAX_LENGTH = 120
     }
 }

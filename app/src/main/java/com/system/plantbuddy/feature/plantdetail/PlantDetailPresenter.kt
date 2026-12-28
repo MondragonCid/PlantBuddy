@@ -37,7 +37,7 @@ class PlantDetailPresenter(
     private val scheduler: WateringAlarmScheduler,
     private val scope: CoroutineScope,
     private val plantRepository: PlantRepository = MockPlantRepository(),
-    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
+    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage,
     private val photoCacheEvictor: (String) -> Unit = {},
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
@@ -206,14 +206,13 @@ class PlantDetailPresenter(
         val sanitizedName = validateNameOrShowError(name) ?: return
         val newIntervalMinutes = validateIntervalOrShowError(hours, minutes) ?: return
 
-        if (!GrowthTimelineFormatter.isDescriptionWithinLimit(effectiveDescription)) {
+        val sanitizedDescription = GrowthTimelineFormatter.sanitizeIfWithinLimit(
+            raw = effectiveDescription,
+            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
+        ) ?: run {
             view.showError(PlantDetailError.DESCRIPTION_TOO_LONG)
             return
         }
-        val sanitizedDescription = GrowthTimelineFormatter.sanitizeFreeformText(
-            raw = effectiveDescription,
-            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
-        )
 
         val parsedPhotoInterval = when (
             val result = GrowthTimelineFormatter.validatePhotoIntervalDays(
@@ -302,14 +301,13 @@ class PlantDetailPresenter(
     override fun onQuickSaveDescription(rawDescription: String) {
         val plant = currentPlant ?: return
         if (isReadOnly || isMutating || isLoading) return
-        if (!GrowthTimelineFormatter.isDescriptionWithinLimit(rawDescription)) {
+        val sanitized = GrowthTimelineFormatter.sanitizeIfWithinLimit(
+            raw = rawDescription,
+            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
+        ) ?: run {
             view.showError(PlantDetailError.DESCRIPTION_TOO_LONG)
             return
         }
-        val sanitized = GrowthTimelineFormatter.sanitizeFreeformText(
-            raw = rawDescription,
-            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
-        )
         val updatedPlant = plant.copy(description = sanitized)
         isMutating = true
         renderState()
@@ -352,15 +350,14 @@ class PlantDetailPresenter(
             onFinished(false)
             return
         }
-        if (!GrowthTimelineFormatter.isCaptionWithinLimit(caption)) {
+        val sanitizedCaption = GrowthTimelineFormatter.sanitizeIfWithinLimit(
+            raw = caption,
+            maxLength = GrowthTimelineFormatter.MAX_CAPTION_LENGTH,
+        ) ?: run {
             view.showError(PlantDetailError.CAPTION_TOO_LONG)
             onFinished(false)
             return
         }
-        val sanitizedCaption = GrowthTimelineFormatter.sanitizeFreeformText(
-            raw = caption,
-            maxLength = GrowthTimelineFormatter.MAX_CAPTION_LENGTH,
-        )
 
         isMutating = true
         renderState()
@@ -368,12 +365,10 @@ class PlantDetailPresenter(
         scope.launch {
             try {
                 val photoId = UUID.randomUUID().toString()
-                val resolvedUri = handleTimelinePhotoUpload(
-                    plantId = plant.id,
-                    photoId = photoId,
+                val resolvedUri = uploadValidatedPhoto(
                     localUri = localUri,
                     photoBytesProvider = photoBytesProvider,
-                ) ?: run {
+                ) { bytes -> photoStorage.uploadTimelinePhoto(plant.id, photoId, bytes) } ?: run {
                     isMutating = false
                     renderState()
                     onFinished(false)
@@ -600,17 +595,16 @@ class PlantDetailPresenter(
     ): String? = when (draft.photoMode) {
         DraftPhotoMode.UNCHANGED -> plant.imageUri
         DraftPhotoMode.REMOVED -> ""
-        DraftPhotoMode.REPLACED -> handlePhotoReplacement(
-            plantId = plant.id,
+        DraftPhotoMode.REPLACED -> uploadValidatedPhoto(
             localUri = draft.replacedUri,
             photoBytesProvider = photoBytesProvider,
-        )
+        ) { bytes -> photoStorage.uploadPlantPhoto(plant.id, bytes) }
     }
 
-    private suspend fun handlePhotoReplacement(
-        plantId: String,
+    private suspend fun uploadValidatedPhoto(
         localUri: String,
         photoBytesProvider: suspend (String) -> ByteArray?,
+        uploader: suspend (ByteArray) -> String?,
     ): String? {
         if (localUri.isBlank()) {
             view.showError(PlantDetailError.PHOTO_PROCESS_FAILED)
@@ -628,53 +622,7 @@ class PlantDetailPresenter(
                 return null
             }
             val uploadedRef = try {
-                photoStorage.uploadPlantPhoto(plantId, bytes)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SessionExpiredException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
-            if (uploadedRef.isNullOrBlank()) {
-                view.showError(PlantDetailError.PHOTO_UPLOAD_FAILED)
-                return null
-            }
-            return uploadedRef
-        }
-
-        val bytes = try {
-            photoBytesProvider(localUri)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-        if ((bytes != null) && (bytes.size > PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES)) {
-            view.showError(PlantDetailError.PHOTO_TOO_LARGE)
-            return null
-        }
-        return localUri
-    }
-
-    private suspend fun handleTimelinePhotoUpload(
-        plantId: String,
-        photoId: String,
-        localUri: String,
-        photoBytesProvider: suspend (String) -> ByteArray?,
-    ): String? {
-        if (photoStorage.isCloudStorage) {
-            val bytes = photoBytesProvider(localUri)
-            if ((bytes == null) || bytes.isEmpty()) {
-                view.showError(PlantDetailError.PHOTO_PROCESS_FAILED)
-                return null
-            }
-            if (bytes.size > PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES) {
-                view.showError(PlantDetailError.PHOTO_TOO_LARGE)
-                return null
-            }
-            val uploadedRef = try {
-                photoStorage.uploadTimelinePhoto(plantId, photoId, bytes)
+                uploader(bytes)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SessionExpiredException) {
@@ -935,15 +883,10 @@ class PlantDetailPresenter(
             DraftPhotoMode.REPLACED -> editDraft.replacedUri
             DraftPhotoMode.REMOVED -> ""
         }
-        val summary = GrowthTimelineFormatter.buildTimelineSummary(
+        val timelineBundle = GrowthTimelineFormatter.buildTimelineBundle(
             plant = plant,
             storedPhotos = storedPhotos,
             nowMillis = nowMillis,
-        )
-        val timelineEntries = GrowthTimelineFormatter.buildAnnotatedTimeline(
-            plant = plant,
-            storedPhotos = storedPhotos,
-            fallbackOriginTimeMillis = nowMillis,
         )
 
         view.render(
@@ -970,9 +913,9 @@ class PlantDetailPresenter(
                 canRemovePhotoInEdit = editPreviewUri.isNotBlank() && !isMutating,
                 description = plant.description,
                 photoIntervalDays = plant.photoIntervalDays,
-                photoCheckInStatus = summary.checkInStatus,
-                timelineEntries = timelineEntries,
-                currentDayNumber = summary.currentDayNumber,
+                photoCheckInStatus = timelineBundle.summary.checkInStatus,
+                timelineEntries = timelineBundle.entriesNewestFirst,
+                currentDayNumber = timelineBundle.summary.currentDayNumber,
                 editDescriptionInput = editDraft.description,
                 editPhotoIntervalDaysInput = editDraft.photoIntervalDays,
                 isReadOnly = isReadOnly,

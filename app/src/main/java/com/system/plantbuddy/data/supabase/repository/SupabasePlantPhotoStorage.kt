@@ -1,8 +1,8 @@
 package com.system.plantbuddy.data.supabase.repository
 
 import com.system.plantbuddy.data.repository.PlantPhotoStorage
-import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -53,9 +53,7 @@ class SupabasePlantPhotoStorage(
         require(jpegBytes.isNotEmpty() && (jpegBytes.size <= PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES)) {
             "Photo payload is outside the allowed size range."
         }
-        client.auth.awaitInitialization()
-        val userId = client.auth.currentUserOrNull()?.id
-            ?: throw SessionExpiredException()
+        val userId = client.requireAuthenticatedUserId()
         val objectPath = "$userId/$objectFileName"
         client.storage
             .from(SupabaseClientProvider.PLANT_PHOTOS_BUCKET)

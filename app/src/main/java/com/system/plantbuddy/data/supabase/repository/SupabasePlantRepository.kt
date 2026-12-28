@@ -7,9 +7,9 @@ import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.data.supabase.dto.LegacyPlantDto
 import com.system.plantbuddy.data.supabase.dto.PlantDto
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,27 +19,18 @@ class SupabasePlantRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client,
 ) : PlantRepository {
 
-    private suspend fun requireUserId(): String {
-        client.auth.awaitInitialization()
-        return client.auth.currentUserOrNull()?.id
-            ?: throw SessionExpiredException()
-    }
-
     override suspend fun getPlants(): List<Plant> = withContext(Dispatchers.IO) {
-        val userId = requireUserId()
-        client.from(TABLE_PLANTS)
+        val userId = client.requireAuthenticatedUserId()
+        val dtos = client.from(TABLE_PLANTS)
             .select {
                 filter {
                     eq("user_id", userId)
                 }
             }
             .decodeList<PlantDto>()
-            .map { dto ->
-                LocalPlantJournalCache.mergeMetaIfMissing(
-                    plant = dto.toDomain(),
-                    hasExplicitJournalFields = dto.hasExplicitJournalFields(),
-                )
-            }
+        LocalPlantJournalCache.mergeAllMetaIfMissing(
+            dtos.map { dto -> dto.toDomain() to dto.hasExplicitJournalFields() },
+        )
     }
 
     /**
@@ -47,7 +38,7 @@ class SupabasePlantRepository(
      */
     override suspend fun getPlantById(plantId: String): Plant? = withContext(Dispatchers.IO) {
         if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext null
-        val userId = requireUserId()
+        val userId = client.requireAuthenticatedUserId()
         val dto = client.from(TABLE_PLANTS)
             .select {
                 filter {
@@ -69,7 +60,7 @@ class SupabasePlantRepository(
      */
     override suspend fun getSharedPlantById(plantId: String): Plant? = withContext(Dispatchers.IO) {
         if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext null
-        requireUserId()
+        client.requireAuthenticatedUserId()
         client.from(TABLE_PLANTS)
             .select {
                 filter {
@@ -82,7 +73,7 @@ class SupabasePlantRepository(
 
     override suspend fun addPlant(plant: Plant) {
         withContext(Dispatchers.IO) {
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             val dto = PlantDto.fromDomain(plant, userId)
             try {
                 client.from(TABLE_PLANTS).insert(dto)
@@ -103,7 +94,7 @@ class SupabasePlantRepository(
 
     override suspend fun updatePlant(plant: Plant) {
         withContext(Dispatchers.IO) {
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             val dto = PlantDto.fromDomain(plant, userId)
             try {
                 client.from(TABLE_PLANTS).update(dto) {
@@ -135,7 +126,7 @@ class SupabasePlantRepository(
     override suspend fun deletePlant(plantId: String) {
         withContext(Dispatchers.IO) {
             if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             client.from(TABLE_PLANTS).delete {
                 filter {
                     eq("id", plantId)

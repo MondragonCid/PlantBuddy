@@ -13,10 +13,9 @@ interface PlantPhotoStorage {
     }
 }
 
-class NoOpPlantPhotoStorage : PlantPhotoStorage {
+object NoOpPlantPhotoStorage : PlantPhotoStorage {
     override val isCloudStorage: Boolean = false
     override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String? = null
-    override suspend fun uploadTimelinePhoto(plantId: String, photoId: String, jpegBytes: ByteArray): String? = null
     override suspend fun downloadPlantPhoto(storageRef: String): ByteArray? = null
     override suspend fun deletePlantPhoto(storageRef: String) = Unit
 }

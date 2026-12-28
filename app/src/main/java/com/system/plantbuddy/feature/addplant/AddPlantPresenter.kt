@@ -9,6 +9,7 @@ import com.system.plantbuddy.data.repository.PlantJournalRepository
 import com.system.plantbuddy.data.repository.PlantPhotoStorage
 import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
+import com.system.plantbuddy.domain.formatter.ErrorMessageFormatter
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.validator.IntervalValidationError
 import com.system.plantbuddy.domain.validator.IntervalValidationResult
@@ -28,7 +29,7 @@ class AddPlantPresenter(
     private val scheduler: WateringAlarmScheduler,
     private val scope: CoroutineScope,
     private val plantRepository: PlantRepository = MockPlantRepository(),
-    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
+    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
     private val photoReminderScheduler: PhotoReminderAlarmScheduler = NoOpPhotoReminderScheduler,
@@ -75,7 +76,10 @@ class AddPlantPresenter(
             }
         }
 
-        if (!GrowthTimelineFormatter.isDescriptionWithinLimit(description)) {
+        val sanitizedDescription = GrowthTimelineFormatter.sanitizeIfWithinLimit(
+            raw = description,
+            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
+        ) ?: run {
             view.showError("Field notes cannot exceed 600 characters")
             return
         }
@@ -83,10 +87,6 @@ class AddPlantPresenter(
             view.showError("Check-in interval must be between 0 and 365 days")
             return
         }
-        val sanitizedDescription = GrowthTimelineFormatter.sanitizeFreeformText(
-            raw = description,
-            maxLength = GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH,
-        )
 
         scope.launch {
             view.setSaving(isSaving = true)
@@ -94,45 +94,49 @@ class AddPlantPresenter(
                 val plantId = UUID.randomUUID().toString()
                 val initialPhotoId = UUID.randomUUID().toString()
                 val storedImageUri = if (imageUri.isNotBlank()) {
-                    if (photoStorage.isCloudStorage) {
-                        val bytes = photoBytesProvider()
-                        if ((bytes == null) || bytes.isEmpty()) {
-                            view.setSaving(isSaving = false)
-                            view.showError("Unable to process selected photo. Please choose another image.")
-                            return@launch
-                        }
-                        if (bytes.size > PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES) {
-                            view.setSaving(isSaving = false)
-                            view.showError("Selected photo is too large (max 2 MB).")
-                            return@launch
-                        }
-                        val uploadedRef = try {
-                            photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes)
-                        } catch (e: SessionExpiredException) {
-                            throw e
-                        } catch (_: Exception) {
-                            null
-                        }
-                        if (uploadedRef.isNullOrBlank()) {
-                            view.setSaving(isSaving = false)
-                            view.showError("Could not upload plant photo. Please check your connection and try again.")
-                            return@launch
-                        }
-                        uploadedRef
-                    } else {
-                        val bytes = try {
-                            photoBytesProvider()
-                        } catch (_: Exception) {
-                            null
-                        }
-                        if ((bytes != null) && bytes.isNotEmpty()) {
-                            try {
-                                photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes) ?: imageUri
+                    when {
+                        photoStorage.isCloudStorage -> {
+                            val bytes = photoBytesProvider()
+                            if ((bytes == null) || bytes.isEmpty()) {
+                                view.setSaving(isSaving = false)
+                                view.showError("Unable to process selected photo. Please choose another image.")
+                                return@launch
+                            }
+                            if (bytes.size > PlantPhotoStorage.MAX_PHOTO_UPLOAD_BYTES) {
+                                view.setSaving(isSaving = false)
+                                view.showError("Selected photo is too large (max 2 MB).")
+                                return@launch
+                            }
+                            val uploadedRef = try {
+                                photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes)
+                            } catch (e: SessionExpiredException) {
+                                throw e
                             } catch (_: Exception) {
+                                null
+                            }
+                            if (uploadedRef.isNullOrBlank()) {
+                                view.setSaving(isSaving = false)
+                                view.showError("Could not upload plant photo. Please check your connection and try again.")
+                                return@launch
+                            }
+                            uploadedRef
+                        }
+                        photoStorage === NoOpPlantPhotoStorage -> imageUri
+                        else -> {
+                            val bytes = try {
+                                photoBytesProvider()
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if ((bytes != null) && bytes.isNotEmpty()) {
+                                try {
+                                    photoStorage.uploadTimelinePhoto(plantId, initialPhotoId, bytes) ?: imageUri
+                                } catch (_: Exception) {
+                                    imageUri
+                                }
+                            } else {
                                 imageUri
                             }
-                        } else {
-                            imageUri
                         }
                     }
                 } else {
@@ -189,19 +193,17 @@ class AddPlantPresenter(
                 view.closeScreen()
             } catch (e: Exception) {
                 view.setSaving(isSaving = false)
-                val message = e.message?.lineSequence()?.firstOrNull()?.take(ERROR_MESSAGE_MAX_LENGTH)
-                    ?.takeIf { it.isNotBlank() }
-                    ?: "Could not save plant. Please check your connection."
+                val message = ErrorMessageFormatter.friendlyMessage(
+                    error = e,
+                    fallback = "Could not save plant. Please check your connection.",
+                )
                 view.showError(message)
             }
         }
     }
 
     companion object {
-        private const val ERROR_MESSAGE_MAX_LENGTH = 120
         private const val DAY_ONE_CAPTION_MAX_LENGTH = 80
         private const val DEFAULT_DAY_ONE_CAPTION = "Day 1"
-        const val MAX_INTERVAL_HOURS = PlantIntervalValidator.MAX_INTERVAL_HOURS
-        const val MAX_INTERVAL_MINUTES = PlantIntervalValidator.MAX_INTERVAL_MINUTES
     }
 }

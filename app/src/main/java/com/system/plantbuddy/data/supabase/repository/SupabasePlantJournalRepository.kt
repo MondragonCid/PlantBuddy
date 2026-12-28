@@ -6,9 +6,9 @@ import com.system.plantbuddy.data.repository.PlantJournalRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.data.supabase.dto.PlantPhotoDto
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,16 +22,10 @@ class SupabasePlantJournalRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client,
 ) : PlantJournalRepository {
 
-    private suspend fun requireUserId(): String {
-        client.auth.awaitInitialization()
-        return client.auth.currentUserOrNull()?.id
-            ?: throw SessionExpiredException()
-    }
-
     override suspend fun getPhotosForPlant(plantId: String): List<PlantPhoto> =
         withContext(Dispatchers.IO) {
             if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext emptyList()
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 val remote = client.from(TABLE_PLANT_PHOTOS)
                     .select {
@@ -61,7 +55,7 @@ class SupabasePlantJournalRepository(
     override suspend fun getSharedPhotosForPlant(plantId: String): List<PlantPhoto> =
         withContext(Dispatchers.IO) {
             if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext emptyList()
-            requireUserId()
+            client.requireAuthenticatedUserId()
             try {
                 client.from(TABLE_PLANT_PHOTOS)
                     .select {
@@ -83,7 +77,7 @@ class SupabasePlantJournalRepository(
 
     override suspend fun getAllPhotos(): List<PlantPhoto> =
         withContext(Dispatchers.IO) {
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 val remote = client.from(TABLE_PLANT_PHOTOS)
                     .select {
@@ -107,7 +101,7 @@ class SupabasePlantJournalRepository(
 
     override suspend fun addPhoto(photo: PlantPhoto) {
         withContext(Dispatchers.IO) {
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             LocalPlantJournalCache.upsertPhoto(photo)
             try {
                 client.from(TABLE_PLANT_PHOTOS).insert(PlantPhotoDto.fromDomain(photo, userId))
@@ -126,7 +120,7 @@ class SupabasePlantJournalRepository(
     override suspend fun deletePhoto(photoId: String) {
         withContext(Dispatchers.IO) {
             if (!PlantIntervalValidator.isValidPlantId(photoId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             LocalPlantJournalCache.deletePhoto(photoId)
             try {
                 client.from(TABLE_PLANT_PHOTOS).delete {
@@ -150,7 +144,7 @@ class SupabasePlantJournalRepository(
     override suspend fun deletePhotosForPlant(plantId: String) {
         withContext(Dispatchers.IO) {
             if (!PlantIntervalValidator.isValidPlantId(plantId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             LocalPlantJournalCache.deletePhotosForPlant(plantId)
             try {
                 client.from(TABLE_PLANT_PHOTOS).delete {

@@ -1,8 +1,13 @@
 package com.system.plantbuddy.feature.circles
 
 import com.system.plantbuddy.data.mock.DatabaseMock
+import com.system.plantbuddy.data.model.CircleFeedData
+import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.data.repository.GardenCircleRepository
+import com.system.plantbuddy.data.repository.SessionExpiredException
+import com.system.plantbuddy.testutil.FakeGardenCircleView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -14,34 +19,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GardenCirclePresenterTest {
-
-    private class FakeCircleView : GardenCircleContract.View {
-        var lastState: GardenCircleUiState? = null
-        val notices = mutableListOf<Pair<GardenCircleNotice, String>>()
-        val errors = mutableListOf<String>()
-        var closed = false
-        var navigatedToLogin = false
-
-        override fun render(state: GardenCircleUiState) {
-            lastState = state
-        }
-
-        override fun showNotice(notice: GardenCircleNotice, detail: String) {
-            notices.add(notice to detail)
-        }
-
-        override fun showError(message: String) {
-            errors.add(message)
-        }
-
-        override fun navigateToLogin() {
-            navigatedToLogin = true
-        }
-
-        override fun closeScreen() {
-            closed = true
-        }
-    }
 
     @Before
     fun setUp() {
@@ -72,7 +49,7 @@ class GardenCirclePresenterTest {
             nowMillis = now,
         )
 
-        val view = FakeCircleView()
+        val view = FakeGardenCircleView()
         val presenter = GardenCirclePresenter(
             view = view,
             scope = this,
@@ -118,7 +95,7 @@ class GardenCirclePresenterTest {
         DatabaseMock.addPlant(myPlant)
         DatabaseMock.setSharedPlants(circle.id, setOf("mp1"), now)
 
-        val view = FakeCircleView()
+        val view = FakeGardenCircleView()
         val presenter = GardenCirclePresenter(
             view = view,
             scope = this,
@@ -138,6 +115,78 @@ class GardenCirclePresenterTest {
         advanceUntilIdle()
         assertTrue(view.closed)
         assertTrue(view.notices.any { it.first == GardenCircleNotice.LEFT_CIRCLE })
+        assertTrue(DatabaseMock.getMyCircles().isEmpty())
+    }
+
+    @Test
+    fun loadCircle_invalidCircleIdShowsErrorAndClosesScreen() = runTest {
+        val view = FakeGardenCircleView()
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            realtimeScope = backgroundScope,
+        )
+
+        presenter.loadCircle("../invalid")
+
+        assertTrue(view.closed)
+        assertEquals(listOf("Garden Circle could not be found."), view.errors)
+    }
+
+    @Test
+    fun loadCircle_sessionExpiredNavigatesToLoginWithoutClosing() = runTest {
+        val view = FakeGardenCircleView()
+        val expiredCircleRepo = object : GardenCircleRepository {
+            override suspend fun getMyCircles(): List<GardenCircle> = emptyList()
+            override suspend fun createCircle(name: String, displayName: String, nowMillis: Long): GardenCircle =
+                error("unused")
+            override suspend fun joinCircleByCode(inviteCode: String, displayName: String, nowMillis: Long): GardenCircle =
+                error("unused")
+            override suspend fun renameCircle(circleId: String, newName: String): GardenCircle = error("unused")
+            override suspend fun leaveCircle(circleId: String) = Unit
+            override suspend fun deleteCircle(circleId: String) = Unit
+            override suspend fun getCircleFeed(circleId: String, nowMillis: Long): CircleFeedData? =
+                throw SessionExpiredException()
+            override suspend fun setMySharedPlants(circleId: String, plantIds: Set<String>, nowMillis: Long) = Unit
+        }
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            circleRepository = expiredCircleRepo,
+            realtimeScope = backgroundScope,
+        )
+
+        presenter.loadCircle("circle-123")
+        advanceUntilIdle()
+
+        assertTrue(view.navigatedToLogin)
+        assertFalse(view.closed)
+    }
+
+    @Test
+    fun ownerDeletingCircle_deletesCircleAndClosesScreen() = runTest {
+        val now = 10_000_000_000L
+        val circle = DatabaseMock.createCircle(
+            name = "My Circle",
+            displayName = "Max",
+            nowMillis = now,
+            inviteCode = "K8M4P2",
+        )
+        val view = FakeGardenCircleView()
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            realtimeScope = backgroundScope,
+            clock = { now },
+        )
+
+        presenter.loadCircle(circle.id)
+        advanceUntilIdle()
+        presenter.onLeaveOrDeleteConfirmed()
+        advanceUntilIdle()
+
+        assertTrue(view.closed)
+        assertTrue(view.notices.any { it.first == GardenCircleNotice.DELETED_CIRCLE })
         assertTrue(DatabaseMock.getMyCircles().isEmpty())
     }
 }

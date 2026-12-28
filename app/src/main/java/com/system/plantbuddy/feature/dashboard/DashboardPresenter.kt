@@ -15,8 +15,10 @@ import com.system.plantbuddy.data.repository.PlantPhotoStorage
 import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.CountdownDisplay
+import com.system.plantbuddy.domain.formatter.ErrorMessageFormatter
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
 import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.domain.validator.CircleNameValidationResult
 import com.system.plantbuddy.domain.validator.GardenCircleValidator
@@ -36,7 +38,7 @@ class DashboardPresenter(
     private val scope: CoroutineScope,
     private val plantRepository: PlantRepository = MockPlantRepository(),
     private val authRepository: AuthRepository = MockAuthRepository(),
-    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage(),
+    private val photoStorage: PlantPhotoStorage = NoOpPlantPhotoStorage,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val journalRepository: PlantJournalRepository = MockPlantJournalRepository(),
     private val photoReminderScheduler: PhotoReminderAlarmScheduler = NoOpPhotoReminderScheduler,
@@ -45,6 +47,7 @@ class DashboardPresenter(
 
     private var cachedPlants: List<Plant> = emptyList()
     private var cachedPhotosByPlant: Map<String, List<PlantPhoto>> = emptyMap()
+    private var cachedSummarySnapshot: SummarySnapshot? = null
     private var cachedCircles: List<GardenCircle> = emptyList()
     private var suggestedDisplayName: String = GardenCircleValidator.DEFAULT_DISPLAY_NAME
     private var currentQuery: String = ""
@@ -84,7 +87,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to load plants."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to load plants."))
             }
         }
     }
@@ -116,7 +119,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to create Garden Circle."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to create Garden Circle."))
             }
         }
     }
@@ -146,7 +149,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to join Garden Circle."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to join Garden Circle."))
             }
         }
     }
@@ -180,7 +183,6 @@ class DashboardPresenter(
             isWatered = plant.isWateredAt(now),
             canUndoWatering = plant.canUndoWateringAt(now),
             photoStatus = photoStatus,
-            photoBadgeText = GrowthTimelineFormatter.formatCompactStatus(photoStatus),
         )
     }
 
@@ -205,7 +207,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to update watering status."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to update watering status."))
             } finally {
                 inFlightPlantIds.remove(target.id)
             }
@@ -236,7 +238,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to undo watering."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to undo watering."))
             } finally {
                 inFlightPlantIds.remove(target.id)
             }
@@ -271,7 +273,7 @@ class DashboardPresenter(
             } catch (_: SessionExpiredException) {
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to delete plant."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to delete plant."))
             } finally {
                 inFlightPlantIds.remove(plant.id)
             }
@@ -294,7 +296,10 @@ class DashboardPresenter(
             onFinished(false)
             return
         }
-        if (!GrowthTimelineFormatter.isCaptionWithinLimit(caption)) {
+        val sanitizedCaption = GrowthTimelineFormatter.sanitizeIfWithinLimit(
+            raw = caption,
+            maxLength = GrowthTimelineFormatter.MAX_CAPTION_LENGTH,
+        ) ?: run {
             view.showError("Note cannot exceed 140 characters.")
             onFinished(false)
             return
@@ -303,11 +308,6 @@ class DashboardPresenter(
             onFinished(false)
             return
         }
-
-        val sanitizedCaption = GrowthTimelineFormatter.sanitizeFreeformText(
-            raw = caption,
-            maxLength = GrowthTimelineFormatter.MAX_CAPTION_LENGTH,
-        )
 
         scope.launch {
             try {
@@ -368,7 +368,7 @@ class DashboardPresenter(
                 onFinished(false)
                 handleSessionExpired()
             } catch (e: Exception) {
-                view.showError(friendlyError(e, "Unable to save growth snapshot."))
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to save growth snapshot."))
                 onFinished(false)
             } finally {
                 inFlightPlantIds.remove(plantId)
@@ -441,6 +441,7 @@ class DashboardPresenter(
     private fun handleSessionExpired() {
         cachedPlants = emptyList()
         cachedPhotosByPlant = emptyMap()
+        cachedSummarySnapshot = null
         inFlightPlantIds.clear()
         scheduler.cancelAll()
         photoReminderScheduler.cancelAll()
@@ -449,52 +450,95 @@ class DashboardPresenter(
 
     private fun applyFilterAndRender() {
         val now = clock()
-        val thirstyTotal = cachedPlants.count { plant -> !plant.isWateredAt(now) }
-        val allSummaries = cachedPlants.map { plant ->
-            GrowthTimelineFormatter.buildTimelineSummary(
-                plant = plant,
-                storedPhotos = cachedPhotosByPlant[plant.id].orEmpty(),
+        val existing = cachedSummarySnapshot
+        val snapshot = if ((existing != null) &&
+            (existing.plants === cachedPlants) &&
+            (existing.photosByPlant === cachedPhotosByPlant) &&
+            (existing.nowMillis == now)
+        ) {
+            existing
+        } else {
+            buildSummarySnapshot(
+                plants = cachedPlants,
+                photosByPlant = cachedPhotosByPlant,
                 nowMillis = now,
-            )
+            ).also { cachedSummarySnapshot = it }
         }
-        val photoDueTotal = allSummaries.count { summary ->
-            (summary.checkInStatus == PhotoCheckInStatus.DueNow) ||
-                (summary.checkInStatus == PhotoCheckInStatus.NeedsFirstPhoto)
-        }
+
         view.showHeaderStats(
-            thirstyCount = thirstyTotal,
-            photoDueCount = photoDueTotal,
+            thirstyCount = snapshot.thirstyCount,
+            photoDueCount = snapshot.photoDueCount,
             totalPlants = cachedPlants.size,
         )
 
-        val filteredPlants = if (currentQuery.isEmpty()) {
-            cachedPlants
+        val filteredPlants: List<Plant>
+        val sortedSummaries: List<PlantTimelineSummary>
+        if (currentQuery.isEmpty()) {
+            filteredPlants = cachedPlants
+            sortedSummaries = snapshot.sortedSummaries
         } else {
-            cachedPlants.filter { item -> item.name.contains(currentQuery, ignoreCase = true) }
-        }
-        val filteredSummaries = if (currentQuery.isEmpty()) {
-            allSummaries
-        } else {
-            allSummaries.filter { summary -> summary.plant.name.contains(currentQuery, ignoreCase = true) }
-        }
-        val sortedSummaries = filteredSummaries.sortedWith(
-            compareBy<com.system.plantbuddy.domain.formatter.PlantTimelineSummary> { summary ->
-                when (summary.checkInStatus) {
-                    PhotoCheckInStatus.DueNow -> 0
-                    PhotoCheckInStatus.NeedsFirstPhoto -> 1
-                    is PhotoCheckInStatus.Upcoming -> 2
-                    PhotoCheckInStatus.Disabled -> 3
+            val matchedPlants = ArrayList<Plant>()
+            val matchingIds = HashSet<String>()
+            for (plant in cachedPlants) {
+                if (plant.name.contains(currentQuery, ignoreCase = true)) {
+                    matchedPlants.add(plant)
+                    matchingIds.add(plant.id)
                 }
-            }.thenBy { summary -> summary.plant.name.lowercase() },
-        )
+            }
+            filteredPlants = matchedPlants
+            sortedSummaries = if (matchingIds.isEmpty()) {
+                emptyList()
+            } else {
+                snapshot.sortedSummaries.filter { summary -> summary.plant.id in matchingIds }
+            }
+        }
 
         if (filteredPlants.isEmpty()) {
             view.showEmptyState(isSearchActive = currentQuery.isNotEmpty() && cachedPlants.isNotEmpty())
-            view.showTimelines(emptyList(), photoDueTotal)
+            view.showTimelines(emptyList(), snapshot.photoDueCount)
         } else {
             view.showPlants(filteredPlants)
-            view.showTimelines(sortedSummaries, photoDueTotal)
+            view.showTimelines(sortedSummaries, snapshot.photoDueCount)
         }
+    }
+
+    private fun buildSummarySnapshot(
+        plants: List<Plant>,
+        photosByPlant: Map<String, List<PlantPhoto>>,
+        nowMillis: Long,
+    ): SummarySnapshot {
+        var thirstyCount = 0
+        var photoDueCount = 0
+        val summaries = ArrayList<PlantTimelineSummary>(plants.size)
+        for (plant in plants) {
+            if (!plant.isWateredAt(nowMillis)) {
+                thirstyCount++
+            }
+            val summary = GrowthTimelineFormatter.buildTimelineSummary(
+                plant = plant,
+                storedPhotos = photosByPlant[plant.id].orEmpty(),
+                nowMillis = nowMillis,
+            )
+            if ((summary.checkInStatus == PhotoCheckInStatus.DueNow) ||
+                (summary.checkInStatus == PhotoCheckInStatus.NeedsFirstPhoto)
+            ) {
+                photoDueCount++
+            }
+            summaries.add(summary)
+        }
+        val sortedSummaries = if (summaries.size <= 1) {
+            summaries
+        } else {
+            summaries.sortedWith(TIMELINE_SUMMARY_COMPARATOR)
+        }
+        return SummarySnapshot(
+            plants = plants,
+            photosByPlant = photosByPlant,
+            nowMillis = nowMillis,
+            sortedSummaries = sortedSummaries,
+            thirstyCount = thirstyCount,
+            photoDueCount = photoDueCount,
+        )
     }
 
     private fun formatCountdown(nextWateringTimeMillis: Long, nowMillis: Long): String =
@@ -506,11 +550,24 @@ class DashboardPresenter(
             is CountdownDisplay.SecondsOnly -> "In ${display.seconds}s"
         }
 
-    private fun friendlyError(error: Exception, fallback: String): String =
-        error.message?.lineSequence()?.firstOrNull()?.take(ERROR_MESSAGE_MAX_LENGTH)
-            ?.takeIf { it.isNotBlank() } ?: fallback
+    private data class SummarySnapshot(
+        val plants: List<Plant>,
+        val photosByPlant: Map<String, List<PlantPhoto>>,
+        val nowMillis: Long,
+        val sortedSummaries: List<PlantTimelineSummary>,
+        val thirstyCount: Int,
+        val photoDueCount: Int,
+    )
 
     companion object {
-        private const val ERROR_MESSAGE_MAX_LENGTH = 120
+        private val TIMELINE_SUMMARY_COMPARATOR: Comparator<PlantTimelineSummary> =
+            compareBy<PlantTimelineSummary> { summary ->
+                when (summary.checkInStatus) {
+                    PhotoCheckInStatus.DueNow -> 0
+                    PhotoCheckInStatus.NeedsFirstPhoto -> 1
+                    is PhotoCheckInStatus.Upcoming -> 2
+                    PhotoCheckInStatus.Disabled -> 3
+                }
+            }.thenBy { summary -> summary.plant.name.lowercase() }
     }
 }

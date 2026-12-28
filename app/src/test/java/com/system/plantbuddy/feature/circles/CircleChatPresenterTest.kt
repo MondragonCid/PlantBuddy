@@ -1,10 +1,18 @@
 package com.system.plantbuddy.feature.circles
 
 import com.system.plantbuddy.data.mock.DatabaseMock
+import com.system.plantbuddy.data.model.CircleChatRealtimeEvent
+import com.system.plantbuddy.data.model.CircleMessage
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.User
+import com.system.plantbuddy.data.repository.CircleChatRepository
+import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.validator.CircleChatValidator
+import com.system.plantbuddy.testutil.FakeGardenCircleView
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -17,44 +25,6 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CircleChatPresenterTest {
-
-    private class FakeChatCircleView : GardenCircleContract.View {
-        var lastState: GardenCircleUiState? = null
-        val notices = mutableListOf<Pair<GardenCircleNotice, String>>()
-        val errors = mutableListOf<String>()
-        var clearComposerCount = 0
-        var scrollBottomCount = 0
-        var closed = false
-        var navigatedToLogin = false
-
-        override fun render(state: GardenCircleUiState) {
-            lastState = state
-        }
-
-        override fun showNotice(notice: GardenCircleNotice, detail: String) {
-            notices.add(notice to detail)
-        }
-
-        override fun showError(message: String) {
-            errors.add(message)
-        }
-
-        override fun navigateToLogin() {
-            navigatedToLogin = true
-        }
-
-        override fun closeScreen() {
-            closed = true
-        }
-
-        override fun clearChatComposerInput() {
-            clearComposerCount += 1
-        }
-
-        override fun scrollChatToBottom() {
-            scrollBottomCount += 1
-        }
-    }
 
     @Before
     fun setUp() {
@@ -87,7 +57,7 @@ class CircleChatPresenterTest {
             nowMillis = now,
         )
 
-        val view = FakeChatCircleView()
+        val view = FakeGardenCircleView()
         val presenter = GardenCirclePresenter(
             view = view,
             scope = this,
@@ -159,5 +129,98 @@ class CircleChatPresenterTest {
         runCurrent()
         assertEquals(listOf(mayaMsg.id), view.lastState!!.messages.map { it.id })
         assertTrue(view.notices.any { it.first == GardenCircleNotice.MESSAGE_DELETED })
+    }
+
+    @Test
+    fun duplicateRealtimeMessageInserted_isIgnoredWithoutRescrolling() = runTest {
+        val now = 20_000_000_000L
+        val circle = DatabaseMock.createCircle(
+            name = "Sunday Growers",
+            displayName = "Max",
+            nowMillis = now,
+            inviteCode = "K8M4P2",
+        )
+        val realtimeFlow = MutableSharedFlow<CircleChatRealtimeEvent>(extraBufferCapacity = 8)
+        val fakeChatRepo = object : CircleChatRepository {
+            override suspend fun getMessages(circleId: String, limit: Int): List<CircleMessage> = emptyList()
+            override suspend fun sendMessage(
+                circleId: String,
+                body: String,
+                plantId: String?,
+                plantName: String,
+                nowMillis: Long,
+            ): CircleMessage = error("unused")
+            override suspend fun deleteMessage(circleId: String, messageId: String) = Unit
+            override fun observeCircleMessages(circleId: String): Flow<CircleChatRealtimeEvent> = realtimeFlow
+        }
+        val view = FakeGardenCircleView()
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            chatRepository = fakeChatRepo,
+            realtimeScope = backgroundScope,
+            clock = { now },
+        )
+        presenter.loadCircle(circle.id)
+        advanceUntilIdle()
+        presenter.onTabSelected(CircleSectionTab.CHAT)
+
+        val incoming = CircleMessage(
+            id = "msg-dup-1",
+            circleId = circle.id,
+            senderUserId = "maya-id",
+            senderDisplayName = "Maya",
+            body = "Hello!",
+            createdAtMillis = now + 1_000L,
+            isMine = false,
+        )
+        realtimeFlow.emit(CircleChatRealtimeEvent.MessageInserted(incoming))
+        runCurrent()
+        assertEquals(1, view.lastState?.messages?.size)
+        val scrollsAfterFirst = view.scrollBottomCount
+
+        // Duplicate MessageInserted with identical ID must be ignored early.
+        realtimeFlow.emit(CircleChatRealtimeEvent.MessageInserted(incoming))
+        runCurrent()
+        assertEquals(1, view.lastState?.messages?.size)
+        assertEquals(scrollsAfterFirst, view.scrollBottomCount)
+    }
+
+    @Test
+    fun sessionExpiredOnSendMessage_navigatesToLogin() = runTest {
+        val now = 20_000_000_000L
+        val circle = DatabaseMock.createCircle(
+            name = "Sunday Growers",
+            displayName = "Max",
+            nowMillis = now,
+            inviteCode = "K8M4P2",
+        )
+        val expiredChatRepo = object : CircleChatRepository {
+            override suspend fun getMessages(circleId: String, limit: Int): List<CircleMessage> = emptyList()
+            override suspend fun sendMessage(
+                circleId: String,
+                body: String,
+                plantId: String?,
+                plantName: String,
+                nowMillis: Long,
+            ): CircleMessage = throw SessionExpiredException()
+            override suspend fun deleteMessage(circleId: String, messageId: String) = Unit
+            override fun observeCircleMessages(circleId: String): Flow<CircleChatRealtimeEvent> = emptyFlow()
+        }
+        val view = FakeGardenCircleView()
+        val presenter = GardenCirclePresenter(
+            view = view,
+            scope = this,
+            chatRepository = expiredChatRepo,
+            realtimeScope = backgroundScope,
+            clock = { now },
+        )
+        presenter.loadCircle(circle.id)
+        advanceUntilIdle()
+
+        presenter.onSendMessage("Hi everyone")
+        advanceUntilIdle()
+
+        assertTrue(view.navigatedToLogin)
     }
 }

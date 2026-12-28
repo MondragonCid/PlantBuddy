@@ -51,7 +51,7 @@ object RepositoryProvider {
         if (SupabaseClientProvider.isConfigured) {
             SupabasePlantPhotoStorage()
         } else {
-            NoOpPlantPhotoStorage()
+            NoOpPlantPhotoStorage
         }
 
     fun plantJournalRepository(): PlantJournalRepository =

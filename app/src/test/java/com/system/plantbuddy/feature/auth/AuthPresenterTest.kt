@@ -3,7 +3,6 @@ package com.system.plantbuddy.feature.auth
 import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.User
 import com.system.plantbuddy.data.repository.AuthProvider
-import com.system.plantbuddy.data.repository.AuthRepository
 import com.system.plantbuddy.data.repository.AuthResult
 import com.system.plantbuddy.data.repository.MockAuthRepository
 import com.system.plantbuddy.domain.validator.PasswordValidationResult
@@ -11,6 +10,7 @@ import com.system.plantbuddy.feature.auth.login.LoginContract
 import com.system.plantbuddy.feature.auth.login.LoginPresenter
 import com.system.plantbuddy.feature.auth.signup.SignupContract
 import com.system.plantbuddy.feature.auth.signup.SignupPresenter
+import com.system.plantbuddy.testutil.FakeAuthRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -188,16 +188,11 @@ class AuthPresenterTest {
 
     @Test
     fun socialProviders_andOAuthFlow_delegateThroughAuthRepository() = runTest {
-        val oauthRepo = object : AuthRepository {
-            override suspend fun registerUser(user: User): AuthResult =
-                AuthResult.EmailConfirmationRequired(user.email)
-            override suspend fun loginWithEmail(email: String, password: String): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun signInWithProvider(provider: AuthProvider): AuthResult =
-                AuthResult.OAuthLaunched
-            override suspend fun hasActiveSession(): Boolean = true
-            override suspend fun signOut() = Unit
-        }
+        val oauthRepo = FakeAuthRepository(
+            activeSession = true,
+            registerResultProvider = { user -> AuthResult.EmailConfirmationRequired(user.email) },
+            providerResult = AuthResult.OAuthLaunched,
+        )
 
         val loginView = FakeLoginView()
         val loginPresenter = LoginPresenter(loginView, this, oauthRepo)

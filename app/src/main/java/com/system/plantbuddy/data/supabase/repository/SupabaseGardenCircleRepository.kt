@@ -16,14 +16,16 @@ import com.system.plantbuddy.data.supabase.dto.GardenCircleDto
 import com.system.plantbuddy.data.supabase.dto.PlantDto
 import com.system.plantbuddy.data.supabase.dto.PlantPhotoDto
 import com.system.plantbuddy.data.supabase.dto.RenameCircleUpdateDto
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -38,13 +40,8 @@ class SupabaseGardenCircleRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client,
 ) : GardenCircleRepository {
 
-    private suspend fun requireUserId(): String {
-        client.auth.awaitInitialization()
-        return client.auth.currentUserOrNull()?.id ?: throw SessionExpiredException()
-    }
-
     override suspend fun getMyCircles(): List<GardenCircle> = withContext(Dispatchers.IO) {
-        val userId = requireUserId()
+        val userId = client.requireAuthenticatedUserId()
         try {
             val myMemberships = client.from(TABLE_MEMBERS)
                 .select {
@@ -58,27 +55,36 @@ class SupabaseGardenCircleRepository(
                 return@withContext emptyList()
             }
 
-            val circles = client.from(TABLE_CIRCLES)
-                .select {
-                    filter {
-                        isIn("id", circleIds)
-                    }
+            val (circles, allMembers, allLinks) = coroutineScope {
+                val circlesDeferred = async {
+                    client.from(TABLE_CIRCLES)
+                        .select {
+                            filter {
+                                isIn("id", circleIds)
+                            }
+                        }
+                        .decodeList<GardenCircleDto>()
                 }
-                .decodeList<GardenCircleDto>()
-            val allMembers = client.from(TABLE_MEMBERS)
-                .select {
-                    filter {
-                        isIn("circle_id", circleIds)
-                    }
+                val membersDeferred = async {
+                    client.from(TABLE_MEMBERS)
+                        .select {
+                            filter {
+                                isIn("circle_id", circleIds)
+                            }
+                        }
+                        .decodeList<CircleMemberDto>()
                 }
-                .decodeList<CircleMemberDto>()
-            val allLinks = client.from(TABLE_CIRCLE_PLANTS)
-                .select {
-                    filter {
-                        isIn("circle_id", circleIds)
-                    }
+                val linksDeferred = async {
+                    client.from(TABLE_CIRCLE_PLANTS)
+                        .select {
+                            filter {
+                                isIn("circle_id", circleIds)
+                            }
+                        }
+                        .decodeList<CirclePlantLinkDto>()
                 }
-                .decodeList<CirclePlantLinkDto>()
+                Triple(circlesDeferred.await(), membersDeferred.await(), linksDeferred.await())
+            }
 
             val membersByCircle = allMembers.groupBy { it.circleId }
             val linksByCircle = allLinks.groupBy { it.circleId }
@@ -110,7 +116,7 @@ class SupabaseGardenCircleRepository(
         displayName: String,
         nowMillis: Long,
     ): GardenCircle = withContext(Dispatchers.IO) {
-        val userId = requireUserId()
+        val userId = client.requireAuthenticatedUserId()
         val circleId = UUID.randomUUID().toString()
         val sanitizedDisplay = GardenCircleValidator.sanitizeDisplayName(displayName)
         var lastError: Exception? = null
@@ -162,7 +168,7 @@ class SupabaseGardenCircleRepository(
         displayName: String,
         nowMillis: Long,
     ): GardenCircle = withContext(Dispatchers.IO) {
-        val userId = requireUserId()
+        val userId = client.requireAuthenticatedUserId()
         val normalized = GardenCircleValidator.normalizeInviteCode(inviteCode)
         val sanitizedDisplay = GardenCircleValidator.sanitizeDisplayName(displayName)
         try {
@@ -200,20 +206,15 @@ class SupabaseGardenCircleRepository(
     override suspend fun renameCircle(circleId: String, newName: String): GardenCircle =
         withContext(Dispatchers.IO) {
             require(GardenCircleValidator.isValidCircleId(circleId)) { "Invalid circle identifier." }
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
-                client.from(TABLE_CIRCLES)
+                val updated = client.from(TABLE_CIRCLES)
                     .update(RenameCircleUpdateDto(name = newName)) {
                         filter {
                             eq("id", circleId)
                             eq("owner_user_id", userId)
                         }
-                    }
-                val updated = client.from(TABLE_CIRCLES)
-                    .select {
-                        filter {
-                            eq("id", circleId)
-                        }
+                        select()
                     }
                     .decodeSingle<GardenCircleDto>()
                 updated.toDomain(currentUserId = userId)
@@ -233,7 +234,7 @@ class SupabaseGardenCircleRepository(
     override suspend fun leaveCircle(circleId: String) {
         withContext(Dispatchers.IO) {
             if (!GardenCircleValidator.isValidCircleId(circleId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 client.postgrest.rpc(
                     function = RPC_LEAVE_CIRCLE,
@@ -258,7 +259,7 @@ class SupabaseGardenCircleRepository(
     override suspend fun deleteCircle(circleId: String) {
         withContext(Dispatchers.IO) {
             if (!GardenCircleValidator.isValidCircleId(circleId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 client.from(TABLE_CIRCLES).delete {
                     filter {
@@ -283,67 +284,77 @@ class SupabaseGardenCircleRepository(
     override suspend fun getCircleFeed(circleId: String, nowMillis: Long): CircleFeedData? =
         withContext(Dispatchers.IO) {
             if (!GardenCircleValidator.isValidCircleId(circleId)) return@withContext null
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
-                val circleDto = client.from(TABLE_CIRCLES)
-                    .select {
-                        filter {
-                            eq("id", circleId)
-                        }
-                    }
-                    .decodeSingleOrNull<GardenCircleDto>()
-                    ?: return@withContext null
-
-                val members = client.from(TABLE_MEMBERS)
-                    .select {
-                        filter {
-                            eq("circle_id", circleId)
-                        }
-                    }
-                    .decodeList<CircleMemberDto>()
-                    .map { it.toDomain() }
-                    .sortedWith(compareByDescending<CircleMember> { it.isOwner }.thenBy { it.displayName.lowercase() })
-
-                val links = client.from(TABLE_CIRCLE_PLANTS)
-                    .select {
-                        filter {
-                            eq("circle_id", circleId)
-                        }
-                    }
-                    .decodeList<CirclePlantLinkDto>()
-
-                val plantIds = links.map { it.plantId }.distinct()
-                val plantDtos = if (plantIds.isNotEmpty()) {
-                    client.from(TABLE_PLANTS)
-                        .select {
-                            filter {
-                                isIn("id", plantIds)
-                            }
-                        }
-                        .decodeList<PlantDto>()
-                } else {
-                    emptyList()
-                }
-                val photosByPlant: Map<String, List<PlantPhoto>> = if (plantIds.isNotEmpty()) {
-                    try {
-                        client.from(TABLE_PLANT_PHOTOS)
+                val (circleDto, members, links) = coroutineScope {
+                    val circleDeferred = async {
+                        client.from(TABLE_CIRCLES)
                             .select {
                                 filter {
-                                    isIn("plant_id", plantIds)
+                                    eq("id", circleId)
                                 }
                             }
-                            .decodeList<PlantPhotoDto>()
+                            .decodeSingleOrNull<GardenCircleDto>()
+                    }
+                    val membersDeferred = async {
+                        client.from(TABLE_MEMBERS)
+                            .select {
+                                filter {
+                                    eq("circle_id", circleId)
+                                }
+                            }
+                            .decodeList<CircleMemberDto>()
                             .map { it.toDomain() }
-                            .groupBy { it.plantId }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: SessionExpiredException) {
-                        throw e
-                    } catch (_: Exception) {
-                        emptyMap()
+                            .sortedWith(compareByDescending<CircleMember> { it.isOwner }.thenBy { it.displayName.lowercase() })
+                    }
+                    val linksDeferred = async {
+                        client.from(TABLE_CIRCLE_PLANTS)
+                            .select {
+                                filter {
+                                    eq("circle_id", circleId)
+                                }
+                            }
+                            .decodeList<CirclePlantLinkDto>()
+                    }
+                    Triple(circleDeferred.await(), membersDeferred.await(), linksDeferred.await())
+                }
+                if (circleDto == null) return@withContext null
+
+                val plantIds = links.map { it.plantId }.distinct()
+                val (plantDtos, photosByPlant) = if (plantIds.isNotEmpty()) {
+                    coroutineScope {
+                        val plantsDeferred = async {
+                            client.from(TABLE_PLANTS)
+                                .select {
+                                    filter {
+                                        isIn("id", plantIds)
+                                    }
+                                }
+                                .decodeList<PlantDto>()
+                        }
+                        val photosDeferred = async {
+                            try {
+                                client.from(TABLE_PLANT_PHOTOS)
+                                    .select {
+                                        filter {
+                                            isIn("plant_id", plantIds)
+                                        }
+                                    }
+                                    .decodeList<PlantPhotoDto>()
+                                    .map { it.toDomain() }
+                                    .groupBy { it.plantId }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: SessionExpiredException) {
+                                throw e
+                            } catch (_: Exception) {
+                                emptyMap()
+                            }
+                        }
+                        plantsDeferred.await() to photosDeferred.await()
                     }
                 } else {
-                    emptyMap()
+                    emptyList<PlantDto>() to emptyMap<String, List<PlantPhoto>>()
                 }
 
                 val nameByUser = members.associate { it.userId to it.displayName }
@@ -420,7 +431,7 @@ class SupabaseGardenCircleRepository(
     ) {
         withContext(Dispatchers.IO) {
             if (!GardenCircleValidator.isValidCircleId(circleId)) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 val existing = client.from(TABLE_CIRCLE_PLANTS)
                     .select {
@@ -435,24 +446,25 @@ class SupabaseGardenCircleRepository(
                 val toRemove = existing - plantIds
                 val toAdd = plantIds - existing
 
-                toRemove.forEach { plantId ->
+                if (toRemove.isNotEmpty()) {
                     client.from(TABLE_CIRCLE_PLANTS).delete {
                         filter {
                             eq("circle_id", circleId)
-                            eq("plant_id", plantId)
                             eq("owner_user_id", userId)
+                            isIn("plant_id", toRemove.toList())
                         }
                     }
                 }
-                toAdd.forEach { plantId ->
-                    client.from(TABLE_CIRCLE_PLANTS).insert(
+                if (toAdd.isNotEmpty()) {
+                    val linksToInsert = toAdd.map { plantId ->
                         CirclePlantLinkDto(
                             circleId = circleId,
                             plantId = plantId,
                             ownerUserId = userId,
                             sharedAtMillis = nowMillis,
-                        ),
-                    )
+                        )
+                    }
+                    client.from(TABLE_CIRCLE_PLANTS).insert(linksToInsert)
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -16,9 +16,6 @@ class MockPlantJournalRepository : PlantJournalRepository {
     override suspend fun getPhotosForPlant(plantId: String): List<PlantPhoto> =
         DatabaseMock.getPhotosForPlant(plantId)
 
-    override suspend fun getSharedPhotosForPlant(plantId: String): List<PlantPhoto> =
-        DatabaseMock.getPhotosForPlant(plantId)
-
     override suspend fun getAllPhotos(): List<PlantPhoto> =
         DatabaseMock.getAllPhotos()
 

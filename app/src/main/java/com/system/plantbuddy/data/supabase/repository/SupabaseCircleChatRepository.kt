@@ -8,6 +8,8 @@ import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.data.supabase.dto.CircleMemberDto
 import com.system.plantbuddy.data.supabase.dto.CircleMessageDto
+import com.system.plantbuddy.data.supabase.extractGardenDisplayName
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.CircleChatValidator
 import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import io.github.jan.supabase.SupabaseClient
@@ -41,15 +43,10 @@ class SupabaseCircleChatRepository(
     private val client: SupabaseClient = SupabaseClientProvider.client,
 ) : CircleChatRepository {
 
-    private suspend fun requireUserId(): String {
-        client.auth.awaitInitialization()
-        return client.auth.currentUserOrNull()?.id ?: throw SessionExpiredException()
-    }
-
     override suspend fun getMessages(circleId: String, limit: Int): List<CircleMessage> =
         withContext(Dispatchers.IO) {
             if (!GardenCircleValidator.isValidCircleId(circleId)) return@withContext emptyList()
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             val clampedLimit = limit.coerceIn(1, MAX_FETCH_LIMIT)
             try {
                 val remote = client.from(TABLE_MESSAGES)
@@ -85,7 +82,7 @@ class SupabaseCircleChatRepository(
         plantName: String,
         nowMillis: Long,
     ): CircleMessage = withContext(Dispatchers.IO) {
-        val userId = requireUserId()
+        val userId = client.requireAuthenticatedUserId()
         val displayName = resolveMemberDisplayName(circleId, userId)
         val sanitizedPlantId = plantId?.trim()?.takeIf { isValidUuid(it) }
         val sanitizedPlantName = CircleChatValidator.sanitizePlantName(plantName)
@@ -124,7 +121,7 @@ class SupabaseCircleChatRepository(
     override suspend fun deleteMessage(circleId: String, messageId: String) {
         withContext(Dispatchers.IO) {
             if (messageId.isBlank()) return@withContext
-            val userId = requireUserId()
+            val userId = client.requireAuthenticatedUserId()
             try {
                 client.from(TABLE_MESSAGES).delete {
                     filter {
@@ -150,7 +147,7 @@ class SupabaseCircleChatRepository(
     override fun observeCircleMessages(circleId: String): Flow<CircleChatRealtimeEvent> = channelFlow {
         if (!GardenCircleValidator.isValidCircleId(circleId)) return@channelFlow
         val userId = try {
-            requireUserId()
+            client.requireAuthenticatedUserId()
         } catch (_: Exception) {
             return@channelFlow
         }
@@ -216,16 +213,7 @@ class SupabaseCircleChatRepository(
             return GardenCircleValidator.sanitizeDisplayName(memberName)
         }
 
-        val user = client.auth.currentUserOrNull()
-        val metaName = (user?.userMetadata?.get("full_name") ?: user?.userMetadata?.get("name"))
-            ?.toString()
-            ?.trim('"')
-            ?.takeIf { it.isNotBlank() }
-        return if (metaName != null) {
-            GardenCircleValidator.sanitizeDisplayName(metaName)
-        } else {
-            GardenCircleValidator.deriveDisplayNameFromEmail(user?.email)
-        }
+        return client.auth.currentUserOrNull().extractGardenDisplayName()
     }
 
     companion object {

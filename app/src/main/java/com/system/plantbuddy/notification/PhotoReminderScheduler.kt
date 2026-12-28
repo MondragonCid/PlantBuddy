@@ -1,16 +1,10 @@
 package com.system.plantbuddy.notification
 
-import android.app.AlarmManager
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
 interface PhotoReminderAlarmScheduler {
     fun schedule(plant: Plant): ScheduleResult
@@ -32,157 +26,62 @@ object NoOpPhotoReminderScheduler : PhotoReminderAlarmScheduler {
  */
 class PhotoReminderScheduler(context: Context) : PhotoReminderAlarmScheduler {
 
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    private val json = Json { ignoreUnknownKeys = true }
-
-    override fun schedule(plant: Plant): ScheduleResult {
-        if ((plant.photoIntervalDays <= 0) || (plant.nextPhotoTimeMillis <= System.currentTimeMillis())) {
-            cancel(plant.id)
-            return ScheduleResult.CANCELLED
-        }
-
-        val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pendingIntent = buildPendingIntent(
-            plantId = plant.id,
-            plantName = plant.name,
-            flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        ) ?: return ScheduleResult.CANCELLED
-
-        val result = if (canScheduleExactAlarms(alarmManager)) {
-            try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    plant.nextPhotoTimeMillis,
-                    pendingIntent,
-                )
-                ScheduleResult.EXACT
-            } catch (_: SecurityException) {
-                scheduleInexact(alarmManager, plant.nextPhotoTimeMillis, pendingIntent)
-                ScheduleResult.INEXACT_FALLBACK
-            }
-        } else {
-            scheduleInexact(alarmManager, plant.nextPhotoTimeMillis, pendingIntent)
-            ScheduleResult.INEXACT_FALLBACK
-        }
-
-        val persisted = PersistedPhotoAlarm(
-            plantId = plant.id,
-            plantName = plant.name,
-            photoIntervalDays = plant.photoIntervalDays,
-            triggerAtMillis = plant.nextPhotoTimeMillis,
-        )
-        prefs.edit().putString(plant.id, json.encodeToString(persisted)).apply()
-        return result
-    }
-
-    override fun cancel(plantId: String) {
-        prefs.edit().remove(plantId).apply()
-        cancelSystemAlarm(plantId)
-    }
-
-    override fun cancelAll() {
-        val persistedIds = prefs.all.keys.toList()
-        persistedIds.forEach { plantId ->
-            cancelSystemAlarm(plantId)
-        }
-        prefs.edit().clear().apply()
-    }
-
-    override fun syncAlarms(plants: List<Plant>) {
-        val incomingIds = plants.mapTo(mutableSetOf()) { it.id }
-        val staleIds = prefs.all.keys.filter { it !in incomingIds }
-        staleIds.forEach { staleId ->
-            cancel(staleId)
-        }
-
-        val now = System.currentTimeMillis()
-        plants.forEach { plant ->
-            if ((plant.photoIntervalDays > 0) && (plant.nextPhotoTimeMillis > now)) {
-                schedule(plant)
-            } else {
-                cancel(plant.id)
-            }
-        }
-    }
-
-    override fun reschedulePersistedAlarms() {
-        val now = System.currentTimeMillis()
-        val entries = prefs.all.toMap()
-        entries.forEach { entry ->
-            val key = entry.key
-            val raw = entry.value as? String
-            val persisted = raw?.let {
-                try {
-                    json.decodeFromString<PersistedPhotoAlarm>(it)
-                } catch (_: Exception) {
-                    null
-                }
+    private val coordinator = PlantAlarmCoordinator(
+        context = context,
+        prefsName = PREFS_NAME,
+        receiverClass = PhotoReminderReceiver::class.java,
+        extraPlantId = EXTRA_PLANT_ID,
+        extraPlantName = EXTRA_PLANT_NAME,
+        requestCodeFor = ::requestCodeFor,
+        isEligible = { plant, nowMillis ->
+            (plant.photoIntervalDays > 0) && (plant.nextPhotoTimeMillis > nowMillis)
+        },
+        triggerAtMillisFor = { plant -> plant.nextPhotoTimeMillis },
+        encodePersisted = { plant ->
+            notificationJson.encodeToString(
+                PersistedPhotoAlarm(
+                    plantId = plant.id,
+                    plantName = plant.name,
+                    photoIntervalDays = plant.photoIntervalDays,
+                    triggerAtMillis = plant.nextPhotoTimeMillis,
+                ),
+            )
+        },
+        decodePersisted = { raw, nowMillis ->
+            val persisted = try {
+                notificationJson.decodeFromString<PersistedPhotoAlarm>(raw)
+            } catch (_: Exception) {
+                null
             }
             if ((persisted == null) ||
                 persisted.plantId.isBlank() ||
                 (persisted.photoIntervalDays <= 0) ||
-                (persisted.triggerAtMillis <= now)
+                (persisted.triggerAtMillis <= nowMillis)
             ) {
-                cancel(key)
+                null
             } else {
-                schedule(
-                    Plant(
-                        id = persisted.plantId,
-                        name = persisted.plantName,
-                        imageUri = "",
-                        nextWateringTimeMillis = 0L,
-                        intervalMinutes = 1,
-                        photoIntervalDays = persisted.photoIntervalDays,
-                        nextPhotoTimeMillis = persisted.triggerAtMillis,
-                    ),
+                Plant(
+                    id = persisted.plantId,
+                    name = persisted.plantName,
+                    imageUri = "",
+                    nextWateringTimeMillis = 0L,
+                    intervalMinutes = 1,
+                    photoIntervalDays = persisted.photoIntervalDays,
+                    nextPhotoTimeMillis = persisted.triggerAtMillis,
                 )
             }
-        }
-    }
+        },
+    )
 
-    private fun cancelSystemAlarm(plantId: String) {
-        val alarmManager = appContext.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val pendingIntent = buildPendingIntent(
-            plantId = plantId,
-            plantName = null,
-            flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
-        ) ?: return
-        alarmManager.cancel(pendingIntent)
-        pendingIntent.cancel()
-    }
+    override fun schedule(plant: Plant): ScheduleResult = coordinator.schedule(plant)
 
-    private fun canScheduleExactAlarms(alarmManager: AlarmManager): Boolean =
-        (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) || alarmManager.canScheduleExactAlarms()
+    override fun cancel(plantId: String) = coordinator.cancel(plantId)
 
-    private fun scheduleInexact(
-        alarmManager: AlarmManager,
-        triggerAtMillis: Long,
-        pendingIntent: PendingIntent,
-    ) {
-        alarmManager.setAndAllowWhileIdle(
-            AlarmManager.RTC_WAKEUP,
-            triggerAtMillis,
-            pendingIntent,
-        )
-    }
+    override fun cancelAll() = coordinator.cancelAll()
 
-    private fun buildPendingIntent(
-        plantId: String,
-        plantName: String?,
-        flags: Int,
-    ): PendingIntent? {
-        val intent = Intent(appContext, PhotoReminderReceiver::class.java).apply {
-            putExtra(EXTRA_PLANT_ID, plantId)
-            plantName?.let { putExtra(EXTRA_PLANT_NAME, it) }
-        }
-        return PendingIntent.getBroadcast(
-            appContext,
-            requestCodeFor(plantId),
-            intent,
-            flags,
-        )
-    }
+    override fun syncAlarms(plants: List<Plant>) = coordinator.syncAlarms(plants)
+
+    override fun reschedulePersistedAlarms() = coordinator.reschedulePersistedAlarms()
 
     @Serializable
     private data class PersistedPhotoAlarm(
@@ -201,19 +100,13 @@ class PhotoReminderScheduler(context: Context) : PhotoReminderAlarmScheduler {
         fun requestCodeFor(plantId: String): Int = "photo_checkin:$plantId".hashCode()
 
         fun ensureNotificationChannel(context: Context) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val appContext = context.applicationContext
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    appContext.getString(R.string.notification_journal_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = appContext.getString(R.string.notification_journal_channel_description)
-                }
-                val notificationManager =
-                    appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.createNotificationChannel(channel)
-            }
+            ensureChannel(
+                context = context,
+                channelId = CHANNEL_ID,
+                nameResId = R.string.notification_journal_channel_name,
+                descriptionResId = R.string.notification_journal_channel_description,
+                importance = NotificationManager.IMPORTANCE_DEFAULT,
+            )
         }
     }
 }

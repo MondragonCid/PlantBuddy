@@ -5,18 +5,15 @@ import com.system.plantbuddy.data.model.GardenCircle
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
 import com.system.plantbuddy.data.model.User
-import com.system.plantbuddy.data.repository.AuthProvider
-import com.system.plantbuddy.data.repository.AuthRepository
-import com.system.plantbuddy.data.repository.AuthResult
-import com.system.plantbuddy.data.repository.PlantPhotoStorage
-import com.system.plantbuddy.data.repository.PlantRepository
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
-import com.system.plantbuddy.notification.PhotoReminderAlarmScheduler
-import com.system.plantbuddy.notification.ScheduleResult
-import com.system.plantbuddy.notification.WateringAlarmScheduler
+import com.system.plantbuddy.testutil.FakeAuthRepository
+import com.system.plantbuddy.testutil.FakePhotoReminderScheduler
+import com.system.plantbuddy.testutil.FakePlantPhotoStorage
+import com.system.plantbuddy.testutil.FakePlantRepository
+import com.system.plantbuddy.testutil.FakeWateringScheduler
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -80,40 +77,6 @@ class DashboardPresenterTest {
         }
     }
 
-    private class FakeScheduler : WateringAlarmScheduler {
-        val scheduledIds = mutableListOf<String>()
-        val cancelledIds = mutableListOf<String>()
-        var cancelAllCount = 0
-        val syncedBatches = mutableListOf<List<Plant>>()
-
-        override fun schedule(plant: Plant): ScheduleResult {
-            scheduledIds.add(plant.id)
-            return ScheduleResult.EXACT
-        }
-
-        override fun cancel(plantId: String) {
-            cancelledIds.add(plantId)
-        }
-
-        override fun cancelAll() {
-            cancelAllCount++
-        }
-
-        override fun syncAlarms(plants: List<Plant>) {
-            syncedBatches.add(plants)
-        }
-    }
-
-    private class FakePhotoStorage : PlantPhotoStorage {
-        override val isCloudStorage: Boolean = false
-        val deletedRefs = mutableListOf<String>()
-        override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String? = null
-        override suspend fun downloadPlantPhoto(storageRef: String): ByteArray? = null
-        override suspend fun deletePlantPhoto(storageRef: String) {
-            deletedRefs.add(storageRef)
-        }
-    }
-
     @Before
     fun setUp() {
         DatabaseMock.clear()
@@ -122,7 +85,7 @@ class DashboardPresenterTest {
     @Test
     fun calculateTimeRemaining_formatsAllUnitsAndNeverShowsZeroSeconds() = runTest {
         val now = 10_000_000L
-        val presenter = DashboardPresenter(FakeDashboardView(), FakeScheduler(), this, clock = { now })
+        val presenter = DashboardPresenter(FakeDashboardView(), FakeWateringScheduler(), this, clock = { now })
 
         assertEquals("Needs Water!", presenter.calculateTimeRemaining(now))
         assertEquals("Needs Water!", presenter.calculateTimeRemaining(now - 5_000L))
@@ -146,7 +109,7 @@ class DashboardPresenterTest {
             intervalMinutes = 60,
             previousDeadlineMillis = now - 1000L,
         )
-        val presenter = DashboardPresenter(FakeDashboardView(), FakeScheduler(), this, clock = { now })
+        val presenter = DashboardPresenter(FakeDashboardView(), FakeWateringScheduler(), this, clock = { now })
 
         val wateredState = presenter.getPlantUiState(plant)
         assertEquals("In 1s", wateredState.statusText)
@@ -170,10 +133,10 @@ class DashboardPresenterTest {
         DatabaseMock.addPlant(cactus)
 
         val view = FakeDashboardView()
-        val photoStorage = FakePhotoStorage()
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = false)
         val presenter = DashboardPresenter(
             view = view,
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             clock = { now },
@@ -200,7 +163,7 @@ class DashboardPresenterTest {
     @Test
     fun loadPlants_distinguishesEmptyCollectionFromEmptySearch() = runTest {
         val view = FakeDashboardView()
-        val presenter = DashboardPresenter(view, FakeScheduler(), this)
+        val presenter = DashboardPresenter(view, FakeWateringScheduler(), this)
 
         presenter.loadPlants()
         advanceUntilIdle()
@@ -215,7 +178,7 @@ class DashboardPresenterTest {
         val plant = Plant("p1", "Aloe", "", oldDeadline, 60)
         DatabaseMock.addPlant(plant)
 
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = DashboardPresenter(FakeDashboardView(), scheduler, this, clock = { now })
 
         presenter.loadPlants()
@@ -238,45 +201,27 @@ class DashboardPresenterTest {
 
     @Test
     fun logout_signsOutAndNavigatesToLogin() = runTest {
-        var signedOut = false
-        val authRepo = object : AuthRepository {
-            override suspend fun registerUser(user: User): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun loginWithEmail(email: String, password: String): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun signInWithProvider(provider: AuthProvider): AuthResult =
-                AuthResult.OAuthLaunched
-            override suspend fun hasActiveSession(): Boolean = true
-            override suspend fun signOut() {
-                signedOut = true
-            }
-        }
+        val authRepo = FakeAuthRepository(activeSession = true)
 
         val view = FakeDashboardView()
-        val presenter = DashboardPresenter(view, FakeScheduler(), this, authRepository = authRepo)
+        val presenter = DashboardPresenter(view, FakeWateringScheduler(), this, authRepository = authRepo)
 
         presenter.logout()
         advanceUntilIdle()
 
-        assertTrue(signedOut)
+        assertEquals(1, authRepo.signOutCount)
         assertTrue(view.navigatedToLogin)
     }
 
     @Test
     fun deletePlant_doesNotCancelAlarmWhenRepositoryDeleteFails() = runTest {
         val plant = Plant("p1", "Aloe", "", 10_000_000L, 60)
-        val failingRepo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> = listOf(plant)
-            override suspend fun getPlantById(plantId: String): Plant? =
-                getPlants().firstOrNull { item -> item.id == plantId }
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) = Unit
-            override suspend fun deletePlant(plantId: String) {
-                throw RuntimeException("Network unavailable")
-            }
-        }
+        val failingRepo = FakePlantRepository(
+            initialPlants = listOf(plant),
+            onDeletePlant = { throw RuntimeException("Network unavailable") },
+        )
         val view = FakeDashboardView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = DashboardPresenter(view, scheduler, this, plantRepository = failingRepo)
 
         presenter.loadPlants()
@@ -293,25 +238,8 @@ class DashboardPresenterTest {
     @Test
     fun logout_cancelsAllAlarmsAndSignsOut() = runTest {
         val events = mutableListOf<String>()
-        val scheduler = object : WateringAlarmScheduler {
-            override fun schedule(plant: Plant): ScheduleResult = ScheduleResult.EXACT
-            override fun cancel(plantId: String) = Unit
-            override fun cancelAll() {
-                events.add("cancelAll")
-            }
-        }
-        val authRepo = object : AuthRepository {
-            override suspend fun registerUser(user: User): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun loginWithEmail(email: String, password: String): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun signInWithProvider(provider: AuthProvider): AuthResult =
-                AuthResult.OAuthLaunched
-            override suspend fun hasActiveSession(): Boolean = true
-            override suspend fun signOut() {
-                events.add("signOut")
-            }
-        }
+        val scheduler = FakeWateringScheduler(onCancelAll = { events.add("cancelAll") })
+        val authRepo = FakeAuthRepository(onSignOut = { events.add("signOut") })
 
         val view = FakeDashboardView()
         val presenter = DashboardPresenter(view, scheduler, this, authRepository = authRepo)
@@ -327,19 +255,15 @@ class DashboardPresenterTest {
     fun loadPlants_syncsAlarmsAndRedirectsOnSessionExpired() = runTest {
         val plant = Plant("p1", "Fern", "", 20_000_000L, 60)
         var shouldExpire = false
-        val repo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> {
+        val repo = FakePlantRepository(
+            initialPlants = listOf(plant),
+            onGetPlants = { items ->
                 if (shouldExpire) throw SessionExpiredException()
-                return listOf(plant)
-            }
-            override suspend fun getPlantById(plantId: String): Plant? =
-                getPlants().firstOrNull { item -> item.id == plantId }
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) = Unit
-            override suspend fun deletePlant(plantId: String) = Unit
-        }
+                items
+            },
+        )
         val view = FakeDashboardView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = DashboardPresenter(view, scheduler, this, plantRepository = repo)
 
         presenter.loadPlants()
@@ -356,18 +280,9 @@ class DashboardPresenterTest {
 
     @Test
     fun verifySessionIfNeeded_redirectsAndCancelsAlarmsWhenNoActiveSession() = runTest {
-        val authRepo = object : AuthRepository {
-            override suspend fun registerUser(user: User): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun loginWithEmail(email: String, password: String): AuthResult =
-                AuthResult.Authenticated(AuthProvider.EMAIL)
-            override suspend fun signInWithProvider(provider: AuthProvider): AuthResult =
-                AuthResult.OAuthLaunched
-            override suspend fun hasActiveSession(): Boolean = false
-            override suspend fun signOut() = Unit
-        }
+        val authRepo = FakeAuthRepository(activeSession = false)
         val view = FakeDashboardView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = DashboardPresenter(view, scheduler, this, authRepository = authRepo)
 
         presenter.verifySessionIfNeeded()
@@ -382,26 +297,15 @@ class DashboardPresenterTest {
         val plant = Plant("p1", "Basil", "", 10_000_000L, 60)
         val updateGate = CompletableDeferred<Unit>()
         val deleteGate = CompletableDeferred<Unit>()
-        var updateCalls = 0
-        var deleteCalls = 0
 
-        val repo = object : PlantRepository {
-            override suspend fun getPlants(): List<Plant> = listOf(plant)
-            override suspend fun getPlantById(plantId: String): Plant? =
-                getPlants().firstOrNull { item -> item.id == plantId }
-            override suspend fun addPlant(plant: Plant) = Unit
-            override suspend fun updatePlant(plant: Plant) {
-                updateCalls++
-                updateGate.await()
-            }
-            override suspend fun deletePlant(plantId: String) {
-                deleteCalls++
-                deleteGate.await()
-            }
-        }
+        val repo = FakePlantRepository(
+            initialPlants = listOf(plant),
+            onUpdatePlant = { updateGate.await() },
+            onDeletePlant = { deleteGate.await() },
+        )
         val presenter = DashboardPresenter(
             view = FakeDashboardView(),
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             plantRepository = repo,
             clock = { 10_000_000L },
@@ -417,8 +321,8 @@ class DashboardPresenterTest {
         updateGate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(1, updateCalls)
-        assertEquals(0, deleteCalls)
+        assertEquals(1, repo.updateCalls)
+        assertEquals(0, repo.deleteCalls)
         assertFalse(presenter.isPlantActionInFlight(plant.id))
 
         presenter.deletePlant(plant)
@@ -427,7 +331,7 @@ class DashboardPresenterTest {
         deleteGate.complete(Unit)
         advanceUntilIdle()
 
-        assertEquals(1, deleteCalls)
+        assertEquals(1, repo.deleteCalls)
         assertFalse(presenter.isPlantActionInFlight(plant.id))
     }
 
@@ -450,21 +354,11 @@ class DashboardPresenterTest {
         )
 
         val view = FakeDashboardView()
-        val photoStorage = FakePhotoStorage()
-        val photoCancelledIds = mutableListOf<String>()
-        val photoScheduledPlants = mutableListOf<Plant>()
-        val photoReminderScheduler = object : PhotoReminderAlarmScheduler {
-            override fun schedule(plant: Plant): ScheduleResult {
-                photoScheduledPlants.add(plant)
-                return ScheduleResult.EXACT
-            }
-            override fun cancel(plantId: String) {
-                photoCancelledIds.add(plantId)
-            }
-        }
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = false)
+        val photoReminderScheduler = FakePhotoReminderScheduler()
         val presenter = DashboardPresenter(
             view = view,
-            scheduler = FakeScheduler(),
+            scheduler = FakeWateringScheduler(),
             scope = this,
             photoStorage = photoStorage,
             clock = { now },
@@ -496,13 +390,13 @@ class DashboardPresenterTest {
         assertEquals(0, view.timelineDueCount)
         assertEquals(2, DatabaseMock.getPhotosForPlant("p1").size)
         assertEquals("content://img/day5", DatabaseMock.getPlantById("p1")?.imageUri)
-        assertEquals(1, photoScheduledPlants.size)
+        assertEquals(1, photoReminderScheduler.scheduledPlants.size)
 
         // Deleting the plant cleans up every timeline photo reference and cancels its photo reminder.
         presenter.deletePlant(DatabaseMock.getPlantById("p1")!!)
         advanceUntilIdle()
         assertTrue(DatabaseMock.getPhotosForPlant("p1").isEmpty())
-        assertEquals(listOf("p1"), photoCancelledIds)
+        assertEquals(listOf("p1"), photoReminderScheduler.cancelledIds)
         assertTrue(photoStorage.deletedRefs.contains(originUri))
         assertTrue(photoStorage.deletedRefs.contains("content://img/day5"))
     }
@@ -513,7 +407,7 @@ class DashboardPresenterTest {
         DatabaseMock.registerUser(User("max@example.com", "Plant123!"))
 
         val view = FakeDashboardView()
-        val presenter = DashboardPresenter(view = view, scheduler = FakeScheduler(), scope = this, clock = { now })
+        val presenter = DashboardPresenter(view = view, scheduler = FakeWateringScheduler(), scope = this, clock = { now })
 
         presenter.createCircle("   ", "Max")
         assertEquals("Please enter a circle name (1–50 characters).", view.lastError)

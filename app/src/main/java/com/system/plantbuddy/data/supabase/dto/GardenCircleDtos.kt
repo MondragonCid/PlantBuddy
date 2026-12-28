@@ -66,36 +66,6 @@ data class CirclePlantLinkDto(
 )
 
 @Serializable
-data class CreateCircleRpcParams(
-    @SerialName("p_circle_id")
-    val circleId: String,
-    @SerialName("p_name")
-    val name: String,
-    @SerialName("p_invite_code")
-    val inviteCode: String,
-    @SerialName("p_display_name")
-    val displayName: String,
-    @SerialName("p_now_millis")
-    val nowMillis: Long,
-)
-
-@Serializable
-data class JoinCircleRpcParams(
-    @SerialName("p_invite_code")
-    val inviteCode: String,
-    @SerialName("p_display_name")
-    val displayName: String,
-    @SerialName("p_now_millis")
-    val nowMillis: Long,
-)
-
-@Serializable
-data class LeaveCircleRpcParams(
-    @SerialName("p_circle_id")
-    val circleId: String,
-)
-
-@Serializable
 data class RenameCircleUpdateDto(
     val name: String,
 )

@@ -10,7 +10,6 @@ data class PlantUiState(
     val isWatered: Boolean,
     val canUndoWatering: Boolean,
     val photoStatus: PhotoCheckInStatus = PhotoCheckInStatus.Disabled,
-    val photoBadgeText: String = "",
 )
 
 interface DashboardContract {

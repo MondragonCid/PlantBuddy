@@ -37,6 +37,7 @@ object LocalCircleChatCache {
 
     @Volatile
     private var prefs: SharedPreferences? = null
+    private var cachedState: CachedCircleChatState? = null
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -115,15 +116,25 @@ object LocalCircleChatCache {
     )
 
     private fun loadState(): CachedCircleChatState {
-        val raw = prefs?.getString(KEY_STATE, null) ?: return CachedCircleChatState()
-        return try {
-            json.decodeFromString<CachedCircleChatState>(raw)
-        } catch (_: Exception) {
+        val sp = prefs ?: return CachedCircleChatState()
+        cachedState?.let { return it }
+        val raw = sp.getString(KEY_STATE, null)
+        val decoded = if (raw.isNullOrBlank()) {
             CachedCircleChatState()
+        } else {
+            try {
+                json.decodeFromString<CachedCircleChatState>(raw)
+            } catch (_: Exception) {
+                CachedCircleChatState()
+            }
         }
+        cachedState = decoded
+        return decoded
     }
 
     private fun saveState(state: CachedCircleChatState) {
-        prefs?.edit()?.putString(KEY_STATE, json.encodeToString(state))?.apply()
+        val sp = prefs ?: return
+        cachedState = state
+        sp.edit().putString(KEY_STATE, json.encodeToString(state)).apply()
     }
 }

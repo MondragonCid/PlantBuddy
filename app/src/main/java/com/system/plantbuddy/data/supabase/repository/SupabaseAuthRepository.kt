@@ -4,8 +4,9 @@ import com.system.plantbuddy.data.model.User
 import com.system.plantbuddy.data.repository.AuthProvider
 import com.system.plantbuddy.data.repository.AuthRepository
 import com.system.plantbuddy.data.repository.AuthResult
-import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
+import com.system.plantbuddy.data.supabase.extractGardenDisplayName
+import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.GardenCircleValidator
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -91,24 +92,13 @@ class SupabaseAuthRepository(
     }
 
     override suspend fun getCurrentUserId(): String = withContext(Dispatchers.IO) {
-        client.auth.awaitInitialization()
-        client.auth.currentUserOrNull()?.id ?: throw SessionExpiredException()
+        client.requireAuthenticatedUserId()
     }
 
     override suspend fun getSuggestedDisplayName(): String = withContext(Dispatchers.IO) {
         try {
             client.auth.awaitInitialization()
-            val user = client.auth.currentUserOrNull()
-                ?: return@withContext GardenCircleValidator.DEFAULT_DISPLAY_NAME
-            val metaName = (user.userMetadata?.get("full_name") ?: user.userMetadata?.get("name"))
-                ?.toString()
-                ?.trim('"')
-                ?.takeIf { it.isNotBlank() }
-            if (metaName != null) {
-                GardenCircleValidator.sanitizeDisplayName(metaName)
-            } else {
-                GardenCircleValidator.deriveDisplayNameFromEmail(user.email)
-            }
+            client.auth.currentUserOrNull().extractGardenDisplayName()
         } catch (_: Exception) {
             GardenCircleValidator.DEFAULT_DISPLAY_NAME
         }

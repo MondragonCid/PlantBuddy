@@ -20,9 +20,11 @@ object GardenCircleValidator {
     // Omits visually ambiguous 0, O, 1, I characters for effortless code sharing.
     const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
+    private val WHITESPACE_REGEX = Regex("\\s+")
+
     fun validateCircleName(raw: String): CircleNameValidationResult {
         val sanitized = raw.filterNot { ch -> ch.isISOControl() }
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .trim()
         if (sanitized.isEmpty() || (sanitized.length > MAX_CIRCLE_NAME_LENGTH)) {
             return CircleNameValidationResult.Invalid
@@ -32,7 +34,7 @@ object GardenCircleValidator {
 
     fun sanitizeDisplayName(raw: String, fallback: String = DEFAULT_DISPLAY_NAME): String {
         val sanitized = raw.filterNot { ch -> ch.isISOControl() }
-            .replace(Regex("\\s+"), " ")
+            .replace(WHITESPACE_REGEX, " ")
             .trim()
         return if (sanitized.isEmpty()) {
             fallback.take(MAX_DISPLAY_NAME_LENGTH)
@@ -66,7 +68,7 @@ object GardenCircleValidator {
             .replace('.', ' ')
             .replace('_', ' ')
             .replace('-', ' ')
-            .split(Regex("\\s+"))
+            .split(WHITESPACE_REGEX)
             .filter { it.isNotBlank() }
             .map { word ->
                 word.lowercase().replaceFirstChar { ch -> ch.titlecase() }

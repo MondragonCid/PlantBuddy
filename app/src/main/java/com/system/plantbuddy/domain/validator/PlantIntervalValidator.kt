@@ -35,6 +35,9 @@ object PlantIntervalValidator {
     const val MAX_INTERVAL_MINUTES = MAX_INTERVAL_HOURS * MINUTES_PER_HOUR
     const val MILLIS_PER_MINUTE = 60_000L
 
+    private const val PARSE_ERROR_INVALID = -1L
+    private const val PARSE_ERROR_OVERFLOW = -2L
+
     fun isValidPlantId(plantId: String?): Boolean =
         !plantId.isNullOrBlank() &&
             (plantId.length <= MAX_PLANT_ID_LENGTH) &&
@@ -63,9 +66,25 @@ object PlantIntervalValidator {
         }
 
         val hours = parseNonNegativeField(trimmedHours)
-            ?: return IntervalValidationResult.Invalid(classifyParseFailure(trimmedHours))
+        if (hours < 0L) {
+            return IntervalValidationResult.Invalid(
+                if (hours == PARSE_ERROR_OVERFLOW) {
+                    IntervalValidationError.EXCEEDS_MAX
+                } else {
+                    IntervalValidationError.INVALID_VALUE
+                },
+            )
+        }
         val minutes = parseNonNegativeField(trimmedMinutes)
-            ?: return IntervalValidationResult.Invalid(classifyParseFailure(trimmedMinutes))
+        if (minutes < 0L) {
+            return IntervalValidationResult.Invalid(
+                if (minutes == PARSE_ERROR_OVERFLOW) {
+                    IntervalValidationError.EXCEEDS_MAX
+                } else {
+                    IntervalValidationError.INVALID_VALUE
+                },
+            )
+        }
 
         if ((hours == 0L) && (minutes == 0L)) {
             return IntervalValidationResult.Invalid(IntervalValidationError.INVALID_VALUE)
@@ -83,16 +102,22 @@ object PlantIntervalValidator {
         return IntervalValidationResult.Valid(totalMinutes.toInt())
     }
 
-    private fun parseNonNegativeField(trimmedField: String): Long? {
+    private fun parseNonNegativeField(trimmedField: String): Long {
         if (trimmedField.isEmpty()) return 0L
-        if (!trimmedField.all { ch -> ch.isDigit() }) return null
-        return trimmedField.toLongOrNull()
-    }
-
-    private fun classifyParseFailure(trimmedField: String): IntervalValidationError =
-        if (trimmedField.isNotEmpty() && trimmedField.all { ch -> ch.isDigit() }) {
-            IntervalValidationError.EXCEEDS_MAX
-        } else {
-            IntervalValidationError.INVALID_VALUE
+        var value = 0L
+        var overflowed = false
+        for (ch in trimmedField) {
+            if (!ch.isDigit()) return PARSE_ERROR_INVALID
+            if (!overflowed) {
+                val digit = Character.digit(ch, 10)
+                if (digit < 0) return PARSE_ERROR_INVALID
+                if (value > (Long.MAX_VALUE - digit) / 10L) {
+                    overflowed = true
+                } else {
+                    value = (value * 10L) + digit
+                }
+            }
         }
+        return if (overflowed) PARSE_ERROR_OVERFLOW else value
+    }
 }

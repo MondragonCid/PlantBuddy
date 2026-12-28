@@ -18,7 +18,4 @@ data class Plant(
 
     fun canUndoWateringAt(nowMillis: Long): Boolean =
         isWateredAt(nowMillis) && (previousDeadlineMillis != null)
-
-    fun isPhotoReminderScheduledAt(nowMillis: Long): Boolean =
-        (photoIntervalDays > 0) && (nextPhotoTimeMillis > nowMillis)
 }

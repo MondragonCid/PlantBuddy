@@ -62,6 +62,7 @@ object LocalGardenCircleCache {
 
     @Volatile
     private var prefs: SharedPreferences? = null
+    private var cachedState: CachedCircleState? = null
 
     fun init(context: Context) {
         if (prefs != null) return
@@ -267,15 +268,25 @@ object LocalGardenCircleCache {
     )
 
     private fun loadState(): CachedCircleState {
-        val raw = prefs?.getString(KEY_STATE, null) ?: return CachedCircleState()
-        return try {
-            json.decodeFromString<CachedCircleState>(raw)
-        } catch (_: Exception) {
+        val sp = prefs ?: return CachedCircleState()
+        cachedState?.let { return it }
+        val raw = sp.getString(KEY_STATE, null)
+        val decoded = if (raw.isNullOrBlank()) {
             CachedCircleState()
+        } else {
+            try {
+                json.decodeFromString<CachedCircleState>(raw)
+            } catch (_: Exception) {
+                CachedCircleState()
+            }
         }
+        cachedState = decoded
+        return decoded
     }
 
     private fun saveState(state: CachedCircleState) {
-        prefs?.edit()?.putString(KEY_STATE, json.encodeToString(state))?.apply()
+        val sp = prefs ?: return
+        cachedState = state
+        sp.edit().putString(KEY_STATE, json.encodeToString(state)).apply()
     }
 }
