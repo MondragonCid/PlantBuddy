@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="14dp"
+    android:height="14dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M1.5,12C3.8,7.3 7.6,5 12,5C16.4,5 20.2,7.3 22.5,12C20.2,16.7 16.4,19 12,19C7.6,19 3.8,16.7 1.5,12Z"
+        android:strokeWidth="2"
+        android:strokeColor="@color/status_badge_text"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,12m-2.8,0a2.8,2.8 0,1 1,5.6 0a2.8,2.8 0,1 1,-5.6 0"
+        android:strokeWidth="2"
+        android:strokeColor="@color/status_badge_text" />
+</vector>

@@ -12,10 +12,14 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.ui.PlantImageLoader
+import com.system.plantbuddy.ui.glass.GlassMotion
 
 class PlantAdapter(
     private val presenter: DashboardContract.Presenter,
+    private val onPhotoCheckInClick: (Plant) -> Unit = {},
+    private val onPlantClick: (Plant) -> Unit = {},
 ) : RecyclerView.Adapter<PlantAdapter.PlantViewHolder>() {
 
     private var plants: List<Plant> = emptyList()
@@ -25,6 +29,10 @@ class PlantAdapter(
         val tvStatusText: TextView = view.findViewById(R.id.tvStatusText)
         val ivStatusIcon: ImageView = view.findViewById(R.id.ivStatusIcon)
         val ivPlantPhoto: ImageView = view.findViewById(R.id.ivPlantPhoto)
+        val flPhotoDueDot: View = view.findViewById(R.id.flPhotoDueDot)
+        val llPhotoStatusChip: View = view.findViewById(R.id.llPhotoStatusChip)
+        val ivPhotoChipIcon: ImageView = view.findViewById(R.id.ivPhotoChipIcon)
+        val tvPhotoChipText: TextView = view.findViewById(R.id.tvPhotoChipText)
         val btnWaterNow: TextView = view.findViewById(R.id.btnWaterNow)
         val ivDeletePlant: View = view.findViewById(R.id.ivDeletePlant)
         val llStatusBadge: View = view.findViewById(R.id.llStatusBadge)
@@ -33,16 +41,36 @@ class PlantAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlantViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_plant, parent, false)
-        return PlantViewHolder(view)
+        return PlantViewHolder(view).also { holder ->
+            GlassMotion.attachSpringPress(holder.btnWaterNow)
+        }
     }
 
     override fun onBindViewHolder(holder: PlantViewHolder, position: Int) {
         val plant = plants[position]
         holder.tvPlantName.text = plant.name
 
-        val thumbnailSizePx =
-            (THUMBNAIL_SIZE_DP * holder.itemView.resources.displayMetrics.density).toInt()
-        PlantImageLoader.loadThumbnail(holder.ivPlantPhoto, plant.imageUri, thumbnailSizePx)
+        bindThumbnail(holder, plant)
+
+        holder.itemView.setOnClickListener {
+            val adapterPosition = holder.bindingAdapterPosition
+            if (adapterPosition != RecyclerView.NO_POSITION) {
+                val current = plants[adapterPosition]
+                if (!presenter.isPlantActionInFlight(current.id)) {
+                    onPlantClick(current)
+                }
+            }
+        }
+
+        holder.llPhotoStatusChip.setOnClickListener {
+            val adapterPosition = holder.bindingAdapterPosition
+            if (adapterPosition != RecyclerView.NO_POSITION) {
+                val current = plants[adapterPosition]
+                if (!presenter.isPlantActionInFlight(current.id)) {
+                    onPhotoCheckInClick(current)
+                }
+            }
+        }
 
         holder.ivDeletePlant.setOnClickListener {
             val adapterPosition = holder.bindingAdapterPosition
@@ -65,11 +93,29 @@ class PlantAdapter(
         position: Int,
         payloads: MutableList<Any>,
     ) {
+        if (payloads.isEmpty()) {
+            super.onBindViewHolder(holder, position, payloads)
+            return
+        }
+        val plant = plants[position]
+        var handled = false
+        if (payloads.contains(PAYLOAD_REFRESH_THUMBNAIL)) {
+            bindThumbnail(holder, plant)
+            handled = true
+        }
         if (payloads.contains(PAYLOAD_TICK)) {
-            bindDynamicState(holder, plants[position])
-        } else {
+            bindDynamicState(holder, plant)
+            handled = true
+        }
+        if (!handled) {
             super.onBindViewHolder(holder, position, payloads)
         }
+    }
+
+    private fun bindThumbnail(holder: PlantViewHolder, plant: Plant) {
+        val thumbnailSizePx =
+            (THUMBNAIL_SIZE_DP * holder.itemView.resources.displayMetrics.density).toInt()
+        PlantImageLoader.loadThumbnail(holder.ivPlantPhoto, plant.imageUri, thumbnailSizePx)
     }
 
     private fun bindDynamicState(holder: PlantViewHolder, plant: Plant) {
@@ -81,6 +127,8 @@ class PlantAdapter(
         holder.llStatusBadge.visibility = View.VISIBLE
         holder.ivDeletePlant.isEnabled = !isBusy
         holder.ivDeletePlant.alpha = if (isBusy) DISABLED_DELETE_ALPHA else 1.0f
+
+        bindPhotoStatusChip(holder, uiState.photoStatus, isBusy)
 
         if (uiState.isWatered) {
             val statusColor = ContextCompat.getColor(context, R.color.status_badge_text)
@@ -143,6 +191,54 @@ class PlantAdapter(
         }
     }
 
+    private fun bindPhotoStatusChip(
+        holder: PlantViewHolder,
+        photoStatus: PhotoCheckInStatus,
+        isBusy: Boolean,
+    ) {
+        val context = holder.itemView.context
+        when (photoStatus) {
+            PhotoCheckInStatus.Disabled -> {
+                holder.llPhotoStatusChip.visibility = View.GONE
+                holder.flPhotoDueDot.visibility = View.GONE
+            }
+            PhotoCheckInStatus.DueNow -> {
+                val color = ContextCompat.getColor(context, R.color.terracotta_tonal_text)
+                holder.flPhotoDueDot.visibility = View.GONE
+                holder.llPhotoStatusChip.visibility = View.VISIBLE
+                holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                holder.tvPhotoChipText.setText(R.string.photo_chip_due)
+                holder.tvPhotoChipText.setTextColor(color)
+                ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
+                holder.llPhotoStatusChip.isEnabled = !isBusy
+            }
+            PhotoCheckInStatus.NeedsFirstPhoto -> {
+                val color = ContextCompat.getColor(context, R.color.terracotta_tonal_text)
+                holder.flPhotoDueDot.visibility = View.GONE
+                holder.llPhotoStatusChip.visibility = View.VISIBLE
+                holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_terracotta_badge)
+                holder.tvPhotoChipText.setText(R.string.photo_chip_first)
+                holder.tvPhotoChipText.setTextColor(color)
+                ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
+                holder.llPhotoStatusChip.isEnabled = !isBusy
+            }
+            is PhotoCheckInStatus.Upcoming -> {
+                val color = ContextCompat.getColor(context, R.color.text_muted)
+                holder.flPhotoDueDot.visibility = View.GONE
+                holder.llPhotoStatusChip.visibility = View.VISIBLE
+                holder.llPhotoStatusChip.setBackgroundResource(R.drawable.bg_rhythm_chip_unselected)
+                holder.tvPhotoChipText.text = if (photoStatus.days > 0L) {
+                    context.getString(R.string.photo_chip_upcoming_days, photoStatus.days)
+                } else {
+                    context.getString(R.string.photo_chip_upcoming_hours, photoStatus.hours.coerceAtLeast(1L))
+                }
+                holder.tvPhotoChipText.setTextColor(color)
+                ImageViewCompat.setImageTintList(holder.ivPhotoChipIcon, ColorStateList.valueOf(color))
+                holder.llPhotoStatusChip.isEnabled = !isBusy
+            }
+        }
+    }
+
     override fun getItemCount(): Int = plants.size
 
     fun updateData(newPlants: List<Plant>) {
@@ -180,9 +276,16 @@ class PlantAdapter(
         }
     }
 
+    fun refreshThumbnails() {
+        if (plants.isNotEmpty()) {
+            notifyItemRangeChanged(0, plants.size, PAYLOAD_REFRESH_THUMBNAIL)
+        }
+    }
+
     companion object {
         private const val PAYLOAD_TICK = "payload_tick"
-        private const val THUMBNAIL_SIZE_DP = 76
+        private const val PAYLOAD_REFRESH_THUMBNAIL = "payload_refresh_thumbnail"
+        private const val THUMBNAIL_SIZE_DP = 360
         private const val DISABLED_BUTTON_ALPHA = 0.7f
         private const val DISABLED_DELETE_ALPHA = 0.4f
     }

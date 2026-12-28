@@ -5,6 +5,16 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_auth_gradient">
 
+    <!-- Adaptive Light/Dark ambient botanical mesh backdrop -->
+    <com.system.plantbuddy.ui.glass.AmbientBotanicalMeshView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Optional background photo placeholder (set android:src when asset is ready) -->
     <ImageView
         android:id="@+id/ivBackground"
@@ -66,7 +76,7 @@
                 android:src="@drawable/ic_back"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:tint="@color/white" />
+                app:tint="@color/dark_forest" />
 
             <!-- Header -->
             <LinearLayout
@@ -90,7 +100,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="-0.025"
                     android:text="@string/signup_title"
-                    android:textColor="@color/white"
+                    android:textColor="@color/auth_primary_text"
                     android:textSize="34sp"
                     android:textStyle="bold" />
 
@@ -100,7 +110,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="@string/signup_subtitle"
-                    android:textColor="@color/text_white_muted"
+                    android:textColor="@color/auth_secondary_text"
                     android:textSize="15sp" />
 
             </LinearLayout>
@@ -254,7 +264,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="14dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <View
                         android:layout_width="0dp"
@@ -293,12 +304,14 @@
                     android:textAllCaps="false"
                     android:textColor="@color/text_input_dark"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnFacebookSignup"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
+                    android:visibility="gone"
                     android:background="@drawable/bg_rounded_facebook"
                     android:drawableStart="@drawable/ic_facebook"
                     android:drawablePadding="12dp"

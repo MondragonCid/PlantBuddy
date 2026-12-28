@@ -6,8 +6,9 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
-import io.ktor.client.engine.android.Android
+import io.ktor.client.engine.okhttp.OkHttp
 
 object SupabaseClientProvider {
 
@@ -29,13 +30,14 @@ object SupabaseClientProvider {
             supabaseUrl = BuildConfig.SUPABASE_URL,
             supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
         ) {
-            httpEngine = Android.create()
+            httpEngine = OkHttp.create()
             install(Auth) {
                 scheme = OAUTH_SCHEME
                 host = OAUTH_HOST
                 flowType = FlowType.PKCE
             }
             install(Postgrest)
+            install(Realtime)
             install(Storage)
         }
     }

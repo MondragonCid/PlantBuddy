@@ -8,7 +8,9 @@ class WateringBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action in RESCHEDULE_ACTIONS) {
-            WateringScheduler(context.applicationContext).reschedulePersistedAlarms()
+            val appContext = context.applicationContext
+            WateringScheduler(appContext).reschedulePersistedAlarms()
+            PhotoReminderScheduler(appContext).reschedulePersistedAlarms()
         }
     }
 

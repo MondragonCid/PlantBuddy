@@ -1,10 +1,13 @@
 package com.system.plantbuddy.feature.addplant
 
-import com.system.plantbuddy.data.DatabaseMock
-import com.system.plantbuddy.data.PlantPhotoStorage
-import com.system.plantbuddy.data.model.Plant
+import com.system.plantbuddy.data.mock.DatabaseMock
+import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
+import com.system.plantbuddy.data.repository.SessionExpiredException
+import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.notification.ScheduleResult
-import com.system.plantbuddy.notification.WateringAlarmScheduler
+import com.system.plantbuddy.testutil.FakePhotoReminderScheduler
+import com.system.plantbuddy.testutil.FakePlantPhotoStorage
+import com.system.plantbuddy.testutil.FakeWateringScheduler
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -40,41 +43,6 @@ class AddPlantPresenterTest {
         }
     }
 
-    private class FakeScheduler(
-        private val resultToReturn: ScheduleResult = ScheduleResult.EXACT,
-    ) : WateringAlarmScheduler {
-        val scheduledPlants = mutableListOf<Plant>()
-        val cancelledIds = mutableListOf<String>()
-
-        override fun schedule(plant: Plant): ScheduleResult {
-            scheduledPlants.add(plant)
-            return resultToReturn
-        }
-
-        override fun cancel(plantId: String) {
-            cancelledIds.add(plantId)
-        }
-    }
-
-    private class FakePhotoStorage(
-        private val uploadedRef: String? = "supabase-storage://plant-photos/user-1/plant.jpg",
-        override val isCloudStorage: Boolean = true,
-        private val throwOnUpload: Boolean = false,
-    ) : PlantPhotoStorage {
-        var uploadCount = 0
-
-        override suspend fun uploadPlantPhoto(plantId: String, jpegBytes: ByteArray): String? {
-            uploadCount++
-            if (throwOnUpload) {
-                throw RuntimeException("Storage upload failed")
-            }
-            return uploadedRef
-        }
-
-        override suspend fun downloadPlantPhoto(storageRef: String): ByteArray? = null
-        override suspend fun deletePlantPhoto(storageRef: String) = Unit
-    }
-
     @Before
     fun setUp() {
         DatabaseMock.clear()
@@ -83,7 +51,7 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_rejectsWhitespaceOnlyName() = runTest {
         val view = FakeAddPlantView()
-        val presenter = AddPlantPresenter(view, FakeScheduler(), this)
+        val presenter = AddPlantPresenter(view, FakeWateringScheduler(), this)
 
         presenter.savePlant("   ", "1", "0", "")
         advanceUntilIdle()
@@ -99,7 +67,7 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_rejectsZeroInterval() = runTest {
         val view = FakeAddPlantView()
-        val presenter = AddPlantPresenter(view, FakeScheduler(), this)
+        val presenter = AddPlantPresenter(view, FakeWateringScheduler(), this)
 
         presenter.savePlant("Fern", "0", "0", "")
         advanceUntilIdle()
@@ -111,7 +79,7 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_rejectsIntervalAbove365DaysWithoutLongOverflow() = runTest {
         val view = FakeAddPlantView()
-        val presenter = AddPlantPresenter(view, FakeScheduler(), this)
+        val presenter = AddPlantPresenter(view, FakeWateringScheduler(), this)
 
         presenter.savePlant("Cactus", "9999", "0", "")
         assertEquals(0, DatabaseMock.getPlants().size)
@@ -127,8 +95,8 @@ class AddPlantPresenterTest {
     fun savePlant_uploadsPhotoAndSavesOnceEvenWhenInexactFallback() = runTest {
         val now = 1_000_000L
         val view = FakeAddPlantView()
-        val scheduler = FakeScheduler(ScheduleResult.INEXACT_FALLBACK)
-        val photoStorage = FakePhotoStorage("supabase-storage://plant-photos/uid/monstera.jpg")
+        val scheduler = FakeWateringScheduler(ScheduleResult.INEXACT_FALLBACK)
+        val photoStorage = FakePlantPhotoStorage(uploadedRef = "supabase-storage://plant-photos/uid/monstera.jpg")
         val presenter = AddPlantPresenter(
             view = view,
             scheduler = scheduler,
@@ -161,8 +129,8 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_cloudStorageAbortsWhenPhotoCompressionReturnsNull() = runTest {
         val view = FakeAddPlantView()
-        val scheduler = FakeScheduler()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true)
+        val scheduler = FakeWateringScheduler()
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true)
         val presenter = AddPlantPresenter(
             view = view,
             scheduler = scheduler,
@@ -192,8 +160,8 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_cloudStorageAbortsWhenUploadFailsWithoutSavingLocalUri() = runTest {
         val view = FakeAddPlantView()
-        val scheduler = FakeScheduler()
-        val photoStorage = FakePhotoStorage(isCloudStorage = true, throwOnUpload = true)
+        val scheduler = FakeWateringScheduler()
+        val photoStorage = FakePlantPhotoStorage(isCloudStorage = true, throwOnUpload = true)
         val presenter = AddPlantPresenter(
             view = view,
             scheduler = scheduler,
@@ -223,7 +191,7 @@ class AddPlantPresenterTest {
     @Test
     fun savePlant_mockNoOpStoragePreservesLocalContentUri() = runTest {
         val view = FakeAddPlantView()
-        val scheduler = FakeScheduler()
+        val scheduler = FakeWateringScheduler()
         val presenter = AddPlantPresenter(
             view = view,
             scheduler = scheduler,
@@ -244,5 +212,132 @@ class AddPlantPresenterTest {
         assertEquals("content://img/local", plants.first().imageUri)
         assertEquals(1, scheduler.scheduledPlants.size)
         assertTrue(view.closed)
+    }
+
+    @Test
+    fun savePlant_recordsDayOneSnapshotDescriptionAndSchedulesPhotoReminder() = runTest {
+        val now = 2_000_000L
+        val view = FakeAddPlantView()
+        val wateringScheduler = FakeWateringScheduler()
+        val photoReminderScheduler = FakePhotoReminderScheduler()
+        val photoStorage = FakePlantPhotoStorage(uploadedRef = "supabase-storage://plant-photos/uid/p_day1.jpg")
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = wateringScheduler,
+            scope = this,
+            photoStorage = photoStorage,
+            clock = { now },
+            photoReminderScheduler = photoReminderScheduler,
+        )
+
+        presenter.savePlant(
+            name = "Calathea",
+            hours = "48",
+            minutes = "0",
+            imageUri = "content://img/day1",
+            description = "Loves filtered morning light",
+            photoIntervalDays = 4,
+            photoBytesProvider = { byteArrayOf(1, 2, 3) },
+        )
+        advanceUntilIdle()
+
+        val saved = DatabaseMock.getPlants().single()
+        assertEquals("Loves filtered morning light", saved.description)
+        assertEquals(4, saved.photoIntervalDays)
+        assertEquals(now + (4L * GrowthTimelineFormatter.MILLIS_PER_DAY), saved.nextPhotoTimeMillis)
+        assertEquals(1, photoReminderScheduler.scheduledPlants.size)
+
+        val photos = DatabaseMock.getPhotosForPlant(saved.id)
+        assertEquals(1, photos.size)
+        assertEquals("supabase-storage://plant-photos/uid/p_day1.jpg", photos.first().imageUri)
+        assertEquals("Loves filtered morning light", photos.first().caption)
+        assertEquals(now, photos.first().takenAtMillis)
+        assertTrue(view.closed)
+    }
+
+    @Test
+    fun savePlant_noOpStorageSkipsPhotoBytesProvider() = runTest {
+        val view = FakeAddPlantView()
+        val scheduler = FakeWateringScheduler()
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = scheduler,
+            scope = this,
+            photoStorage = NoOpPlantPhotoStorage,
+        )
+        var bytesProviderCalled = false
+
+        presenter.savePlant(
+            name = "Snake Plant",
+            hours = "6",
+            minutes = "0",
+            imageUri = "content://img/local-only",
+            photoBytesProvider = {
+                bytesProviderCalled = true
+                byteArrayOf(9, 9)
+            },
+        )
+        advanceUntilIdle()
+
+        assertFalse(bytesProviderCalled)
+        assertEquals("content://img/local-only", DatabaseMock.getPlants().single().imageUri)
+        assertTrue(view.closed)
+    }
+
+    @Test
+    fun savePlant_rejectsOverlongDescriptionAndOutOfRangePhotoInterval() = runTest {
+        val view = FakeAddPlantView()
+        val presenter = AddPlantPresenter(view, FakeWateringScheduler(), this)
+
+        presenter.savePlant(
+            name = "Monstera",
+            hours = "12",
+            minutes = "0",
+            imageUri = "",
+            description = "a".repeat(GrowthTimelineFormatter.MAX_DESCRIPTION_LENGTH + 1),
+            photoIntervalDays = 4,
+        )
+        assertEquals("Field notes cannot exceed 600 characters", view.errorMessage)
+        assertTrue(DatabaseMock.getPlants().isEmpty())
+
+        presenter.savePlant(
+            name = "Monstera",
+            hours = "12",
+            minutes = "0",
+            imageUri = "",
+            description = "Valid notes",
+            photoIntervalDays = GrowthTimelineFormatter.MAX_PHOTO_INTERVAL_DAYS + 1,
+        )
+        assertEquals("Check-in interval must be between 0 and 365 days", view.errorMessage)
+        assertTrue(DatabaseMock.getPlants().isEmpty())
+    }
+
+    @Test
+    fun savePlant_sessionExpiredDuringUpload_stopsSavingAndShowsMessage() = runTest {
+        val view = FakeAddPlantView()
+        val photoStorage = FakePlantPhotoStorage(
+            isCloudStorage = true,
+            uploadException = SessionExpiredException(),
+        )
+        val presenter = AddPlantPresenter(
+            view = view,
+            scheduler = FakeWateringScheduler(),
+            scope = this,
+            photoStorage = photoStorage,
+        )
+
+        presenter.savePlant(
+            name = "Fern",
+            hours = "2",
+            minutes = "0",
+            imageUri = "content://img/session-expired",
+            photoBytesProvider = { byteArrayOf(1, 2, 3) },
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf(true, false), view.savingStates)
+        assertFalse(view.closed)
+        assertTrue(DatabaseMock.getPlants().isEmpty())
+        assertEquals("Please log in to sync your plants.", view.errorMessage)
     }
 }

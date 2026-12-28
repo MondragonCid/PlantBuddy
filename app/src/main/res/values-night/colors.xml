@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="logo_badge_bg">#F214231B</color>
+
+    <!-- Calm Deep Forest Matte + Glass Dock (Dark Mode) Palette -->
+    <color name="brand_green">#FF2F8F5C</color>
+    <color name="brand_green_top">#FF2F8F5C</color>
+    <color name="brand_green_bottom">#FF2F8F5C</color>
+    <color name="brand_green_rim">#33A8F2C6</color>
+    <color name="brand_green_pressed">#FF1C5E3A</color>
+    <color name="brand_green_tonal">#2E31935F</color>
+    <color name="brand_green_tonal_text">#FF82E8AD</color>
+    <color name="brand_mint_subtitle">#FF82E8AD</color>
+
+    <color name="dark_forest">#FFF0F8F3</color>
+    <color name="dark_forest_top">#FF09120D</color>
+    <color name="dark_forest_mid">#FF0C1812</color>
+    <color name="dark_forest_bottom">#FF0E1713</color>
+
+    <color name="surface_sage">#FF0A130E</color>
+    <color name="surface_card_border">#17FFFFFF</color>
+    <color name="surface_plant_placeholder">#FF182A20</color>
+    <color name="surface_photo_ring_border">#5982E8AD</color>
+
+    <!-- Matte Surface & Refined Floating Dock Tokens (Dark) -->
+    <color name="glass_card_fill">#F214231B</color>
+    <color name="glass_card_sheen_top">#12FFFFFF</color>
+    <color name="glass_card_sheen_mid">#05FFFFFF</color>
+    <color name="glass_card_rim_top">#29FFFFFF</color>
+    <color name="glass_card_rim_bottom">#1FFFFFFF</color>
+    <color name="glass_card_outer_border">#17FFFFFF</color>
+    <color name="glass_dock_fill">#D613231A</color>
+    <color name="glass_lens_top">#3831935F</color>
+    <color name="glass_lens_bottom">#2E2A7F51</color>
+    <color name="glass_input_fill">#F0182920</color>
+    <color name="glass_sheet_fill">#FA111F17</color>
+    <color name="glass_orb_fill">#EB182920</color>
+    <color name="glass_photo_pill_fill">#8F09150E</color>
+    <color name="glass_photo_pill_rim">#54FFFFFF</color>
+    <color name="glass_photo_orb_fill">#EB182920</color>
+    <color name="glass_divider">#14FFFFFF</color>
+
+    <!-- Quiet Ambient Botanical Wash Backdrop Tokens (Dark) -->
+    <color name="mesh_bg_top">#FF09120D</color>
+    <color name="mesh_bg_mid">#FF0C1812</color>
+    <color name="mesh_bg_bottom">#FF0E1713</color>
+    <color name="mesh_orb_1">#242EB872</color>
+    <color name="mesh_orb_2">#1CD47C48</color>
+    <color name="mesh_orb_3">#1F24915C</color>
+
+    <!-- Watering status badges -->
+    <color name="status_badge_bg">#E6142C1F</color>
+    <color name="status_badge_text">#FF84E9AF</color>
+    <color name="status_urgent_bg">#E6422C0C</color>
+    <color name="status_urgent_text">#FFFCD34D</color>
+
+    <!-- Typography & icons -->
+    <color name="text_input_dark">#FFF0F8F3</color>
+    <color name="text_hint">#7AB4D0C0</color>
+    <color name="text_muted">#FF9AB8A7</color>
+    <color name="text_empty_state">#FF9AB8A7</color>
+    <color name="icon_muted">#FF9AB8A7</color>
+
+    <!-- Adaptive Auth Surfaces -->
+    <color name="auth_card_surface">#F214231B</color>
+    <color name="auth_card_border">#17FFFFFF</color>
+    <color name="auth_logo_badge_bg">#F214231B</color>
+    <color name="auth_logo_badge_border">#17FFFFFF</color>
+    <color name="auth_primary_text">#FFF0F8F3</color>
+    <color name="auth_secondary_text">#FF9AB8A7</color>
+    <color name="auth_input_bg">#F0182920</color>
+
+    <color name="requirement_met">#FF82E8AD</color>
+    <color name="requirement_unmet">#8AD0E3D7</color>
+
+    <!-- Destructive actions -->
+    <color name="danger_red">#FFF87171</color>
+    <color name="danger_red_tonal">#33EF4444</color>
+
+    <!-- Organic herbarium & Growth Timeline tokens -->
+    <color name="terracotta_clay">#FFCC6E4B</color>
+    <color name="terracotta_top">#FFCC6E4B</color>
+    <color name="terracotta_bottom">#FFCC6E4B</color>
+    <color name="terracotta_rim">#33FFCAB5</color>
+    <color name="terracotta_tonal_bg">#E63E2218</color>
+    <color name="terracotta_tonal_text">#FFF8B499</color>
+    <color name="linen_tab_tray">#F014231B</color>
+    <color name="linen_tab_border">#17FFFFFF</color>
+    <color name="herbarium_note_bg">#F214231B</color>
+    <color name="specimen_mat_bg">#FF101D16</color>
+    <color name="botanical_stem">#FF78D69E</color>
+    <color name="botanical_vine_line">#4078D69E</color>
+    <color name="specimen_stamp_dark">#B809150E</color>
+    <color name="specimen_stamp_emerald">#D9297D4F</color>
+</resources>

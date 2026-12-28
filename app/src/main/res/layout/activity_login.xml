@@ -6,6 +6,16 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_auth_gradient">
 
+    <!-- Adaptive Light/Dark ambient botanical mesh backdrop -->
+    <com.system.plantbuddy.ui.glass.AmbientBotanicalMeshView
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- Optional background photo placeholder (set android:src when asset is ready) -->
     <ImageView
         android:id="@+id/ivBackground"
@@ -68,7 +78,7 @@
                 android:visibility="gone"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
-                app:tint="@color/white" />
+                app:tint="@color/dark_forest" />
 
             <!-- Logo block -->
             <LinearLayout
@@ -85,22 +95,23 @@
                 app:layout_constraintTop_toBottomOf="@+id/btnBackLogin"
                 app:layout_constraintVertical_chainStyle="packed">
 
-                <!-- App Logo slot: replace @drawable/ic_brand_logo when your final app logo is ready -->
+                <!-- PlantBuddy app logo -->
                 <FrameLayout
                     android:id="@+id/flLogoBadge"
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
-                    android:layout_marginBottom="16dp"
-                    android:background="@drawable/bg_logo_badge">
+                    android:layout_width="88dp"
+                    android:layout_height="88dp"
+                    android:layout_marginBottom="18dp"
+                    android:background="@drawable/bg_logo_badge"
+                    android:elevation="6dp">
 
                     <ImageView
                         android:id="@+id/ivLogo"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/content_desc_logo"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/ic_brand_logo" />
+                        android:src="@drawable/ic_plantbuddy_mark" />
                 </FrameLayout>
 
                 <TextView
@@ -109,7 +120,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="-0.025"
                     android:text="@string/login_logo_title"
-                    android:textColor="@color/white"
+                    android:textColor="@color/auth_primary_text"
                     android:textSize="40sp"
                     android:textStyle="bold" />
 
@@ -185,7 +196,7 @@
                     android:layout_marginHorizontal="4dp"
                     android:layout_marginBottom="4dp"
                     android:text="@string/login_password_hint"
-                    android:textColor="@color/text_white_muted"
+                    android:textColor="@color/auth_secondary_text"
                     android:textSize="12sp" />
 
                 <TextView
@@ -197,7 +208,7 @@
                     android:minHeight="48dp"
                     android:paddingHorizontal="8dp"
                     android:text="@string/link_signup_prompt"
-                    android:textColor="@color/text_white_secondary"
+                    android:textColor="@color/auth_primary_text"
                     android:textSize="13sp" />
 
             </LinearLayout>
@@ -226,7 +237,7 @@
                     android:stateListAnimator="@null"
                     android:text="@string/btn_login"
                     android:textAllCaps="false"
-                    android:textColor="@color/text_input_dark"
+                    android:textColor="@color/dark_forest"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -244,14 +255,15 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <!-- Social sign-in divider -->
+                <!-- Social sign-in divider (hidden while OAuth providers are disabled) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:layout_marginBottom="14dp"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <View
                         android:layout_width="0dp"
@@ -290,7 +302,8 @@
                     android:textAllCaps="false"
                     android:textColor="@color/text_input_dark"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnFacebookLogin"
@@ -308,7 +321,8 @@
                     android:textAllCaps="false"
                     android:textColor="@color/white"
                     android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
             </LinearLayout>
 

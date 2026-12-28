@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Plant Detail & Edit -->
+    <dimen name="detail_screen_padding">24dp</dimen>
+    <dimen name="detail_top_bar_margin_top">20dp</dimen>
+    <dimen name="detail_icon_button_size">44dp</dimen>
+    <dimen name="detail_icon_button_padding">12dp</dimen>
+    <dimen name="detail_icon_button_gap">8dp</dimen>
+    <dimen name="detail_title_margin_h">12dp</dimen>
+    <dimen name="detail_photo_ring_size">188dp</dimen>
+    <dimen name="detail_photo_ring_padding">6dp</dimen>
+    <dimen name="detail_photo_corner_radius">26dp</dimen>
+    <dimen name="detail_card_corner_radius">20dp</dimen>
+    <dimen name="detail_card_stroke_width">1dp</dimen>
+    <dimen name="detail_card_padding">20dp</dimen>
+    <dimen name="detail_input_height">54dp</dimen>
+    <dimen name="detail_input_padding_h">18dp</dimen>
+    <dimen name="detail_cta_height">54dp</dimen>
+    <dimen name="detail_secondary_button_height">42dp</dimen>
+    <dimen name="detail_button_padding_h">18dp</dimen>
+    <dimen name="detail_button_elevation">3dp</dimen>
+    <dimen name="detail_section_spacing">24dp</dimen>
+    <dimen name="detail_medium_spacing">16dp</dimen>
+    <dimen name="detail_small_spacing">8dp</dimen>
+    <dimen name="detail_half_gap">6dp</dimen>
+    <dimen name="detail_label_margin_start">4dp</dimen>
+    <dimen name="detail_badge_padding_h">12dp</dimen>
+    <dimen name="detail_badge_padding_v">6dp</dimen>
+    <dimen name="detail_status_icon_size">14dp</dimen>
+    <dimen name="detail_status_icon_margin_end">6dp</dimen>
+    <dimen name="detail_divider_height">1dp</dimen>
+
+    <!-- Growth Timeline & Herbarium Journal -->
+    <dimen name="tab_tray_height">46dp</dimen>
+    <dimen name="tab_tray_padding">4dp</dimen>
+    <dimen name="tab_tray_radius">24dp</dimen>
+    <dimen name="stem_bar_width">3dp</dimen>
+    <dimen name="vine_line_width">2dp</dimen>
+    <dimen name="vine_node_latest_size">16dp</dimen>
+    <dimen name="vine_node_past_size">10dp</dimen>
+    <dimen name="timeline_snapshot_thumb_size">84dp</dimen>
+    <dimen name="timeline_diptych_height">118dp</dimen>
+    <dimen name="timeline_card_radius">22dp</dimen>
+    <dimen name="rhythm_chip_height">36dp</dimen>
+    <dimen name="checkin_preview_size">148dp</dimen>
+    <dimen name="sheet_top_radius">28dp</dimen>
+</resources>
