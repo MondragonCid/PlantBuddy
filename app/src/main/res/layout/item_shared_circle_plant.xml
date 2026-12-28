@@ -127,13 +127,15 @@
             android:textStyle="bold"
             tools:text="Fiddle Leaf Fig" />
 
-        <!-- Owner attribution row -->
+        <!-- Owner attribution row (shown in mixed mode) -->
         <LinearLayout
+            android:id="@+id/llSharedOwnerRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="4dp"
             android:layout_marginTop="4dp"
             android:gravity="center_vertical"
+            android:minHeight="18dp"
             android:orientation="horizontal">
 
             <TextView
@@ -168,6 +170,42 @@
                 android:textColor="@color/text_hint"
                 android:textSize="10sp"
                 tools:text="4p" />
+        </LinearLayout>
+
+        <!-- Clean per-member metadata row (shown when shelf header already identifies owner) -->
+        <LinearLayout
+            android:id="@+id/llSharedCompactMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="4dp"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:minHeight="18dp"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/tvSharedCompactPhotos"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_muted"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                tools:text="4 photos" />
+
+            <TextView
+                android:id="@+id/tvSharedCompactHealth"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_hint"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                tools:text="Thriving" />
         </LinearLayout>
 
         <!-- Subtle 1-line field note preview -->

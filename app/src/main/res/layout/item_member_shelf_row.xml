@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingBottom="10dp">
+
+    <!-- Member shelf header (tap to expand into 2-column vertical bookcase) -->
+    <LinearLayout
+        android:id="@+id/llMemberShelfHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="7dp">
+
+        <TextView
+            android:id="@+id/tvShelfOwnerInitial"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_status_badge"
+            android:gravity="center"
+            android:textColor="@color/status_badge_text"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="M" />
+
+        <TextView
+            android:id="@+id/tvShelfOwnerTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:letterSpacing="-0.01"
+            android:maxLines="1"
+            android:textColor="@color/dark_forest"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            tools:text="Maya's Shelf" />
+
+        <TextView
+            android:id="@+id/tvShelfPlantCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="serif"
+            android:maxLines="1"
+            android:textColor="@color/text_muted"
+            android:textSize="11.5sp"
+            android:textStyle="italic"
+            tools:text="· 5 plants" />
+
+        <TextView
+            android:id="@+id/tvShelfSeeAll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingVertical="2dp"
+            android:textColor="@color/brand_green_tonal_text"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            tools:text="Swipe · See all ›" />
+    </LinearLayout>
+
+    <!-- Shelf stage: potted plant cards glide on top of the stationary wooden plank -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <com.system.plantbuddy.ui.WoodenShelfPlankView
+            android:id="@+id/woodenShelfPlank"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_gravity="bottom"
+            android:layout_marginHorizontal="11dp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvMemberShelfPlants"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="true"
+            android:overScrollMode="never"
+            android:paddingHorizontal="15dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="24dp"
+            tools:listitem="@layout/item_shared_circle_plant" />
+    </FrameLayout>
+
+</LinearLayout>

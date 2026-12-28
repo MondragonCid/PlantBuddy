@@ -377,4 +377,17 @@
     <string name="shelf_ghost_place_sub">Share another plant</string>
     <string name="shelf_ghost_add_title">Add to shelf</string>
     <string name="shelf_ghost_add_sub">New plant buddy</string>
+
+    <!-- Per-Member Horizontal Wooden Shelves -->
+    <string name="circle_shelf_owner_you">Your Shelf</string>
+    <string name="circle_shelf_owner_named">%1$s\'s Shelf</string>
+    <string name="circle_shelf_count_single">· 1 plant</string>
+    <string name="circle_shelf_count_plural">· %1$d plants</string>
+    <string name="circle_shelf_see_all_swipe">Swipe · See all ›</string>
+    <string name="circle_shelf_see_all">View ›</string>
+    <string name="shelf_photo_count_one">1 photo</string>
+    <string name="shelf_photo_count_many">%1$d photos</string>
+    <string name="shelf_photo_count_none">No photos</string>
+    <string name="shelf_status_thirsty">Thirsty</string>
+    <string name="shelf_status_thriving">Thriving</string>
 </resources>

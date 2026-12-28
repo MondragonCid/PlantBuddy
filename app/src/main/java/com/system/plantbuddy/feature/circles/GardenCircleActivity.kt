@@ -50,7 +50,9 @@ import com.system.plantbuddy.ui.hideKeyboard
 class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
 
     private lateinit var presenter: GardenCircleContract.Presenter
-    private lateinit var adapter: SharedCirclePlantAdapter
+    private lateinit var memberShelfAdapter: MemberShelfSectionAdapter
+    private lateinit var verticalGridAdapter: SharedCirclePlantAdapter
+    private lateinit var shelfDecoration: BotanicalShelfDecoration
     private lateinit var chatAdapter: CircleChatAdapter
 
     private lateinit var rootView: View
@@ -89,6 +91,8 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
     private var circleId: String = ""
     private var latestState: GardenCircleUiState? = null
     private var isNavigatingAway = false
+    private var isVerticalGridMode: Boolean? = null
+    private var isShelfDecorationAttached = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -146,25 +150,21 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
             chatRepository = RepositoryProvider.circleChatRepository(),
         )
 
-        adapter = SharedCirclePlantAdapter(
+        shelfDecoration = BotanicalShelfDecoration(this)
+        memberShelfAdapter = MemberShelfSectionAdapter(
             onPlantClick = { sharedPlant -> openSharedPlantDetail(sharedPlant) },
-            onCompareClick = { sharedPlant ->
-                val origin = sharedPlant.timelineSummary.originPhoto
-                val latest = sharedPlant.timelineSummary.latestPhoto
-                if ((origin != null) && (latest != null)) {
-                    PhotoCheckInSheetController.showGrowthCompareDialog(
-                        context = this,
-                        plantName = sharedPlant.plant.name,
-                        originPhoto = origin,
-                        latestPhoto = latest,
-                    )
-                }
-            },
+            onCompareClick = { sharedPlant -> openGrowthCompare(sharedPlant) },
+            onAddToShelfClick = { showSharePlantsSheet() },
+            onExpandMemberClick = { ownerUserId -> presenter.onMemberFilterSelected(ownerUserId) },
+        )
+        verticalGridAdapter = SharedCirclePlantAdapter(
+            isHorizontalShelf = false,
+            hideOwnerAttribution = true,
+            onPlantClick = { sharedPlant -> openSharedPlantDetail(sharedPlant) },
+            onCompareClick = { sharedPlant -> openGrowthCompare(sharedPlant) },
             onAddToShelfClick = { showSharePlantsSheet() },
         )
-        rvSharedPlants.layoutManager = GridLayoutManager(this, 2)
-        rvSharedPlants.addItemDecoration(BotanicalShelfDecoration(this))
-        rvSharedPlants.adapter = adapter
+        applyShelfDisplayMode(verticalGrid = false)
 
         chatAdapter = CircleChatAdapter(
             onTaggedPlantClick = { _, linkedPlant ->
@@ -256,6 +256,67 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
         startActivity(detailIntent)
     }
 
+    private fun openGrowthCompare(sharedPlant: SharedCirclePlant) {
+        val origin = sharedPlant.timelineSummary.originPhoto
+        val latest = sharedPlant.timelineSummary.latestPhoto
+        if ((origin != null) && (latest != null)) {
+            PhotoCheckInSheetController.showGrowthCompareDialog(
+                context = this,
+                plantName = sharedPlant.plant.name,
+                originPhoto = origin,
+                latestPhoto = latest,
+            )
+        }
+    }
+
+    private fun applyShelfDisplayMode(verticalGrid: Boolean) {
+        if (isVerticalGridMode == verticalGrid) return
+        isVerticalGridMode = verticalGrid
+        val density = resources.displayMetrics.density
+        if (verticalGrid) {
+            val padH = (15f * density).toInt()
+            rvSharedPlants.setPadding(padH, rvSharedPlants.paddingTop, padH, rvSharedPlants.paddingBottom)
+            if (!isShelfDecorationAttached) {
+                rvSharedPlants.addItemDecoration(shelfDecoration)
+                isShelfDecorationAttached = true
+            }
+            rvSharedPlants.layoutManager = GridLayoutManager(this, 2)
+            rvSharedPlants.adapter = verticalGridAdapter
+        } else {
+            rvSharedPlants.setPadding(0, rvSharedPlants.paddingTop, 0, rvSharedPlants.paddingBottom)
+            if (isShelfDecorationAttached) {
+                rvSharedPlants.removeItemDecoration(shelfDecoration)
+                isShelfDecorationAttached = false
+            }
+            rvSharedPlants.layoutManager = LinearLayoutManager(this)
+            rvSharedPlants.adapter = memberShelfAdapter
+        }
+    }
+
+    private fun buildMemberShelfSections(state: GardenCircleUiState): List<MemberShelfSection> {
+        if (state.allSharedPlants.isEmpty()) return emptyList()
+        val plantsByOwner = state.allSharedPlants.groupBy { it.ownerUserId }
+        val memberOrder = state.members.withIndex().associate { (index, member) -> member.userId to index }
+
+        return plantsByOwner.entries
+            .map { (ownerUserId, ownerPlants) ->
+                val first = ownerPlants.first()
+                val memberName = state.members.firstOrNull { it.userId == ownerUserId }?.displayName
+                    ?: first.ownerDisplayName
+                MemberShelfSection(
+                    ownerUserId = ownerUserId,
+                    ownerDisplayName = memberName,
+                    isOwnedByCurrentUser = ownerPlants.any { it.isOwnedByCurrentUser },
+                    plants = ownerPlants,
+                )
+            }
+            .sortedWith(
+                compareByDescending<MemberShelfSection> { it.isOwnedByCurrentUser }
+                    .thenBy { memberOrder[it.ownerUserId] ?: Int.MAX_VALUE }
+                    .thenBy { it.ownerDisplayName.lowercase() },
+            )
+    }
+
     private fun submitChatMessage() {
         presenter.onSendMessage(etCircleChatInput.text?.toString().orEmpty())
     }
@@ -288,16 +349,24 @@ class GardenCircleActivity : AppCompatActivity(), GardenCircleContract.View {
 
         renderMemberPebbles(state.members, state.selectedMemberUserId)
 
+        val isSingleMemberSelected = state.selectedMemberUserId != null
         if (!state.isLoading && state.visiblePlants.isEmpty()) {
             llEmptyFeed.visibility = View.VISIBLE
             rvSharedPlants.visibility = View.GONE
-            adapter.updateData(emptyList(), allowAddSlot = false)
+            memberShelfAdapter.updateSections(emptyList())
+            verticalGridAdapter.updateData(emptyList(), allowAddSlot = false)
         } else {
             llEmptyFeed.visibility = View.GONE
             rvSharedPlants.visibility = View.VISIBLE
-            val allowAddSlot = (state.selectedMemberUserId == null) ||
-                state.allSharedPlants.any { it.isOwnedByCurrentUser && (it.ownerUserId == state.selectedMemberUserId) }
-            adapter.updateData(state.visiblePlants, allowAddSlot = allowAddSlot)
+            applyShelfDisplayMode(verticalGrid = isSingleMemberSelected)
+            if (isSingleMemberSelected) {
+                val allowAddSlot = state.allSharedPlants.any {
+                    it.isOwnedByCurrentUser && (it.ownerUserId == state.selectedMemberUserId)
+                }
+                verticalGridAdapter.updateData(state.visiblePlants, allowAddSlot = allowAddSlot)
+            } else {
+                memberShelfAdapter.updateSections(buildMemberShelfSections(state))
+            }
         }
 
         // Chat Panel state
