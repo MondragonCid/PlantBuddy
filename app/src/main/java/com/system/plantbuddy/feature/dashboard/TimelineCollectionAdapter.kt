@@ -71,7 +71,7 @@ class TimelineCollectionAdapter(
                 summary.currentDayNumber,
             )
         }
-        holder.tvMeta.text = "$countLabel · $rhythmLabel"
+        holder.tvMeta.text = "$countLabel ($rhythmLabel)"
 
         val isDue = summary.checkInStatus == PhotoCheckInStatus.DueNow
         val needsFirst = summary.checkInStatus == PhotoCheckInStatus.NeedsFirstPhoto

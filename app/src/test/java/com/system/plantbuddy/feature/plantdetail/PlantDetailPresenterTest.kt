@@ -3,9 +3,11 @@ package com.system.plantbuddy.feature.plantdetail
 import com.system.plantbuddy.data.mock.DatabaseMock
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.data.repository.PlantPhotoStorage
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import com.system.plantbuddy.notification.ScheduleResult
 import com.system.plantbuddy.testutil.FakePhotoReminderScheduler
@@ -32,6 +34,8 @@ class PlantDetailPresenterTest {
         val errors = mutableListOf<PlantDetailError>()
         var deleteDialogPlantName: String? = null
         var deleteSnapshotConfirmation: Pair<String, Long>? = null
+        var lastSnoozedNotice: Pair<String, Int>? = null
+        var lastAdaptiveSuggestion: Triple<String, Int, Int>? = null
         var navigatedToLogin = false
         var closed = false
 
@@ -53,6 +57,18 @@ class PlantDetailPresenterTest {
 
         override fun showDeleteSnapshotConfirmation(photoId: String, dayNumber: Long) {
             deleteSnapshotConfirmation = photoId to dayNumber
+        }
+
+        override fun showSoilCheckSnoozedNotice(plantName: String, snoozeDays: Int) {
+            lastSnoozedNotice = plantName to snoozeDays
+        }
+
+        override fun showAdaptiveRhythmSuggestion(
+            plantName: String,
+            currentDays: Int,
+            suggestedDays: Int,
+        ) {
+            lastAdaptiveSuggestion = Triple(plantName, currentDays, suggestedDays)
         }
 
         override fun navigateToLogin() {
@@ -624,5 +640,82 @@ class PlantDetailPresenterTest {
         assertEquals("", DatabaseMock.getPlantById("p1")?.imageUri)
         assertEquals(listOf(originUri), photoStorage.deletedRefs)
         assertTrue(view.notices.contains(PlantDetailNotice.SNAPSHOT_DELETED))
+    }
+
+    @Test
+    fun soilFirstCare_snoozeAdaptiveRhythmAndSoilPreferenceEdit_respectReadOnlyMode() = runTest {
+        val now = 30_000_000_000L
+        val originalLastWatered = now - (7L * WateringTimeFormatter.MILLIS_PER_DAY)
+        val plant = Plant(
+            id = "p-soil",
+            name = "Snake Plant",
+            imageUri = "",
+            nextWateringTimeMillis = now - 1_000L,
+            intervalMinutes = 4 * WateringTimeFormatter.MINUTES_PER_DAY,
+            lastWateredTimeMillis = originalLastWatered,
+            soilPreference = SoilPreference.TOP_TWO_INCHES_DRY,
+        )
+        DatabaseMock.addPlant(plant)
+
+        // Read-only guest cannot snooze or adapt rhythm.
+        val guestView = FakeDetailView()
+        val guestScheduler = FakeWateringScheduler()
+        val guestPresenter = PlantDetailPresenter(
+            view = guestView,
+            scheduler = guestScheduler,
+            scope = this,
+            clock = { now },
+            isReadOnly = true,
+            ownerDisplayName = "Alex",
+        )
+        guestPresenter.loadPlant("p-soil")
+        advanceUntilIdle()
+        guestPresenter.onSnoozeSoilCheckClicked()
+        guestPresenter.onApplySuggestedRhythm(10)
+        advanceUntilIdle()
+        assertNull(guestView.lastSnoozedNotice)
+        assertTrue(guestScheduler.scheduledPlants.isEmpty())
+        assertEquals(4 * WateringTimeFormatter.MINUTES_PER_DAY, DatabaseMock.getPlantById("p-soil")?.intervalMinutes)
+
+        // Owner snoozes: next deadline advances +2d, lastWateredTimeMillis stays untouched.
+        val ownerView = FakeDetailView()
+        val ownerScheduler = FakeWateringScheduler()
+        val ownerPresenter = PlantDetailPresenter(
+            view = ownerView,
+            scheduler = ownerScheduler,
+            scope = this,
+            clock = { now },
+        )
+        ownerPresenter.loadPlant("p-soil")
+        advanceUntilIdle()
+
+        ownerPresenter.onSnoozeSoilCheckClicked()
+        advanceUntilIdle()
+        val snoozed = DatabaseMock.getPlantById("p-soil")!!
+        assertEquals(originalLastWatered, snoozed.lastWateredTimeMillis)
+        assertEquals(now + (2L * WateringTimeFormatter.MILLIS_PER_DAY), snoozed.nextWateringTimeMillis)
+        assertEquals("Snake Plant" to 2, ownerView.lastSnoozedNotice)
+        assertTrue(ownerView.notices.contains(PlantDetailNotice.SOIL_CHECK_SNOOZED))
+
+        // Undo snooze -> plant is due again -> water after 7 days -> adaptive rhythm suggests 7d.
+        ownerPresenter.onPrimaryWaterActionClicked()
+        advanceUntilIdle()
+        ownerPresenter.onPrimaryWaterActionClicked()
+        advanceUntilIdle()
+        assertEquals(Triple("Snake Plant", 4, 7), ownerView.lastAdaptiveSuggestion)
+
+        ownerPresenter.onApplySuggestedRhythm(7)
+        advanceUntilIdle()
+        val adapted = DatabaseMock.getPlantById("p-soil")!!
+        assertEquals(7 * WateringTimeFormatter.MINUTES_PER_DAY, adapted.intervalMinutes)
+        assertTrue(ownerView.notices.contains(PlantDetailNotice.WATERING_RHYTHM_UPDATED))
+
+        // Edit mode persists updated SoilPreference.
+        ownerPresenter.onEditClicked()
+        ownerPresenter.onEditSoilPreferenceSelected(SoilPreference.COMPLETELY_DRY)
+        ownerPresenter.onSaveEditClicked("Snake Plant", "168", "0") { null }
+        advanceUntilIdle()
+        assertEquals(SoilPreference.COMPLETELY_DRY, DatabaseMock.getPlantById("p-soil")?.soilPreference)
+        assertEquals(SoilPreference.COMPLETELY_DRY, ownerView.lastState?.soilPreference)
     }
 }

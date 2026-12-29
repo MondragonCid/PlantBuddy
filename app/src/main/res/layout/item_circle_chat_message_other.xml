@@ -120,7 +120,7 @@
                     android:maxLines="1"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
-                    tools:text="Maya's plant · 5 photos" />
+                    tools:text="Maya's plant (5 photos)" />
             </LinearLayout>
 
             <TextView

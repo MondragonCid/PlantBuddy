@@ -62,7 +62,7 @@
             android:textColor="@color/text_muted"
             android:textSize="12sp"
             android:textStyle="italic"
-            tools:text="3 members · Live Circle" />
+            tools:text="3 members online" />
     </LinearLayout>
 
     <ImageButton
@@ -93,7 +93,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/btnCircleBack" />
 
-    <!-- Grounded 2-Segment Capsule Switcher: Shared Plants · Circle Chat -->
+    <!-- Grounded 2-Segment Capsule Switcher: Shared Plants / Circle Chat -->
     <LinearLayout
         android:id="@+id/llCircleModeTray"
         android:layout_width="0dp"

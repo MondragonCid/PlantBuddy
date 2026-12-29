@@ -59,7 +59,7 @@
             android:textColor="@color/text_muted"
             android:textSize="11.5sp"
             android:textStyle="italic"
-            tools:text="· 5 plants" />
+            tools:text="5 plants" />
 
         <TextView
             android:id="@+id/tvShelfSeeAll"
@@ -69,7 +69,7 @@
             android:textColor="@color/brand_green_tonal_text"
             android:textSize="11.5sp"
             android:textStyle="bold"
-            tools:text="Swipe · See all ›" />
+            tools:text="See all ›" />
     </LinearLayout>
 
     <!-- Shelf stage: potted plant cards glide on top of the stationary wooden plank -->

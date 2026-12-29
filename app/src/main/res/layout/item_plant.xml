@@ -158,22 +158,19 @@
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Clean glass footer: Plant Name + Glossy Water Button -->
+        <!-- Clean glass footer: Plant Name, Soil Cue & Soil-First Action Pills -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:paddingHorizontal="6dp"
             android:paddingTop="10dp"
             android:paddingBottom="4dp">
 
             <TextView
                 android:id="@+id/tvPlantName"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
                 android:ellipsize="end"
                 android:letterSpacing="-0.02"
                 android:maxLines="1"
@@ -182,23 +179,67 @@
                 android:textStyle="bold"
                 tools:text="Monstera Deliciosa" />
 
-            <!-- Water button (never blocked by photo reminders) -->
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnWaterNow"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_rounded_green"
-                android:drawableStart="@drawable/ic_water_drop_white"
-                android:drawablePadding="6dp"
-                android:elevation="0dp"
-                android:minWidth="92dp"
-                android:paddingHorizontal="16dp"
-                android:stateListAnimator="@null"
-                android:text="@string/btn_water"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvPlantSubMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:fontFamily="serif"
+                android:maxLines="1"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:textStyle="italic"
+                tools:text="Top 2 in. dry, every 5d" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Secondary frosted glass pill shown when soil check is due -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSnoozeSoil"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_rounded_white"
+                    android:elevation="0dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="12dp"
+                    android:stateListAnimator="@null"
+                    android:textAllCaps="false"
+                    android:textColor="@color/dark_forest"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="Still Damp (+2d)"
+                    tools:visibility="visible" />
+
+                <!-- Primary glossy emerald button (never blocked by photo reminders) -->
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnWaterNow"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_rounded_green"
+                    android:drawableStart="@drawable/ic_water_drop_white"
+                    android:drawablePadding="6dp"
+                    android:elevation="0dp"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:stateListAnimator="@null"
+                    android:text="@string/btn_water"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

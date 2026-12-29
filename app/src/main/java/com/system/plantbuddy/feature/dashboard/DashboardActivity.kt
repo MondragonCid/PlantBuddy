@@ -912,6 +912,46 @@ class DashboardActivity : AppCompatActivity(), DashboardContract.View {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    override fun onSoilCheckSnoozed(plantName: String, snoozeDays: Int) {
+        val message = if (snoozeDays == 1) {
+            getString(R.string.msg_soil_check_snoozed_single, plantName)
+        } else {
+            getString(R.string.msg_soil_check_snoozed, plantName, snoozeDays)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onAdaptiveRhythmSuggested(
+        plantId: String,
+        plantName: String,
+        currentDays: Int,
+        suggestedDays: Int,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val message = if (suggestedDays == 1) {
+            getString(R.string.dialog_adaptive_rhythm_message_single, plantName)
+        } else {
+            getString(R.string.dialog_adaptive_rhythm_message, plantName, suggestedDays)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_adaptive_rhythm_title)
+            .setMessage(message)
+            .setNegativeButton(getString(R.string.btn_adaptive_keep, currentDays), null)
+            .setPositiveButton(getString(R.string.btn_adaptive_update, suggestedDays)) { _, _ ->
+                presenter.applySuggestedRhythm(plantId, suggestedDays)
+            }
+            .show()
+    }
+
+    override fun onRhythmUpdated(plantName: String, newDays: Int) {
+        val message = if (newDays == 1) {
+            getString(R.string.msg_watering_rhythm_updated_single, plantName)
+        } else {
+            getString(R.string.msg_watering_rhythm_updated, plantName, newDays)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
     override fun onCheckInSaved(plantName: String) {
         Toast.makeText(
             this,

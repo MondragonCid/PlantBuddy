@@ -79,7 +79,7 @@
             android:textColor="@color/white"
             android:textSize="11.5sp"
             android:textStyle="bold"
-            tools:text="Day 9 · Dec 18, 2026" />
+            tools:text="Day 9, Dec 18, 2026" />
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"

@@ -1,5 +1,6 @@
 package com.system.plantbuddy.domain
 
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.domain.formatter.CountdownDisplay
 import com.system.plantbuddy.domain.formatter.IntervalParts
 import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
@@ -10,6 +11,7 @@ import com.system.plantbuddy.domain.validator.NameValidationResult
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -119,5 +121,72 @@ class PlantDomainHelpersTest {
         assertEquals(IntervalParts(hours = 0, minutes = 45), WateringTimeFormatter.splitIntervalMinutes(45))
         assertEquals(IntervalParts(hours = 2, minutes = 0), WateringTimeFormatter.splitIntervalMinutes(120))
         assertEquals(IntervalParts(hours = 2, minutes = 30), WateringTimeFormatter.splitIntervalMinutes(150))
+    }
+
+    @Test
+    fun soilPreference_fromStorageKey_mapsKnownKeysAndDefaultsSafely() {
+        assertEquals(SoilPreference.SLIGHTLY_MOIST, SoilPreference.fromStorageKey("moist"))
+        assertEquals(SoilPreference.SLIGHTLY_MOIST, SoilPreference.fromStorageKey("  MOIST "))
+        assertEquals(SoilPreference.TOP_TWO_INCHES_DRY, SoilPreference.fromStorageKey("top_dry"))
+        assertEquals(SoilPreference.COMPLETELY_DRY, SoilPreference.fromStorageKey("bone_dry"))
+        assertEquals(SoilPreference.TOP_TWO_INCHES_DRY, SoilPreference.fromStorageKey(null))
+        assertEquals(SoilPreference.TOP_TWO_INCHES_DRY, SoilPreference.fromStorageKey("unknown"))
+    }
+
+    @Test
+    fun validateIntervalDays_validatesRangeAndConvertsToMinutes() {
+        assertEquals(
+            IntervalValidationResult.Invalid(IntervalValidationError.EMPTY),
+            PlantIntervalValidator.validateIntervalDays("   "),
+        )
+        assertEquals(
+            IntervalValidationResult.Invalid(IntervalValidationError.INVALID_VALUE),
+            PlantIntervalValidator.validateIntervalDays("0"),
+        )
+        assertEquals(
+            IntervalValidationResult.Invalid(IntervalValidationError.INVALID_VALUE),
+            PlantIntervalValidator.validateIntervalDays("-3"),
+        )
+        assertEquals(
+            IntervalValidationResult.Invalid(IntervalValidationError.INVALID_VALUE),
+            PlantIntervalValidator.validateIntervalDays("abc"),
+        )
+        assertEquals(
+            IntervalValidationResult.Invalid(IntervalValidationError.EXCEEDS_MAX),
+            PlantIntervalValidator.validateIntervalDays("366"),
+        )
+        assertEquals(
+            IntervalValidationResult.Valid(5 * WateringTimeFormatter.MINUTES_PER_DAY),
+            PlantIntervalValidator.validateIntervalDays("5"),
+        )
+        assertEquals(
+            IntervalValidationResult.Valid(365 * WateringTimeFormatter.MINUTES_PER_DAY),
+            PlantIntervalValidator.validateIntervalDays("365"),
+        )
+    }
+
+    @Test
+    fun computeSnoozeDays_andSuggestAdaptiveRhythmDays_followSoilFirstRules() {
+        val dayMs = WateringTimeFormatter.MILLIS_PER_DAY
+        val dayMin = WateringTimeFormatter.MINUTES_PER_DAY
+        val now = 50_000_000_000L
+
+        assertEquals(1, WateringTimeFormatter.computeSnoozeDays(1 * dayMin))
+        assertEquals(1, WateringTimeFormatter.computeSnoozeDays(2 * dayMin))
+        assertEquals(2, WateringTimeFormatter.computeSnoozeDays(3 * dayMin))
+        assertEquals(2, WateringTimeFormatter.computeSnoozeDays(14 * dayMin))
+
+        // No history or sub-day schedule -> never suggest
+        assertNull(WateringTimeFormatter.suggestAdaptiveRhythmDays(4 * dayMin, null, now))
+        assertNull(WateringTimeFormatter.suggestAdaptiveRhythmDays(60, now - (5L * dayMs), now))
+        // Accidental double tap (< 12h) -> never suggest
+        assertNull(WateringTimeFormatter.suggestAdaptiveRhythmDays(4 * dayMin, now - (2L * 3_600_000L), now))
+        // Small natural variance (diff < 2 days) -> stay quiet
+        assertNull(WateringTimeFormatter.suggestAdaptiveRhythmDays(4 * dayMin, now - (5L * dayMs), now))
+        assertNull(WateringTimeFormatter.suggestAdaptiveRhythmDays(4 * dayMin, now - (3L * dayMs), now))
+        // Meaningful shift (>= 2 days slower or faster) -> suggest clamped 1..60
+        assertEquals(6, WateringTimeFormatter.suggestAdaptiveRhythmDays(4 * dayMin, now - (6L * dayMs), now))
+        assertEquals(2, WateringTimeFormatter.suggestAdaptiveRhythmDays(5 * dayMin, now - (2L * dayMs), now))
+        assertEquals(60, WateringTimeFormatter.suggestAdaptiveRhythmDays(7 * dayMin, now - (90L * dayMs), now))
     }
 }

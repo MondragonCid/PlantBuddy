@@ -15,6 +15,7 @@ import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.ui.PlantImageLoader
+import com.system.plantbuddy.ui.SoilPreferenceUi
 import com.system.plantbuddy.ui.glass.GlassMotion
 
 class PlantAdapter(
@@ -45,6 +46,7 @@ class PlantAdapter(
         val ivPhotoChipIcon: ImageView = view.findViewById(R.id.ivPhotoChipIcon)
         val tvPhotoChipText: TextView = view.findViewById(R.id.tvPhotoChipText)
         val btnWaterNow: TextView = view.findViewById(R.id.btnWaterNow)
+        val btnSnoozeSoil: TextView? = view.findViewById(R.id.btnSnoozeSoil)
         val ivDeletePlant: View = view.findViewById(R.id.ivDeletePlant)
         val llStatusBadge: View = view.findViewById(R.id.llStatusBadge)
     }
@@ -89,6 +91,7 @@ class PlantAdapter(
         val view = inflater.inflate(layoutRes, parent, false)
         return PlantViewHolder(view, isGrid = grid).also { holder ->
             GlassMotion.attachSpringPress(holder.btnWaterNow)
+            holder.btnSnoozeSoil?.let { GlassMotion.attachSpringPress(it) }
         }
     }
 
@@ -103,7 +106,6 @@ class PlantAdapter(
         val plantHolder = holder as PlantViewHolder
         val plant = plants[position]
         plantHolder.tvPlantName.text = plant.name
-        plantHolder.tvPlantSubMeta?.text = formatCompactInterval(plant.intervalMinutes)
 
         bindThumbnail(plantHolder, plant)
 
@@ -183,6 +185,14 @@ class PlantAdapter(
         holder.ivDeletePlant.isEnabled = !isBusy
         holder.ivDeletePlant.alpha = if (isBusy) DISABLED_DELETE_ALPHA else 1.0f
 
+        val shortSoilCue = context.getString(SoilPreferenceUi.shortLabelRes(plant.soilPreference))
+        val compactRhythm = formatCompactInterval(plant.intervalMinutes)
+        holder.tvPlantSubMeta?.text = when {
+            !uiState.isWatered && holder.isGrid -> shortSoilCue
+            !uiState.isWatered -> "$shortSoilCue, ${compactRhythm.lowercase()}"
+            else -> compactRhythm
+        }
+
         bindPhotoStatusChip(holder, uiState.photoStatus, isBusy)
 
         if (uiState.isWatered) {
@@ -190,6 +200,9 @@ class PlantAdapter(
             holder.llStatusBadge.setBackgroundResource(R.drawable.bg_status_badge)
             holder.tvStatusText.setTextColor(statusColor)
             ImageViewCompat.setImageTintList(holder.ivStatusIcon, ColorStateList.valueOf(statusColor))
+
+            holder.btnSnoozeSoil?.visibility = View.GONE
+            holder.btnSnoozeSoil?.setOnClickListener(null)
 
             holder.btnWaterNow.setText(R.string.btn_waiting)
             holder.btnWaterNow.setBackgroundResource(R.drawable.bg_rounded_light_green)
@@ -219,6 +232,31 @@ class PlantAdapter(
             holder.tvStatusText.setTextColor(urgentColor)
             ImageViewCompat.setImageTintList(holder.ivStatusIcon, ColorStateList.valueOf(urgentColor))
 
+            holder.btnSnoozeSoil?.let { snoozeBtn ->
+                snoozeBtn.visibility = View.VISIBLE
+                snoozeBtn.text = context.getString(
+                    if (holder.isGrid) R.string.btn_still_damp_short_format else R.string.btn_still_damp_format,
+                    uiState.snoozeDays,
+                )
+                snoozeBtn.isEnabled = !isBusy
+                snoozeBtn.alpha = if (isBusy) DISABLED_BUTTON_ALPHA else 1.0f
+                snoozeBtn.setOnClickListener {
+                    val adapterPosition = holder.bindingAdapterPosition
+                    if ((adapterPosition != RecyclerView.NO_POSITION) && (adapterPosition < plants.size)) {
+                        val current = plants[adapterPosition]
+                        if (!presenter.isPlantActionInFlight(current.id)) {
+                            snoozeBtn.isEnabled = false
+                            snoozeBtn.alpha = DISABLED_BUTTON_ALPHA
+                            holder.btnWaterNow.isEnabled = false
+                            holder.btnWaterNow.alpha = DISABLED_BUTTON_ALPHA
+                            holder.ivDeletePlant.isEnabled = false
+                            holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
+                            presenter.snoozeSoilCheck(current)
+                        }
+                    }
+                }
+            }
+
             holder.btnWaterNow.setText(R.string.btn_water)
             holder.btnWaterNow.setBackgroundResource(R.drawable.bg_rounded_green)
             holder.btnWaterNow.setTextColor(ContextCompat.getColor(context, R.color.white))
@@ -237,6 +275,8 @@ class PlantAdapter(
                     if (!presenter.isPlantActionInFlight(current.id)) {
                         holder.btnWaterNow.isEnabled = false
                         holder.btnWaterNow.alpha = DISABLED_BUTTON_ALPHA
+                        holder.btnSnoozeSoil?.isEnabled = false
+                        holder.btnSnoozeSoil?.alpha = DISABLED_BUTTON_ALPHA
                         holder.ivDeletePlant.isEnabled = false
                         holder.ivDeletePlant.alpha = DISABLED_DELETE_ALPHA
                         presenter.waterPlant(current)

@@ -30,16 +30,21 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.system.plantbuddy.R
 import com.system.plantbuddy.data.RepositoryProvider
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.domain.formatter.CountdownDisplay
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.formatter.IntervalParts
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
+import com.system.plantbuddy.domain.validator.IntervalValidationError
+import com.system.plantbuddy.domain.validator.IntervalValidationResult
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import com.system.plantbuddy.feature.auth.login.LoginActivity
 import com.system.plantbuddy.notification.PhotoReminderScheduler
 import com.system.plantbuddy.notification.WateringScheduler
 import com.system.plantbuddy.ui.PhotoCheckInSheetController
 import com.system.plantbuddy.ui.PlantImageLoader
+import com.system.plantbuddy.ui.SoilPreferenceUi
 import com.system.plantbuddy.ui.applyEdgeToEdgePadding
 import com.system.plantbuddy.ui.configureEdgeToEdge
 import com.system.plantbuddy.ui.glass.GlassMotion
@@ -78,7 +83,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var tvIntervalValue: TextView
     private lateinit var tvLastWateredValue: TextView
     private lateinit var tvDetailJournalStatValue: TextView
+    private lateinit var tvDetailSoilTargetTitle: TextView
+    private lateinit var tvDetailSoilTargetCue: TextView
     private lateinit var btnPrimaryWater: Button
+    private lateinit var btnDetailSnoozeSoil: Button
     private lateinit var flJournalPhotoFrame: View
     private lateinit var ivJournalPhoto: ImageView
     private lateinit var tvJournalWordCount: TextView
@@ -95,8 +103,16 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private lateinit var rvTimelineSnapshots: RecyclerView
     private lateinit var llEditModeSection: View
     private lateinit var etEditName: EditText
+    private lateinit var llEditWaterRhythmChips: View
+    private lateinit var editWaterPresetChips: List<Pair<Int, TextView>>
+    private lateinit var chipEditWaterCustom: TextView
+    private lateinit var etEditIntervalDays: EditText
+    private lateinit var llEditExactInterval: View
     private lateinit var etEditHours: EditText
     private lateinit var etEditMinutes: EditText
+    private lateinit var tvEditToggleExactInterval: TextView
+    private lateinit var editSoilTargetChips: List<Pair<SoilPreference, TextView>>
+    private lateinit var tvEditSoilTargetCue: TextView
     private lateinit var etEditPhotoIntervalDays: EditText
     private lateinit var etEditDescription: EditText
     private lateinit var btnCancelEdit: Button
@@ -108,6 +124,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     private var lastRenderedImageUri: String? = null
     private var isBindingState: Boolean = false
     private var isJournalExpanded: Boolean = false
+    private var isEditIntervalInitialized: Boolean = false
+    private var editUseExactInterval: Boolean = false
+    private var editIsCustomWaterDays: Boolean = false
+    private var editSelectedWaterDays: Int = DEFAULT_EDIT_WATER_DAYS
     private var activeJournalSheet: BottomSheetDialog? = null
 
     private val handler = Handler(Looper.getMainLooper())
@@ -215,6 +235,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             )
             outState.putString(KEY_DRAFT_PHOTO_MODE, state.draftPhotoMode.name)
             outState.putString(KEY_DRAFT_REPLACED_URI, state.draftReplacedUri)
+            outState.putString(KEY_DRAFT_SOIL_PREFERENCE, state.editSoilPreference.storageKey)
+            outState.putBoolean(KEY_EDIT_USE_EXACT, editUseExactInterval)
+            outState.putBoolean(KEY_EDIT_IS_CUSTOM_DAYS, editIsCustomWaterDays)
+            outState.putInt(KEY_EDIT_WATER_DAYS, editSelectedWaterDays)
         }
     }
 
@@ -253,6 +277,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         if (isEditMode) {
             renderEditControls(state)
         } else {
+            isEditIntervalInitialized = false
             renderViewContent(state)
         }
     }
@@ -266,11 +291,31 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             ).show()
             return
         }
+        if (notice == PlantDetailNotice.SOIL_CHECK_SNOOZED) {
+            // Detailed toast with plant name and snooze days is handled in showSoilCheckSnoozedNotice.
+            return
+        }
+        if (notice == PlantDetailNotice.WATERING_RHYTHM_UPDATED) {
+            val state = latestState
+            val plantName = state?.plantName.orEmpty().ifBlank { getString(R.string.notification_default_plant_name) }
+            val totalMinutes = ((state?.intervalParts?.hours ?: 0) * MINUTES_PER_HOUR) +
+                (state?.intervalParts?.minutes ?: 0)
+            val days = WateringTimeFormatter.approxIntervalDays(totalMinutes)
+            val message = if (days == 1) {
+                getString(R.string.msg_watering_rhythm_updated_single, plantName)
+            } else {
+                getString(R.string.msg_watering_rhythm_updated, plantName, days)
+            }
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            return
+        }
         val messageRes = when (notice) {
             PlantDetailNotice.SAVED -> R.string.msg_plant_updated
             PlantDetailNotice.SAVED_INEXACT_REMINDER -> R.string.msg_plant_updated_inexact
             PlantDetailNotice.WATERED -> R.string.msg_plant_watered
             PlantDetailNotice.WATERING_UNDONE -> R.string.msg_plant_watering_undone
+            PlantDetailNotice.SOIL_CHECK_SNOOZED -> return
+            PlantDetailNotice.WATERING_RHYTHM_UPDATED -> return
             PlantDetailNotice.DELETED -> R.string.msg_plant_deleted
             PlantDetailNotice.CHECK_IN_SAVED -> return
             PlantDetailNotice.DESCRIPTION_SAVED -> R.string.msg_description_saved
@@ -278,6 +323,36 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             PlantDetailNotice.SNAPSHOT_DELETED -> R.string.msg_snapshot_deleted
         }
         Toast.makeText(this, messageRes, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun showSoilCheckSnoozedNotice(plantName: String, snoozeDays: Int) {
+        val message = if (snoozeDays == 1) {
+            getString(R.string.msg_soil_check_snoozed_single, plantName)
+        } else {
+            getString(R.string.msg_soil_check_snoozed, plantName, snoozeDays)
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun showAdaptiveRhythmSuggestion(
+        plantName: String,
+        currentDays: Int,
+        suggestedDays: Int,
+    ) {
+        if (isFinishing || isDestroyed) return
+        val message = if (suggestedDays == 1) {
+            getString(R.string.dialog_adaptive_rhythm_message_single, plantName)
+        } else {
+            getString(R.string.dialog_adaptive_rhythm_message, plantName, suggestedDays)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_adaptive_rhythm_title)
+            .setMessage(message)
+            .setNegativeButton(getString(R.string.btn_adaptive_keep, currentDays), null)
+            .setPositiveButton(getString(R.string.btn_adaptive_update, suggestedDays)) { _, _ ->
+                presenter.onApplySuggestedRhythm(suggestedDays)
+            }
+            .show()
     }
 
     override fun showError(error: PlantDetailError) {
@@ -362,7 +437,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         tvIntervalValue = findViewById(R.id.tvDetailIntervalValue)
         tvLastWateredValue = findViewById(R.id.tvDetailLastWateredValue)
         tvDetailJournalStatValue = findViewById(R.id.tvDetailJournalStatValue)
+        tvDetailSoilTargetTitle = findViewById(R.id.tvDetailSoilTargetTitle)
+        tvDetailSoilTargetCue = findViewById(R.id.tvDetailSoilTargetCue)
         btnPrimaryWater = findViewById(R.id.btnPrimaryWaterAction)
+        btnDetailSnoozeSoil = findViewById(R.id.btnDetailSnoozeSoil)
         flJournalPhotoFrame = findViewById(R.id.flJournalPhotoFrame)
         ivJournalPhoto = findViewById(R.id.ivJournalPhoto)
         tvJournalWordCount = findViewById(R.id.tvJournalWordCount)
@@ -378,12 +456,35 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         rvTimelineSnapshots = findViewById(R.id.rvTimelineSnapshots)
         llEditModeSection = findViewById(R.id.llEditModeSection)
         etEditName = findViewById(R.id.etEditPlantName)
+        llEditWaterRhythmChips = findViewById(R.id.llEditWaterRhythmChips)
+        chipEditWaterCustom = findViewById(R.id.chipEditWaterCustom)
+        etEditIntervalDays = findViewById(R.id.etEditIntervalDays)
+        llEditExactInterval = findViewById(R.id.llEditExactInterval)
         etEditHours = findViewById(R.id.etEditIntervalHours)
         etEditMinutes = findViewById(R.id.etEditIntervalMinutes)
+        tvEditToggleExactInterval = findViewById(R.id.tvEditToggleExactInterval)
+        tvEditSoilTargetCue = findViewById(R.id.tvEditSoilTargetCue)
         etEditPhotoIntervalDays = findViewById(R.id.etEditPhotoIntervalDays)
         etEditDescription = findViewById(R.id.etEditDescription)
         btnCancelEdit = findViewById(R.id.btnCancelEdit)
         btnSaveEdit = findViewById(R.id.btnSaveEdit)
+
+        editWaterPresetChips = listOf(
+            2 to findViewById(R.id.chipEditWater2d),
+            3 to findViewById(R.id.chipEditWater3d),
+            5 to findViewById(R.id.chipEditWater5d),
+            7 to findViewById(R.id.chipEditWater7d),
+            14 to findViewById(R.id.chipEditWater14d),
+        )
+        editWaterPresetChips.forEach { (days, chip) ->
+            chip.text = getString(R.string.rhythm_chip_days, days)
+        }
+
+        editSoilTargetChips = listOf(
+            SoilPreference.SLIGHTLY_MOIST to findViewById(R.id.chipEditSoilMoist),
+            SoilPreference.TOP_TWO_INCHES_DRY to findViewById(R.id.chipEditSoilTopDry),
+            SoilPreference.COMPLETELY_DRY to findViewById(R.id.chipEditSoilBoneDry),
+        )
 
         detailRhythmChips = listOf(
             2 to findViewById(R.id.chipDetail2d),
@@ -414,6 +515,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnEdit.setOnClickListener { presenter.onEditClicked() }
         btnDelete.setOnClickListener { presenter.onDeleteClicked() }
         btnPrimaryWater.setOnClickListener { presenter.onPrimaryWaterActionClicked() }
+        btnDetailSnoozeSoil.setOnClickListener { presenter.onSnoozeSoilCheckClicked() }
         btnQuickEditNote.setOnClickListener { showFieldJournalSheet() }
         btnExpandJournal.setOnClickListener {
             isJournalExpanded = !isJournalExpanded
@@ -434,9 +536,64 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         llTimelineEmpty.setOnClickListener { openCheckInSheet() }
 
         GlassMotion.attachSpringPress(btnPrimaryWater)
+        GlassMotion.attachSpringPress(btnDetailSnoozeSoil)
         GlassMotion.attachSpringPress(btnQuickEditNote)
         GlassMotion.attachSpringPress(btnCompareGrowth)
         GlassMotion.attachSpringPress(btnSnapTimelinePhoto)
+
+        editWaterPresetChips.forEach { (days, chip) ->
+            GlassMotion.attachSpringPress(chip)
+            chip.setOnClickListener {
+                editUseExactInterval = false
+                editIsCustomWaterDays = false
+                editSelectedWaterDays = days
+                syncHoursMinutesFromDays(days)
+                latestState?.let { renderEditIntervalControls(it.isMutating) }
+            }
+        }
+        GlassMotion.attachSpringPress(chipEditWaterCustom)
+        chipEditWaterCustom.setOnClickListener {
+            editUseExactInterval = false
+            editIsCustomWaterDays = true
+            if (etEditIntervalDays.text.isNullOrBlank()) {
+                syncTextField(etEditIntervalDays, editSelectedWaterDays.toString())
+            }
+            latestState?.let { renderEditIntervalControls(it.isMutating) }
+            etEditIntervalDays.requestFocus()
+        }
+        tvEditToggleExactInterval.setOnClickListener {
+            editUseExactInterval = !editUseExactInterval
+            if (!editUseExactInterval && !editIsCustomWaterDays) {
+                syncHoursMinutesFromDays(editSelectedWaterDays)
+            }
+            latestState?.let { renderEditIntervalControls(it.isMutating) }
+            if (editUseExactInterval) {
+                etEditHours.requestFocus()
+            }
+        }
+        editSoilTargetChips.forEach { (pref, chip) ->
+            GlassMotion.attachSpringPress(chip)
+            chip.setOnClickListener {
+                presenter.onEditSoilPreferenceSelected(pref)
+            }
+        }
+
+        etEditIntervalDays.addTextChangedListener(
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    if (!isBindingState && !editUseExactInterval && editIsCustomWaterDays) {
+                        val (hours, minutes) = resolveCustomDaysToHoursMinutes(s?.toString().orEmpty())
+                        isBindingState = true
+                        etEditHours.setText(hours)
+                        etEditMinutes.setText(minutes)
+                        isBindingState = false
+                        notifyEditDraftChanged()
+                    }
+                }
+                override fun afterTextChanged(s: Editable?) = Unit
+            },
+        )
 
         detailRhythmChips.forEach { (days, chip) ->
             chip.setOnClickListener {
@@ -486,13 +643,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 if (!isBindingState) {
-                    presenter.onEditDraftChanged(
-                        name = etEditName.text?.toString().orEmpty(),
-                        hours = etEditHours.text?.toString().orEmpty(),
-                        minutes = etEditMinutes.text?.toString().orEmpty(),
-                        description = etEditDescription.text?.toString().orEmpty(),
-                        photoIntervalDays = etEditPhotoIntervalDays.text?.toString().orEmpty(),
-                    )
+                    notifyEditDraftChanged()
                 }
             }
             override fun afterTextChanged(s: Editable?) = Unit
@@ -599,6 +750,13 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         val modeName = savedInstanceState.getString(KEY_DRAFT_PHOTO_MODE)
         val photoMode = DraftPhotoMode.entries.firstOrNull { entry -> entry.name == modeName }
             ?: DraftPhotoMode.UNCHANGED
+        val restoredSoil = SoilPreference.fromStorageKey(
+            savedInstanceState.getString(KEY_DRAFT_SOIL_PREFERENCE),
+        )
+        editUseExactInterval = savedInstanceState.getBoolean(KEY_EDIT_USE_EXACT, false)
+        editIsCustomWaterDays = savedInstanceState.getBoolean(KEY_EDIT_IS_CUSTOM_DAYS, false)
+        editSelectedWaterDays = savedInstanceState.getInt(KEY_EDIT_WATER_DAYS, DEFAULT_EDIT_WATER_DAYS)
+        isEditIntervalInitialized = true
         presenter.restoreEditDraft(
             name = savedInstanceState.getString(KEY_DRAFT_NAME).orEmpty(),
             hours = savedInstanceState.getString(KEY_DRAFT_HOURS).orEmpty(),
@@ -610,22 +768,30 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                 KEY_DRAFT_PHOTO_INTERVAL_DAYS,
                 GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
             ).orEmpty(),
+            soilPreference = restoredSoil,
         )
     }
 
     private fun submitEdits() {
         hideKeyboard(rootScroll)
         val name = etEditName.text?.toString().orEmpty()
-        val hours = etEditHours.text?.toString().orEmpty()
-        val minutes = etEditMinutes.text?.toString().orEmpty()
+        val (hours, minutes) = if (!editUseExactInterval && editIsCustomWaterDays) {
+            resolveCustomDaysToHoursMinutes(etEditIntervalDays.text?.toString().orEmpty())
+        } else if (!editUseExactInterval) {
+            (editSelectedWaterDays * HOURS_PER_DAY).toString() to "0"
+        } else {
+            etEditHours.text?.toString().orEmpty() to etEditMinutes.text?.toString().orEmpty()
+        }
         val description = etEditDescription.text?.toString().orEmpty()
         val photoDays = etEditPhotoIntervalDays.text?.toString().orEmpty()
+        val soilPreference = latestState?.editSoilPreference ?: SoilPreference.DEFAULT
         presenter.onSaveEditClicked(
             name = name,
             hours = hours,
             minutes = minutes,
             description = description,
             photoIntervalDays = photoDays,
+            soilPreference = soilPreference,
         ) { localUri ->
             withContext(Dispatchers.IO) {
                 PlantImageLoader.compressForUpload(applicationContext, localUri)
@@ -651,6 +817,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                 state.ownerDisplayName.ifBlank { getString(R.string.notification_default_plant_name) },
             )
             btnPrimaryWater.visibility = View.GONE
+            btnDetailSnoozeSoil.visibility = View.GONE
             btnQuickEditNote.visibility = View.GONE
             cvDetailRhythmCard.visibility = View.GONE
             btnSnapTimelinePhoto.visibility = View.GONE
@@ -663,6 +830,8 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
             btnSnapTimelinePhoto.visibility = View.VISIBLE
             llTimelineEmpty.isClickable = true
         }
+        tvDetailSoilTargetTitle.setText(SoilPreferenceUi.titleRes(state.soilPreference))
+        tvDetailSoilTargetCue.setText(SoilPreferenceUi.cueRes(state.soilPreference))
         tvStatusText.text = formatCountdown(state.countdown)
         tvDetailDayStamp.text = getString(R.string.timeline_stamp_day, state.currentDayNumber)
 
@@ -687,7 +856,7 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                 .format(Date(timestamp))
         } ?: getString(R.string.detail_never_watered)
 
-        renderPrimaryWaterAction(state.primaryAction, state.isMutating)
+        renderPrimaryWaterAction(state)
 
         // Field Journal
         renderJournalSection(state)
@@ -795,7 +964,9 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         }
     }
 
-    private fun renderPrimaryWaterAction(action: PrimaryWaterAction, isMutating: Boolean) {
+    private fun renderPrimaryWaterAction(state: PlantDetailUiState) {
+        val action = state.primaryAction
+        val isMutating = state.isMutating
         when (action) {
             PrimaryWaterAction.WATER_NOW -> {
                 btnPrimaryWater.setText(R.string.btn_water)
@@ -823,6 +994,14 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
                 btnPrimaryWater.alpha = ALPHA_DISABLED_BUTTON
             }
         }
+
+        val showSnooze = !state.isReadOnly && (action == PrimaryWaterAction.WATER_NOW)
+        btnDetailSnoozeSoil.visibility = if (showSnooze) View.VISIBLE else View.GONE
+        if (showSnooze) {
+            btnDetailSnoozeSoil.text = getString(R.string.btn_still_damp_format, state.snoozeDays)
+            btnDetailSnoozeSoil.isEnabled = !isMutating
+            btnDetailSnoozeSoil.alpha = if (isMutating) ALPHA_DISABLED_BUTTON else ALPHA_ENABLED
+        }
     }
 
     private fun renderEditControls(state: PlantDetailUiState) {
@@ -832,10 +1011,19 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         syncTextField(etEditPhotoIntervalDays, state.editPhotoIntervalDaysInput)
         syncTextField(etEditDescription, state.editDescriptionInput)
 
+        if (!isEditIntervalInitialized) {
+            initializeEditIntervalMode(state.editHoursInput, state.editMinutesInput)
+            isEditIntervalInitialized = true
+        }
+        renderEditIntervalControls(state.isMutating)
+        renderEditSoilTargetChips(state.editSoilPreference, state.isMutating)
+
         val enabled = !state.isMutating
         etEditName.isEnabled = enabled
+        etEditIntervalDays.isEnabled = enabled
         etEditHours.isEnabled = enabled
         etEditMinutes.isEnabled = enabled
+        tvEditToggleExactInterval.isEnabled = enabled
         etEditPhotoIntervalDays.isEnabled = enabled
         etEditDescription.isEnabled = enabled
         btnReplacePhoto.isEnabled = enabled
@@ -847,6 +1035,105 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         btnSaveEdit.isEnabled = enabled
         btnSaveEdit.alpha = if (enabled) ALPHA_ENABLED else ALPHA_DISABLED_BUTTON
         btnSaveEdit.setText(if (state.isMutating) R.string.btn_saving_plant else R.string.btn_save_changes)
+    }
+
+    private fun initializeEditIntervalMode(rawHours: String, rawMinutes: String) {
+        val trimmedH = rawHours.trim()
+        val trimmedM = rawMinutes.trim()
+        val hours = trimmedH.toIntOrNull() ?: 0
+        val minutes = trimmedM.toIntOrNull() ?: 0
+        when {
+            (minutes == 0) && (hours >= HOURS_PER_DAY) && (hours % HOURS_PER_DAY == 0) -> {
+                val days = hours / HOURS_PER_DAY
+                editUseExactInterval = false
+                if (days in EDIT_WATER_PRESET_DAYS) {
+                    editIsCustomWaterDays = false
+                    editSelectedWaterDays = days
+                } else {
+                    editIsCustomWaterDays = true
+                    editSelectedWaterDays = days
+                    syncTextField(etEditIntervalDays, days.toString())
+                }
+            }
+            trimmedH.isEmpty() && trimmedM.isEmpty() -> {
+                editUseExactInterval = false
+                editIsCustomWaterDays = true
+                syncTextField(etEditIntervalDays, "")
+            }
+            else -> {
+                editUseExactInterval = true
+            }
+        }
+    }
+
+    private fun renderEditIntervalControls(isMutating: Boolean) {
+        llEditWaterRhythmChips.visibility = if (editUseExactInterval) View.GONE else View.VISIBLE
+        etEditIntervalDays.visibility =
+            if (!editUseExactInterval && editIsCustomWaterDays) View.VISIBLE else View.GONE
+        llEditExactInterval.visibility = if (editUseExactInterval) View.VISIBLE else View.GONE
+        tvEditToggleExactInterval.setText(
+            if (editUseExactInterval) R.string.toggle_use_days_presets else R.string.toggle_use_hours_minutes,
+        )
+
+        val selectedColor = ContextCompat.getColor(this, R.color.white)
+        val unselectedColor = ContextCompat.getColor(this, R.color.dark_forest)
+        editWaterPresetChips.forEach { (days, chip) ->
+            val selected = !editUseExactInterval && !editIsCustomWaterDays && (days == editSelectedWaterDays)
+            chip.setBackgroundResource(
+                if (selected) R.drawable.bg_rhythm_chip_selected else R.drawable.bg_rhythm_chip_unselected,
+            )
+            chip.setTextColor(if (selected) selectedColor else unselectedColor)
+            chip.isEnabled = !isMutating
+        }
+        val customSelected = !editUseExactInterval && editIsCustomWaterDays
+        chipEditWaterCustom.setBackgroundResource(
+            if (customSelected) R.drawable.bg_rhythm_chip_selected else R.drawable.bg_rhythm_chip_unselected,
+        )
+        chipEditWaterCustom.setTextColor(if (customSelected) selectedColor else unselectedColor)
+        chipEditWaterCustom.isEnabled = !isMutating
+    }
+
+    private fun renderEditSoilTargetChips(selected: SoilPreference, isMutating: Boolean) {
+        val selectedColor = ContextCompat.getColor(this, R.color.white)
+        val unselectedColor = ContextCompat.getColor(this, R.color.dark_forest)
+        editSoilTargetChips.forEach { (pref, chip) ->
+            val isSelected = pref == selected
+            chip.setBackgroundResource(
+                if (isSelected) R.drawable.bg_rhythm_chip_selected else R.drawable.bg_rhythm_chip_unselected,
+            )
+            chip.setTextColor(if (isSelected) selectedColor else unselectedColor)
+            chip.isEnabled = !isMutating
+        }
+        tvEditSoilTargetCue.setText(SoilPreferenceUi.cueRes(selected))
+    }
+
+    private fun syncHoursMinutesFromDays(days: Int) {
+        isBindingState = true
+        etEditHours.setText((days * HOURS_PER_DAY).toString())
+        etEditMinutes.setText("0")
+        isBindingState = false
+        notifyEditDraftChanged()
+    }
+
+    private fun resolveCustomDaysToHoursMinutes(rawDays: String): Pair<String, String> =
+        when (val result = PlantIntervalValidator.validateIntervalDays(rawDays)) {
+            is IntervalValidationResult.Valid -> (result.totalMinutes / MINUTES_PER_HOUR).toString() to "0"
+            is IntervalValidationResult.Invalid -> when (result.error) {
+                IntervalValidationError.EMPTY -> "" to ""
+                IntervalValidationError.INVALID_VALUE -> "0" to "0"
+                IntervalValidationError.EXCEEDS_MAX -> "9999" to "0"
+            }
+        }
+
+    private fun notifyEditDraftChanged() {
+        presenter.onEditDraftChanged(
+            name = etEditName.text?.toString().orEmpty(),
+            hours = etEditHours.text?.toString().orEmpty(),
+            minutes = etEditMinutes.text?.toString().orEmpty(),
+            description = etEditDescription.text?.toString().orEmpty(),
+            photoIntervalDays = etEditPhotoIntervalDays.text?.toString().orEmpty(),
+            soilPreference = latestState?.editSoilPreference,
+        )
     }
 
     private fun syncTextField(field: EditText, targetValue: String) {
@@ -870,6 +1157,10 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
     }
 
     private fun formatInterval(parts: IntervalParts): String = when {
+        (parts.hours >= HOURS_PER_DAY) && (parts.hours % HOURS_PER_DAY == 0) && (parts.minutes == 0) ->
+            getString(R.string.interval_days_only_format, parts.hours / HOURS_PER_DAY)
+        (parts.hours >= HOURS_PER_DAY) && (parts.minutes == 0) ->
+            getString(R.string.interval_days_hours_format, parts.hours / HOURS_PER_DAY, parts.hours % HOURS_PER_DAY)
         (parts.hours > 0) && (parts.minutes > 0) ->
             getString(R.string.interval_hours_minutes_format, parts.hours, parts.minutes)
         parts.hours > 0 ->
@@ -891,6 +1182,14 @@ class PlantDetailActivity : AppCompatActivity(), PlantDetailContract.View {
         private const val KEY_DRAFT_PHOTO_INTERVAL_DAYS = "key_draft_photo_interval_days"
         private const val KEY_DRAFT_PHOTO_MODE = "key_draft_photo_mode"
         private const val KEY_DRAFT_REPLACED_URI = "key_draft_replaced_uri"
+        private const val KEY_DRAFT_SOIL_PREFERENCE = "key_draft_soil_preference"
+        private const val KEY_EDIT_USE_EXACT = "key_edit_use_exact"
+        private const val KEY_EDIT_IS_CUSTOM_DAYS = "key_edit_is_custom_days"
+        private const val KEY_EDIT_WATER_DAYS = "key_edit_water_days"
+        private const val DEFAULT_EDIT_WATER_DAYS = 5
+        private const val HOURS_PER_DAY = 24
+        private const val MINUTES_PER_HOUR = 60
+        private val EDIT_WATER_PRESET_DAYS = setOf(2, 3, 5, 7, 14)
         private const val TICK_INTERVAL_MS = 1_000L
         private const val HERO_PHOTO_SIZE_DP = 440
         private const val JOURNAL_THUMB_SIZE_DP = 112

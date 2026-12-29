@@ -74,7 +74,7 @@
                     android:textColor="@color/text_muted"
                     android:textSize="12.5sp"
                     android:textStyle="italic"
-                    tools:text="3 members · 4 shared plants" />
+                    tools:text="3 members, 4 shared plants" />
             </LinearLayout>
 
             <TextView

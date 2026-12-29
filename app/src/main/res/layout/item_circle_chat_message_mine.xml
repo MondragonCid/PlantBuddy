@@ -87,7 +87,7 @@
                     android:maxLines="1"
                     android:textColor="@color/text_white_secondary"
                     android:textSize="11sp"
-                    tools:text="Your plant · 8 photos" />
+                    tools:text="Your plant (8 photos)" />
             </LinearLayout>
 
             <TextView

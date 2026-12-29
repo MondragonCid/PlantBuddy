@@ -259,7 +259,7 @@
                 android:textColor="@color/dark_forest"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                tools:text="Needs Water : 2" />
+                tools:text="Check Soil (2)" />
 
             <TextView
                 android:id="@+id/chipFilterPhoto"

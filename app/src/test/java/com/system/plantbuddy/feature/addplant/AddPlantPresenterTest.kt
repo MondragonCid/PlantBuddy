@@ -1,6 +1,7 @@
 package com.system.plantbuddy.feature.addplant
 
 import com.system.plantbuddy.data.mock.DatabaseMock
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
 import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
@@ -342,5 +343,25 @@ class AddPlantPresenterTest {
         assertFalse(view.closed)
         assertTrue(DatabaseMock.getPlants().isEmpty())
         assertEquals("Please log in to sync your plants.", view.errorMessage)
+    }
+
+    @Test
+    fun savePlant_persistsSelectedSoilPreference() = runTest {
+        val view = FakeAddPlantView()
+        val presenter = AddPlantPresenter(view, FakeWateringScheduler(), this)
+
+        presenter.savePlant(
+            name = "ZZ Plant",
+            hours = "336",
+            minutes = "0",
+            imageUri = "",
+            soilPreference = SoilPreference.COMPLETELY_DRY,
+        )
+        advanceUntilIdle()
+
+        val saved = DatabaseMock.getPlants().single()
+        assertEquals(SoilPreference.COMPLETELY_DRY, saved.soilPreference)
+        assertEquals(336 * 60, saved.intervalMinutes)
+        assertTrue(view.closed)
     }
 }

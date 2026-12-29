@@ -2,6 +2,7 @@ package com.system.plantbuddy.data.supabase.dto
 
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.data.supabase.repository.SupabasePlantRepository
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import org.junit.Assert.assertEquals
@@ -24,10 +25,13 @@ class SupabaseDtoMappingTest {
             description = "Bright indirect light",
             photoIntervalDays = 7,
             nextPhotoTimeMillis = 500_000L,
+            soilPreference = SoilPreference.SLIGHTLY_MOIST,
         )
         val dto = PlantDto.fromDomain(plant, userId = "u1")
 
         assertEquals("u1", dto.userId)
+        assertEquals("moist", dto.soilPreference)
+        assertTrue(dto.hasExplicitSoilPreference())
         assertEquals(plant, dto.toDomain())
         assertTrue(dto.hasExplicitJournalFields())
 
@@ -40,9 +44,16 @@ class SupabaseDtoMappingTest {
             photoIntervalDays = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
         )
         assertFalse(defaultDto.hasExplicitJournalFields())
+        assertFalse(defaultDto.hasExplicitSoilPreference())
+        assertEquals(SoilPreference.TOP_TWO_INCHES_DRY, defaultDto.toDomain().soilPreference)
         assertTrue(defaultDto.copy(description = "Has note").hasExplicitJournalFields())
         assertTrue(defaultDto.copy(nextPhotoTimeMillis = 1L).hasExplicitJournalFields())
         assertTrue(defaultDto.copy(photoIntervalDays = 14).hasExplicitJournalFields())
+
+        val preSoil = PreSoilPlantDto.fromDomain(plant, userId = "u1")
+        assertEquals("Bright indirect light", preSoil.description)
+        assertEquals(7, preSoil.photoIntervalDays)
+        assertEquals(500_000L, preSoil.nextPhotoTimeMillis)
     }
 
     @Test

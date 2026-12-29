@@ -9,6 +9,7 @@ import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import com.system.plantbuddy.domain.formatter.PhotoCheckInStatus
 import com.system.plantbuddy.domain.formatter.PlantTimelineSummary
+import com.system.plantbuddy.domain.formatter.WateringTimeFormatter
 import com.system.plantbuddy.testutil.FakeAuthRepository
 import com.system.plantbuddy.testutil.FakePhotoReminderScheduler
 import com.system.plantbuddy.testutil.FakePlantPhotoStorage
@@ -36,6 +37,10 @@ class DashboardPresenterTest {
         var timelineDueCount: Int = 0
         var checkInSavedPlantName: String? = null
         var lastBatchWateredCount: Int = 0
+        var lastSnoozed: Pair<String, Int>? = null
+        var lastAdaptiveSuggestion: Triple<String, Int, Int>? = null
+        var lastAdaptivePlantId: String? = null
+        var lastRhythmUpdated: Pair<String, Int>? = null
         var isEmptyShown = false
         var emptyWasSearch = false
         var lastError: String? = null
@@ -67,6 +72,24 @@ class DashboardPresenterTest {
             lastBatchWateredCount = count
         }
 
+        override fun onSoilCheckSnoozed(plantName: String, snoozeDays: Int) {
+            lastSnoozed = plantName to snoozeDays
+        }
+
+        override fun onAdaptiveRhythmSuggested(
+            plantId: String,
+            plantName: String,
+            currentDays: Int,
+            suggestedDays: Int,
+        ) {
+            lastAdaptivePlantId = plantId
+            lastAdaptiveSuggestion = Triple(plantName, currentDays, suggestedDays)
+        }
+
+        override fun onRhythmUpdated(plantName: String, newDays: Int) {
+            lastRhythmUpdated = plantName to newDays
+        }
+
         override fun showEmptyState(isSearchActive: Boolean) {
             isEmptyShown = true
             emptyWasSearch = isSearchActive
@@ -92,8 +115,8 @@ class DashboardPresenterTest {
         val now = 10_000_000L
         val presenter = DashboardPresenter(FakeDashboardView(), FakeWateringScheduler(), this, clock = { now })
 
-        assertEquals("Needs Water!", presenter.calculateTimeRemaining(now))
-        assertEquals("Needs Water!", presenter.calculateTimeRemaining(now - 5_000L))
+        assertEquals("Check Soil", presenter.calculateTimeRemaining(now))
+        assertEquals("Check Soil", presenter.calculateTimeRemaining(now - 5_000L))
         assertEquals("In 1s", presenter.calculateTimeRemaining(now + 1L))
         assertEquals("In 1s", presenter.calculateTimeRemaining(now + 500L))
         assertEquals("In 1s", presenter.calculateTimeRemaining(now + 1_000L))
@@ -123,7 +146,7 @@ class DashboardPresenterTest {
 
         now = plant.nextWateringTimeMillis
         val dueState = presenter.getPlantUiState(plant)
-        assertEquals("Needs Water!", dueState.statusText)
+        assertEquals("Check Soil", dueState.statusText)
         assertFalse(dueState.isWatered)
         assertFalse(dueState.canUndoWatering)
     }
@@ -471,5 +494,76 @@ class DashboardPresenterTest {
         assertTrue(view.isEmptyShown)
         assertTrue(view.emptyWasSearch)
         assertEquals(3, view.displayedTimelines.size)
+    }
+
+    @Test
+    fun snoozeSoilCheck_advancesDeadlineOnlyAndPreservesLastWateredHistory() = runTest {
+        val now = 20_000_000_000L
+        val originalLastWatered = now - (4L * WateringTimeFormatter.MILLIS_PER_DAY)
+        val oldDeadline = now - 5_000L
+        val plant = Plant(
+            id = "p-snooze",
+            name = "Monstera",
+            imageUri = "",
+            nextWateringTimeMillis = oldDeadline,
+            intervalMinutes = 4 * WateringTimeFormatter.MINUTES_PER_DAY,
+            lastWateredTimeMillis = originalLastWatered,
+        )
+        DatabaseMock.addPlant(plant)
+
+        val view = FakeDashboardView()
+        val scheduler = FakeWateringScheduler()
+        val presenter = DashboardPresenter(view = view, scheduler = scheduler, scope = this, clock = { now })
+
+        presenter.loadPlants()
+        advanceUntilIdle()
+
+        assertEquals(2, presenter.getPlantUiState(plant).snoozeDays)
+
+        presenter.snoozeSoilCheck(plant)
+        advanceUntilIdle()
+
+        val snoozed = DatabaseMock.getPlantById("p-snooze")!!
+        assertEquals(originalLastWatered, snoozed.lastWateredTimeMillis)
+        assertEquals(oldDeadline, snoozed.previousDeadlineMillis)
+        assertEquals(now + (2L * WateringTimeFormatter.MILLIS_PER_DAY), snoozed.nextWateringTimeMillis)
+        assertEquals(listOf("p-snooze"), scheduler.scheduledIds)
+        assertEquals("Monstera" to 2, view.lastSnoozed)
+    }
+
+    @Test
+    fun waterPlant_suggestsAdaptiveRhythmAndApplySuggestedRhythmUpdatesSchedule() = runTest {
+        val now = 30_000_000_000L
+        val sixDaysAgo = now - (6L * WateringTimeFormatter.MILLIS_PER_DAY)
+        val plant = Plant(
+            id = "p-adapt",
+            name = "Monstera",
+            imageUri = "",
+            nextWateringTimeMillis = now - 2_000L,
+            intervalMinutes = 4 * WateringTimeFormatter.MINUTES_PER_DAY,
+            lastWateredTimeMillis = sixDaysAgo,
+        )
+        DatabaseMock.addPlant(plant)
+
+        val view = FakeDashboardView()
+        val scheduler = FakeWateringScheduler()
+        val presenter = DashboardPresenter(view = view, scheduler = scheduler, scope = this, clock = { now })
+
+        presenter.loadPlants()
+        advanceUntilIdle()
+
+        presenter.waterPlant(plant)
+        advanceUntilIdle()
+
+        assertEquals("p-adapt", view.lastAdaptivePlantId)
+        assertEquals(Triple("Monstera", 4, 6), view.lastAdaptiveSuggestion)
+
+        presenter.applySuggestedRhythm("p-adapt", 6)
+        advanceUntilIdle()
+
+        val updated = DatabaseMock.getPlantById("p-adapt")!!
+        assertEquals(6 * WateringTimeFormatter.MINUTES_PER_DAY, updated.intervalMinutes)
+        assertEquals(now + (6L * WateringTimeFormatter.MILLIS_PER_DAY), updated.nextWateringTimeMillis)
+        assertEquals("Monstera" to 6, view.lastRhythmUpdated)
     }
 }

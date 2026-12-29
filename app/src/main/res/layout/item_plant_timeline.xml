@@ -55,7 +55,7 @@
                     android:textColor="@color/text_muted"
                     android:textSize="12sp"
                     android:textStyle="italic"
-                    tools:text="4 snapshots · Day 13 · Every 4d" />
+                    tools:text="4 snapshots, Day 13 (Every 4d)" />
             </LinearLayout>
 
             <LinearLayout
@@ -204,7 +204,7 @@
                     android:textColor="@color/white"
                     android:textSize="9sp"
                     android:textStyle="bold"
-                    tools:text="DAY 13 · LATEST" />
+                    tools:text="DAY 13 (LATEST)" />
 
                 <!-- Dashed placeholder when waiting for next photo -->
                 <LinearLayout
