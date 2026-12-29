@@ -1,5 +1,6 @@
 package com.system.plantbuddy.feature.plantdetail
 
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.domain.formatter.AnnotatedPlantPhoto
 import com.system.plantbuddy.domain.formatter.CountdownDisplay
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
@@ -28,6 +29,8 @@ enum class PlantDetailNotice {
     SAVED_INEXACT_REMINDER,
     WATERED,
     WATERING_UNDONE,
+    SOIL_CHECK_SNOOZED,
+    WATERING_RHYTHM_UPDATED,
     DELETED,
     CHECK_IN_SAVED,
     DESCRIPTION_SAVED,
@@ -86,6 +89,9 @@ data class PlantDetailUiState(
     val editPhotoIntervalDaysInput: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
     val isReadOnly: Boolean = false,
     val ownerDisplayName: String = "",
+    val soilPreference: SoilPreference = SoilPreference.DEFAULT,
+    val editSoilPreference: SoilPreference = SoilPreference.DEFAULT,
+    val snoozeDays: Int = 2,
 )
 
 /**
@@ -99,6 +105,12 @@ interface PlantDetailContract {
         fun showError(error: PlantDetailError)
         fun showDeleteConfirmation(plantName: String)
         fun showDeleteSnapshotConfirmation(photoId: String, dayNumber: Long) = Unit
+        fun showSoilCheckSnoozedNotice(plantName: String, snoozeDays: Int) = Unit
+        fun showAdaptiveRhythmSuggestion(
+            plantName: String,
+            currentDays: Int,
+            suggestedDays: Int,
+        ) = Unit
         fun navigateToLogin()
         fun closeScreen()
     }
@@ -113,6 +125,7 @@ interface PlantDetailContract {
             replacedUri: String,
             description: String = "",
             photoIntervalDays: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
+            soilPreference: SoilPreference = SoilPreference.DEFAULT,
         )
         fun onTick()
         fun onEditClicked()
@@ -123,7 +136,9 @@ interface PlantDetailContract {
             minutes: String,
             description: String = "",
             photoIntervalDays: String = "",
+            soilPreference: SoilPreference? = null,
         )
+        fun onEditSoilPreferenceSelected(soilPreference: SoilPreference) = Unit
         fun onPhotoSelected(localUri: String)
         fun onRemovePhotoClicked()
         fun onSaveEditClicked(
@@ -132,9 +147,12 @@ interface PlantDetailContract {
             minutes: String,
             description: String? = null,
             photoIntervalDays: String? = null,
+            soilPreference: SoilPreference? = null,
             photoBytesProvider: suspend (String) -> ByteArray?,
         )
         fun onPrimaryWaterActionClicked()
+        fun onSnoozeSoilCheckClicked() = Unit
+        fun onApplySuggestedRhythm(newDays: Int) = Unit
         fun onDeleteClicked()
         fun onConfirmDelete()
         fun onPhotoIntervalPresetSelected(days: Int) = Unit

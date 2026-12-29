@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -13,6 +14,7 @@ data class PlantJournalMeta(
     val description: String = "",
     val photoIntervalDays: Int = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
     val nextPhotoTimeMillis: Long = 0L,
+    val soilPreference: String = SoilPreference.DEFAULT_KEY,
 )
 
 @Serializable
@@ -85,6 +87,7 @@ object LocalPlantJournalCache {
                 description = plant.description,
                 photoIntervalDays = plant.photoIntervalDays,
                 nextPhotoTimeMillis = plant.nextPhotoTimeMillis,
+                soilPreference = plant.soilPreference.storageKey,
             )
             if (map[plant.id] == nextMeta) return@synchronized
             map[plant.id] = nextMeta
@@ -194,62 +197,93 @@ object LocalPlantJournalCache {
         }
     }
 
-    fun mergeMetaIfMissing(plant: Plant, hasExplicitJournalFields: Boolean): Plant {
+    fun mergeMetaIfMissing(
+        plant: Plant,
+        hasExplicitJournalFields: Boolean,
+        hasExplicitSoilPreference: Boolean = hasExplicitJournalFields,
+    ): Plant {
         return synchronized(lock) {
             val sp = prefs ?: return@synchronized plant
             val map = getOrLoadMetaMapLocked(sp)
-            if (hasExplicitJournalFields) {
+            val cached = map[plant.id]
+            val resolvedSoil = if (hasExplicitSoilPreference || cached == null) {
+                plant.soilPreference
+            } else {
+                SoilPreference.fromStorageKey(cached.soilPreference)
+            }
+            val mergedPlant = if (hasExplicitJournalFields) {
+                plant.copy(soilPreference = resolvedSoil)
+            } else if (cached != null) {
+                plant.copy(
+                    description = cached.description,
+                    photoIntervalDays = cached.photoIntervalDays,
+                    nextPhotoTimeMillis = cached.nextPhotoTimeMillis,
+                    soilPreference = resolvedSoil,
+                )
+            } else {
+                plant
+            }
+            if (hasExplicitJournalFields || hasExplicitSoilPreference) {
                 val nextMeta = PlantJournalMeta(
-                    description = plant.description,
-                    photoIntervalDays = plant.photoIntervalDays,
-                    nextPhotoTimeMillis = plant.nextPhotoTimeMillis,
+                    description = mergedPlant.description,
+                    photoIntervalDays = mergedPlant.photoIntervalDays,
+                    nextPhotoTimeMillis = mergedPlant.nextPhotoTimeMillis,
+                    soilPreference = mergedPlant.soilPreference.storageKey,
                 )
                 if (map[plant.id] != nextMeta) {
                     map[plant.id] = nextMeta
                     sp.edit().putString(KEY_META_MAP, json.encodeToString(map)).apply()
                 }
-                plant
-            } else {
-                val cached = map[plant.id] ?: return@synchronized plant
-                plant.copy(
-                    description = cached.description,
-                    photoIntervalDays = cached.photoIntervalDays,
-                    nextPhotoTimeMillis = cached.nextPhotoTimeMillis,
-                )
             }
+            mergedPlant
         }
     }
 
-    fun mergeAllMetaIfMissing(items: List<Pair<Plant, Boolean>>): List<Plant> {
+    fun mergeAllMetaIfMissing(items: List<Pair<Plant, Boolean>>): List<Plant> =
+        mergeAllPlantMeta(
+            items.map { (plant, hasExplicitJournalFields) ->
+                Triple(plant, hasExplicitJournalFields, hasExplicitJournalFields)
+            },
+        )
+
+    fun mergeAllPlantMeta(items: List<Triple<Plant, Boolean, Boolean>>): List<Plant> {
         if (items.isEmpty()) return emptyList()
         return synchronized(lock) {
             val sp = prefs ?: return@synchronized items.map { it.first }
             val map = getOrLoadMetaMapLocked(sp)
             var dirty = false
-            val merged = items.map { (plant, hasExplicitJournalFields) ->
-                if (hasExplicitJournalFields) {
+            val merged = items.map { (plant, hasExplicitJournalFields, hasExplicitSoilPreference) ->
+                val cached = map[plant.id]
+                val resolvedSoil = if (hasExplicitSoilPreference || cached == null) {
+                    plant.soilPreference
+                } else {
+                    SoilPreference.fromStorageKey(cached.soilPreference)
+                }
+                val mergedPlant = if (hasExplicitJournalFields) {
+                    plant.copy(soilPreference = resolvedSoil)
+                } else if (cached != null) {
+                    plant.copy(
+                        description = cached.description,
+                        photoIntervalDays = cached.photoIntervalDays,
+                        nextPhotoTimeMillis = cached.nextPhotoTimeMillis,
+                        soilPreference = resolvedSoil,
+                    )
+                } else {
+                    plant
+                }
+                if (hasExplicitJournalFields || hasExplicitSoilPreference) {
                     val nextMeta = PlantJournalMeta(
-                        description = plant.description,
-                        photoIntervalDays = plant.photoIntervalDays,
-                        nextPhotoTimeMillis = plant.nextPhotoTimeMillis,
+                        description = mergedPlant.description,
+                        photoIntervalDays = mergedPlant.photoIntervalDays,
+                        nextPhotoTimeMillis = mergedPlant.nextPhotoTimeMillis,
+                        soilPreference = mergedPlant.soilPreference.storageKey,
                     )
                     if (map[plant.id] != nextMeta) {
                         map[plant.id] = nextMeta
                         dirty = true
                     }
-                    plant
-                } else {
-                    val cached = map[plant.id]
-                    if (cached != null) {
-                        plant.copy(
-                            description = cached.description,
-                            photoIntervalDays = cached.photoIntervalDays,
-                            nextPhotoTimeMillis = cached.nextPhotoTimeMillis,
-                        )
-                    } else {
-                        plant
-                    }
                 }
+                mergedPlant
             }
             if (dirty) {
                 sp.edit().putString(KEY_META_MAP, json.encodeToString(map)).apply()

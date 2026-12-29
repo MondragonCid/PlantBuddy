@@ -184,6 +184,7 @@ class DashboardPresenter(
             isWatered = plant.isWateredAt(now),
             canUndoWatering = plant.canUndoWateringAt(now),
             photoStatus = photoStatus,
+            snoozeDays = WateringTimeFormatter.computeSnoozeDays(plant.intervalMinutes),
         )
     }
 
@@ -191,6 +192,12 @@ class DashboardPresenter(
         if (!inFlightPlantIds.add(plant.id)) return
         val target = cachedPlants.find { it.id == plant.id } ?: plant
         val now = clock()
+        val suggestedDays = WateringTimeFormatter.suggestAdaptiveRhythmDays(
+            currentIntervalMinutes = target.intervalMinutes,
+            lastWateredTimeMillis = target.lastWateredTimeMillis,
+            nowMillis = now,
+        )
+        val currentDays = WateringTimeFormatter.approxIntervalDays(target.intervalMinutes)
         val updatedPlant = target.copy(
             previousDeadlineMillis = target.nextWateringTimeMillis,
             nextWateringTimeMillis = now + (target.intervalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE),
@@ -203,6 +210,14 @@ class DashboardPresenter(
                 cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
                 scheduler.schedule(updatedPlant)
                 applyFilterAndRender()
+                if (suggestedDays != null) {
+                    view.onAdaptiveRhythmSuggested(
+                        plantId = updatedPlant.id,
+                        plantName = updatedPlant.name,
+                        currentDays = currentDays,
+                        suggestedDays = suggestedDays,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SessionExpiredException) {
@@ -211,6 +226,76 @@ class DashboardPresenter(
                 view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to update watering status."))
             } finally {
                 inFlightPlantIds.remove(target.id)
+            }
+        }
+    }
+
+    override fun snoozeSoilCheck(plant: Plant) {
+        if (!inFlightPlantIds.add(plant.id)) return
+        val target = cachedPlants.find { it.id == plant.id } ?: plant
+        val now = clock()
+        val snoozeDays = WateringTimeFormatter.computeSnoozeDays(target.intervalMinutes)
+        // Only advance nextWateringTimeMillis; leave lastWateredTimeMillis untouched
+        // so real drying duration stays accurate for adaptive rhythm suggestions.
+        val updatedPlant = target.copy(
+            previousDeadlineMillis = target.nextWateringTimeMillis,
+            nextWateringTimeMillis = now + (snoozeDays.toLong() * WateringTimeFormatter.MILLIS_PER_DAY),
+        )
+
+        scope.launch {
+            try {
+                plantRepository.updatePlant(updatedPlant)
+                cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
+                scheduler.schedule(updatedPlant)
+                applyFilterAndRender()
+                view.onSoilCheckSnoozed(updatedPlant.name, snoozeDays)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
+            } catch (e: Exception) {
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to snooze soil check."))
+            } finally {
+                inFlightPlantIds.remove(target.id)
+            }
+        }
+    }
+
+    override fun applySuggestedRhythm(plantId: String, newDays: Int) {
+        if (newDays !in 1..PlantIntervalValidator.MAX_INTERVAL_DAYS.toInt()) return
+        if (!inFlightPlantIds.add(plantId)) return
+        val target = cachedPlants.find { it.id == plantId } ?: run {
+            inFlightPlantIds.remove(plantId)
+            return
+        }
+        val now = clock()
+        val newIntervalMinutes = newDays * WateringTimeFormatter.MINUTES_PER_DAY
+        val anchorMillis = target.lastWateredTimeMillis ?: now
+        val nextDeadline = anchorMillis + (newIntervalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE)
+        val updatedPlant = target.copy(
+            intervalMinutes = newIntervalMinutes,
+            nextWateringTimeMillis = nextDeadline,
+        )
+
+        scope.launch {
+            try {
+                plantRepository.updatePlant(updatedPlant)
+                cachedPlants = cachedPlants.map { if (it.id == updatedPlant.id) updatedPlant else it }
+                if (nextDeadline > clock()) {
+                    scheduler.schedule(updatedPlant)
+                } else {
+                    scheduler.cancel(updatedPlant.id)
+                }
+                applyFilterAndRender()
+                view.onRhythmUpdated(updatedPlant.name, newDays)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: SessionExpiredException) {
+                handleSessionExpired()
+            } catch (e: Exception) {
+                view.showError(ErrorMessageFormatter.friendlyMessage(e, "Unable to update check rhythm."))
+            } finally {
+                inFlightPlantIds.remove(plantId)
             }
         }
     }
@@ -613,7 +698,7 @@ class DashboardPresenter(
 
     private fun formatCountdown(nextWateringTimeMillis: Long, nowMillis: Long): String =
         when (val display = WateringTimeFormatter.computeCountdown(nextWateringTimeMillis, nowMillis)) {
-            CountdownDisplay.Overdue -> "Needs Water!"
+            CountdownDisplay.Overdue -> "Check Soil"
             is CountdownDisplay.DaysHours -> "In ${display.days}d ${display.hours}h"
             is CountdownDisplay.HoursMinutes -> "In ${display.hours}h ${display.minutes}m"
             is CountdownDisplay.MinutesSeconds -> "In ${display.minutes}m ${display.seconds}s"

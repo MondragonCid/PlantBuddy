@@ -2,6 +2,7 @@ package com.system.plantbuddy.feature.plantdetail
 
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.data.repository.MockPlantJournalRepository
 import com.system.plantbuddy.data.repository.MockPlantRepository
 import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
@@ -113,6 +114,7 @@ class PlantDetailPresenter(
         replacedUri: String,
         description: String,
         photoIntervalDays: String,
+        soilPreference: SoilPreference,
     ) {
         pendingRestoredDraft = EditDraft(
             name = name,
@@ -122,6 +124,7 @@ class PlantDetailPresenter(
             replacedUri = replacedUri,
             description = description,
             photoIntervalDays = photoIntervalDays,
+            soilPreference = soilPreference,
         )
     }
 
@@ -153,6 +156,7 @@ class PlantDetailPresenter(
         minutes: String,
         description: String,
         photoIntervalDays: String,
+        soilPreference: SoilPreference?,
     ) {
         if (currentMode != PlantDetailMode.EDIT) return
         editDraft = editDraft.copy(
@@ -161,7 +165,14 @@ class PlantDetailPresenter(
             minutes = minutes,
             description = if (description.isNotEmpty() || editDraft.description.isEmpty()) description else editDraft.description,
             photoIntervalDays = if (photoIntervalDays.isNotEmpty()) photoIntervalDays else editDraft.photoIntervalDays,
+            soilPreference = soilPreference ?: editDraft.soilPreference,
         )
+    }
+
+    override fun onEditSoilPreferenceSelected(soilPreference: SoilPreference) {
+        if ((currentMode != PlantDetailMode.EDIT) || isMutating) return
+        editDraft = editDraft.copy(soilPreference = soilPreference)
+        renderState()
     }
 
     override fun onPhotoSelected(localUri: String) {
@@ -188,6 +199,7 @@ class PlantDetailPresenter(
         minutes: String,
         description: String?,
         photoIntervalDays: String?,
+        soilPreference: SoilPreference?,
         photoBytesProvider: suspend (String) -> ByteArray?,
     ) {
         val plant = currentPlant ?: return
@@ -195,12 +207,14 @@ class PlantDetailPresenter(
 
         val effectiveDescription = description ?: editDraft.description
         val effectivePhotoIntervalRaw = photoIntervalDays ?: editDraft.photoIntervalDays
+        val effectiveSoilPreference = soilPreference ?: editDraft.soilPreference
         editDraft = editDraft.copy(
             name = name,
             hours = hours,
             minutes = minutes,
             description = effectiveDescription,
             photoIntervalDays = effectivePhotoIntervalRaw,
+            soilPreference = effectiveSoilPreference,
         )
 
         val sanitizedName = validateNameOrShowError(name) ?: return
@@ -249,6 +263,7 @@ class PlantDetailPresenter(
                     newIntervalMinutes = newIntervalMinutes,
                     sanitizedDescription = sanitizedDescription,
                     newPhotoIntervalDays = parsedPhotoInterval,
+                    newSoilPreference = draftSnapshot.soilPreference,
                     resolvedImageUri = resolvedImageUri,
                     photoMode = draftSnapshot.photoMode,
                 )
@@ -513,6 +528,56 @@ class PlantDetailPresenter(
         }
     }
 
+    override fun onSnoozeSoilCheckClicked() {
+        val plant = currentPlant ?: return
+        if (isReadOnly || isMutating || isLoading) return
+        val nowMillis = clock()
+        if (plant.isWateredAt(nowMillis)) return
+
+        val snoozeDays = WateringTimeFormatter.computeSnoozeDays(plant.intervalMinutes)
+        // Advance only nextWateringTimeMillis; keep lastWateredTimeMillis unchanged.
+        val updatedPlant = plant.copy(
+            previousDeadlineMillis = plant.nextWateringTimeMillis,
+            nextWateringTimeMillis = nowMillis + (snoozeDays.toLong() * WateringTimeFormatter.MILLIS_PER_DAY),
+        )
+        runWaterMutation(
+            updatedPlant = updatedPlant,
+            notice = PlantDetailNotice.SOIL_CHECK_SNOOZED,
+            error = PlantDetailError.WATER_FAILED,
+            updateAlarm = { scheduler.schedule(updatedPlant) },
+            onAfterSuccess = {
+                view.showSoilCheckSnoozedNotice(updatedPlant.name, snoozeDays)
+            },
+        )
+    }
+
+    override fun onApplySuggestedRhythm(newDays: Int) {
+        val plant = currentPlant ?: return
+        if (isReadOnly || isMutating || isLoading) return
+        if (newDays !in 1..PlantIntervalValidator.MAX_INTERVAL_DAYS.toInt()) return
+
+        val nowMillis = clock()
+        val newIntervalMinutes = newDays * WateringTimeFormatter.MINUTES_PER_DAY
+        val anchorMillis = plant.lastWateredTimeMillis ?: nowMillis
+        val nextDeadline = anchorMillis + (newIntervalMinutes.toLong() * PlantIntervalValidator.MILLIS_PER_MINUTE)
+        val updatedPlant = plant.copy(
+            intervalMinutes = newIntervalMinutes,
+            nextWateringTimeMillis = nextDeadline,
+        )
+        runWaterMutation(
+            updatedPlant = updatedPlant,
+            notice = PlantDetailNotice.WATERING_RHYTHM_UPDATED,
+            error = PlantDetailError.SAVE_FAILED,
+            updateAlarm = {
+                if (nextDeadline > clock()) {
+                    scheduler.schedule(updatedPlant)
+                } else {
+                    scheduler.cancel(updatedPlant.id)
+                }
+            },
+        )
+    }
+
     override fun onDeleteClicked() {
         val plant = currentPlant ?: return
         if (isReadOnly || isMutating || isLoading) return
@@ -657,6 +722,7 @@ class PlantDetailPresenter(
         newIntervalMinutes: Int,
         sanitizedDescription: String,
         newPhotoIntervalDays: Int,
+        newSoilPreference: SoilPreference,
         resolvedImageUri: String,
         photoMode: DraftPhotoMode,
     ) {
@@ -684,6 +750,7 @@ class PlantDetailPresenter(
             description = sanitizedDescription,
             photoIntervalDays = newPhotoIntervalDays,
             nextPhotoTimeMillis = nextPhotoTimeMillis,
+            soilPreference = newSoilPreference,
         )
 
         plantRepository.updatePlant(updatedPlant)
@@ -758,6 +825,12 @@ class PlantDetailPresenter(
     }
 
     private fun waterPlant(plant: Plant, nowMillis: Long) {
+        val suggestedDays = WateringTimeFormatter.suggestAdaptiveRhythmDays(
+            currentIntervalMinutes = plant.intervalMinutes,
+            lastWateredTimeMillis = plant.lastWateredTimeMillis,
+            nowMillis = nowMillis,
+        )
+        val currentDays = WateringTimeFormatter.approxIntervalDays(plant.intervalMinutes)
         val updatedPlant = plant.copy(
             previousDeadlineMillis = plant.nextWateringTimeMillis,
             nextWateringTimeMillis =
@@ -768,9 +841,17 @@ class PlantDetailPresenter(
             updatedPlant = updatedPlant,
             notice = PlantDetailNotice.WATERED,
             error = PlantDetailError.WATER_FAILED,
-        ) {
-            scheduler.schedule(updatedPlant)
-        }
+            updateAlarm = { scheduler.schedule(updatedPlant) },
+            onAfterSuccess = {
+                if (suggestedDays != null) {
+                    view.showAdaptiveRhythmSuggestion(
+                        plantName = updatedPlant.name,
+                        currentDays = currentDays,
+                        suggestedDays = suggestedDays,
+                    )
+                }
+            },
+        )
     }
 
     private fun undoWatering(plant: Plant, nowMillis: Long) {
@@ -783,13 +864,14 @@ class PlantDetailPresenter(
             updatedPlant = updatedPlant,
             notice = PlantDetailNotice.WATERING_UNDONE,
             error = PlantDetailError.UNDO_FAILED,
-        ) {
-            if (oldDeadline > nowMillis) {
-                scheduler.schedule(updatedPlant)
-            } else {
-                scheduler.cancel(updatedPlant.id)
-            }
-        }
+            updateAlarm = {
+                if (oldDeadline > nowMillis) {
+                    scheduler.schedule(updatedPlant)
+                } else {
+                    scheduler.cancel(updatedPlant.id)
+                }
+            },
+        )
     }
 
     private fun runWaterMutation(
@@ -797,6 +879,7 @@ class PlantDetailPresenter(
         notice: PlantDetailNotice,
         error: PlantDetailError,
         updateAlarm: () -> Unit,
+        onAfterSuccess: () -> Unit = {},
     ) {
         isMutating = true
         renderState()
@@ -809,6 +892,7 @@ class PlantDetailPresenter(
                 isMutating = false
                 renderState()
                 view.showNotice(notice)
+                onAfterSuccess()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: SessionExpiredException) {
@@ -850,6 +934,7 @@ class PlantDetailPresenter(
             replacedUri = "",
             description = plant.description,
             photoIntervalDays = plant.photoIntervalDays.toString(),
+            soilPreference = plant.soilPreference,
         )
     }
 
@@ -920,6 +1005,9 @@ class PlantDetailPresenter(
                 editPhotoIntervalDaysInput = editDraft.photoIntervalDays,
                 isReadOnly = isReadOnly,
                 ownerDisplayName = ownerDisplayName,
+                soilPreference = plant.soilPreference,
+                editSoilPreference = editDraft.soilPreference,
+                snoozeDays = WateringTimeFormatter.computeSnoozeDays(plant.intervalMinutes),
             ),
         )
     }
@@ -932,5 +1020,6 @@ class PlantDetailPresenter(
         val replacedUri: String = "",
         val description: String = "",
         val photoIntervalDays: String = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS.toString(),
+        val soilPreference: SoilPreference = SoilPreference.DEFAULT,
     )
 }

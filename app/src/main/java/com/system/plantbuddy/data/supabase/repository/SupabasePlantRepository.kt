@@ -7,6 +7,7 @@ import com.system.plantbuddy.data.repository.SessionExpiredException
 import com.system.plantbuddy.data.supabase.SupabaseClientProvider
 import com.system.plantbuddy.data.supabase.dto.LegacyPlantDto
 import com.system.plantbuddy.data.supabase.dto.PlantDto
+import com.system.plantbuddy.data.supabase.dto.PreSoilPlantDto
 import com.system.plantbuddy.data.supabase.requireAuthenticatedUserId
 import com.system.plantbuddy.domain.validator.PlantIntervalValidator
 import io.github.jan.supabase.SupabaseClient
@@ -28,8 +29,10 @@ class SupabasePlantRepository(
                 }
             }
             .decodeList<PlantDto>()
-        LocalPlantJournalCache.mergeAllMetaIfMissing(
-            dtos.map { dto -> dto.toDomain() to dto.hasExplicitJournalFields() },
+        LocalPlantJournalCache.mergeAllPlantMeta(
+            dtos.map { dto ->
+                Triple(dto.toDomain(), dto.hasExplicitJournalFields(), dto.hasExplicitSoilPreference())
+            },
         )
     }
 
@@ -51,6 +54,7 @@ class SupabasePlantRepository(
         LocalPlantJournalCache.mergeMetaIfMissing(
             plant = dto.toDomain(),
             hasExplicitJournalFields = dto.hasExplicitJournalFields(),
+            hasExplicitSoilPreference = dto.hasExplicitSoilPreference(),
         )
     }
 
@@ -83,7 +87,19 @@ class SupabasePlantRepository(
                 throw e
             } catch (e: Exception) {
                 if (isSchemaMismatchError(e)) {
-                    client.from(TABLE_PLANTS).insert(LegacyPlantDto.fromDomain(plant, userId))
+                    try {
+                        client.from(TABLE_PLANTS).insert(PreSoilPlantDto.fromDomain(plant, userId))
+                    } catch (e2: CancellationException) {
+                        throw e2
+                    } catch (e2: SessionExpiredException) {
+                        throw e2
+                    } catch (e2: Exception) {
+                        if (isSchemaMismatchError(e2)) {
+                            client.from(TABLE_PLANTS).insert(LegacyPlantDto.fromDomain(plant, userId))
+                        } else {
+                            throw e2
+                        }
+                    }
                 } else {
                     throw e
                 }
@@ -109,10 +125,27 @@ class SupabasePlantRepository(
                 throw e
             } catch (e: Exception) {
                 if (isSchemaMismatchError(e)) {
-                    client.from(TABLE_PLANTS).update(LegacyPlantDto.fromDomain(plant, userId)) {
-                        filter {
-                            eq("id", plant.id)
-                            eq("user_id", userId)
+                    try {
+                        client.from(TABLE_PLANTS).update(PreSoilPlantDto.fromDomain(plant, userId)) {
+                            filter {
+                                eq("id", plant.id)
+                                eq("user_id", userId)
+                            }
+                        }
+                    } catch (e2: CancellationException) {
+                        throw e2
+                    } catch (e2: SessionExpiredException) {
+                        throw e2
+                    } catch (e2: Exception) {
+                        if (isSchemaMismatchError(e2)) {
+                            client.from(TABLE_PLANTS).update(LegacyPlantDto.fromDomain(plant, userId)) {
+                                filter {
+                                    eq("id", plant.id)
+                                    eq("user_id", userId)
+                                }
+                            }
+                        } else {
+                            throw e2
                         }
                     }
                 } else {

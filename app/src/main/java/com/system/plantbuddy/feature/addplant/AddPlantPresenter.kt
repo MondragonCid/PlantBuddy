@@ -2,6 +2,7 @@ package com.system.plantbuddy.feature.addplant
 
 import com.system.plantbuddy.data.model.Plant
 import com.system.plantbuddy.data.model.PlantPhoto
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.data.repository.MockPlantJournalRepository
 import com.system.plantbuddy.data.repository.MockPlantRepository
 import com.system.plantbuddy.data.repository.NoOpPlantPhotoStorage
@@ -42,6 +43,7 @@ class AddPlantPresenter(
         imageUri: String,
         description: String,
         photoIntervalDays: Int,
+        soilPreference: SoilPreference,
         photoBytesProvider: suspend () -> ByteArray?,
     ) {
         val nameResult = PlantIntervalValidator.validateName(name)
@@ -160,6 +162,7 @@ class AddPlantPresenter(
                     description = sanitizedDescription,
                     photoIntervalDays = photoIntervalDays,
                     nextPhotoTimeMillis = nextPhotoTime,
+                    soilPreference = soilPreference,
                 )
 
                 plantRepository.addPlant(newPlant)

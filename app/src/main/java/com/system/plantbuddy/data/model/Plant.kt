@@ -13,6 +13,7 @@ data class Plant(
     val description: String = "",
     val photoIntervalDays: Int = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
     val nextPhotoTimeMillis: Long = 0L,
+    val soilPreference: SoilPreference = SoilPreference.DEFAULT,
 ) {
     fun isWateredAt(nowMillis: Long): Boolean = nowMillis < nextWateringTimeMillis
 

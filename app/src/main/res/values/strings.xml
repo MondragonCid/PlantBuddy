@@ -43,10 +43,12 @@
     <string name="empty_plants">No plants yet. Add one below!</string>
     <string name="empty_search_plants">No matching plants found.</string>
     <string name="btn_add_plant">+ Add Plant</string>
-    <string name="btn_water">Water</string>
+    <string name="btn_water">Watered</string>
+    <string name="btn_still_damp_format">Still Damp (+%1$dd)</string>
+    <string name="btn_still_damp_short_format">Damp +%1$dd</string>
     <string name="btn_waiting">Waiting..</string>
     <string name="content_desc_delete_plant">Delete plant</string>
-    <string name="content_desc_watering_status">Watering status</string>
+    <string name="content_desc_watering_status">Soil check status</string>
     <string name="content_desc_plant_photo">Plant photo</string>
     <string name="content_desc_back">Go back</string>
     <string name="content_desc_clear_search">Clear search</string>
@@ -55,7 +57,23 @@
     <string name="add_plant_title">New Plant</string>
     <string name="btn_choose_photo">Choose Photo</string>
     <string name="label_plant_name">Plant Name</string>
-    <string name="label_watering_interval">Watering Interval</string>
+    <string name="label_watering_interval">Soil Check Rhythm</string>
+    <string name="helper_soil_check_rhythm">How often we remind you to check the soil.</string>
+    <string name="rhythm_chip_custom">Custom</string>
+    <string name="hint_interval_days">Days (e.g. 5)</string>
+    <string name="toggle_use_hours_minutes">Set hours &amp; minutes instead</string>
+    <string name="toggle_use_days_presets">Back to days</string>
+    <string name="label_soil_target">Soil Dryness Target</string>
+    <string name="helper_soil_target">Reminds you what to feel for before watering.</string>
+    <string name="soil_pref_moist_title">Slightly moist</string>
+    <string name="soil_pref_moist_short">Slightly moist</string>
+    <string name="soil_pref_moist_cue">Water when top feels barely damp</string>
+    <string name="soil_pref_top_dry_title">Top 2 in. dry</string>
+    <string name="soil_pref_top_dry_short">Top 2 in. dry</string>
+    <string name="soil_pref_top_dry_cue">Stick a finger in, water when top 2 in. are dry</string>
+    <string name="soil_pref_bone_dry_title">Completely dry</string>
+    <string name="soil_pref_bone_dry_short">Completely dry</string>
+    <string name="soil_pref_bone_dry_cue">Let soil dry all the way through before watering</string>
     <string name="hint_plant_name">Plant Name</string>
     <string name="hint_interval_hours">Hours</string>
     <string name="hint_interval_minutes">Minutes</string>
@@ -64,22 +82,24 @@
 
     <!-- Notifications -->
     <string name="notification_channel_name">Plant Care</string>
-    <string name="notification_channel_description">Notifications for plant watering</string>
+    <string name="notification_channel_description">Notifications for plant soil checks</string>
     <string name="notification_default_plant_name">Your plant</string>
-    <string name="notification_watering_title">Watering Time!</string>
-    <string name="notification_watering_body">%1$s needs some watering!</string>
+    <string name="notification_watering_title">Soil Check Time</string>
+    <string name="notification_watering_body">Time to check %1$s\'s soil</string>
 
     <!-- Plant Detail & Edit -->
     <string name="plant_detail_title">Plant Details</string>
     <string name="plant_edit_title">Edit Plant</string>
     <string name="content_desc_edit_plant">Edit plant</string>
-    <string name="status_needs_water">Needs Water!</string>
+    <string name="status_needs_water">Check Soil</string>
     <string name="status_in_days_hours">In %1$dd %2$dh</string>
     <string name="status_in_hours_minutes">In %1$dh %2$dm</string>
     <string name="status_in_minutes_seconds">In %1$dm %2$ds</string>
     <string name="status_in_seconds">In %1$ds</string>
-    <string name="label_watering_schedule">Watering Schedule</string>
+    <string name="label_watering_schedule">Soil Check</string>
     <string name="label_last_watered">Last Watered</string>
+    <string name="interval_days_only_format">Every %1$dd</string>
+    <string name="interval_days_hours_format">Every %1$dd %2$dh</string>
     <string name="interval_hours_minutes_format">Every %1$dh %2$dm</string>
     <string name="interval_hours_only_format">Every %1$dh</string>
     <string name="interval_minutes_only_format">Every %1$dm</string>
@@ -91,11 +111,20 @@
     <string name="btn_cancel">Cancel</string>
     <string name="btn_delete_confirm">Delete</string>
     <string name="dialog_delete_plant_title">Delete Plant?</string>
-    <string name="dialog_delete_plant_message">Remove %1$s and cancel its watering reminders? This action cannot be undone.</string>
+    <string name="dialog_delete_plant_message">Remove %1$s and cancel its care reminders? This action cannot be undone.</string>
     <string name="msg_plant_updated">Plant updated!</string>
     <string name="msg_plant_updated_inexact">Plant updated! Reminders may be slightly delayed.</string>
     <string name="msg_plant_watered">Watering recorded!</string>
     <string name="msg_plant_watering_undone">Watering undone.</string>
+    <string name="msg_soil_check_snoozed">Got it, we\'ll check %1$s again in %2$d days</string>
+    <string name="msg_soil_check_snoozed_single">Got it, we\'ll check %1$s again tomorrow</string>
+    <string name="msg_watering_rhythm_updated">Updated %1$s to check every %2$d days</string>
+    <string name="msg_watering_rhythm_updated_single">Updated %1$s to check every day</string>
+    <string name="dialog_adaptive_rhythm_title">Adapt check rhythm?</string>
+    <string name="dialog_adaptive_rhythm_message">%1$s took %2$d days to dry. Switch its soil check rhythm to every %2$d days?</string>
+    <string name="dialog_adaptive_rhythm_message_single">%1$s dried in 1 day. Switch its soil check rhythm to every day?</string>
+    <string name="btn_adaptive_update">Switch to %1$dd</string>
+    <string name="btn_adaptive_keep">Keep %1$dd</string>
     <string name="msg_plant_deleted">Plant deleted.</string>
     <string name="err_plant_not_found">Plant could not be found.</string>
     <string name="err_plant_name_empty">Please enter a plant name.</string>
@@ -116,8 +145,8 @@
     <string name="tab_my_plants">My Plants</string>
     <string name="tab_timelines">Timelines</string>
     <string name="dashboard_subtitle_default">Your living botanical shelf</string>
-    <string name="dashboard_subtitle_counts">%1$d to water · %2$d check-in due</string>
-    <string name="dashboard_subtitle_water_only">%1$d thirsty today</string>
+    <string name="dashboard_subtitle_counts">%1$d to check, %2$d photo due</string>
+    <string name="dashboard_subtitle_water_only">%1$d to check today</string>
     <string name="dashboard_subtitle_photo_only">%1$d snapshot waiting</string>
     <string name="dashboard_subtitle_calm">Every plant is settled today</string>
     <string name="timelines_subtitle_default">From Day 1 to fullest bloom</string>
@@ -130,9 +159,9 @@
 
     <!-- Herbarium Timeline Cards -->
     <string name="timeline_stamp_day">DAY %1$d</string>
-    <string name="timeline_stamp_latest">DAY %1$d · LATEST</string>
-    <string name="timeline_meta_single">1 snapshot · Day %1$d</string>
-    <string name="timeline_meta_multiple">%1$d snapshots · Day %2$d</string>
+    <string name="timeline_stamp_latest">DAY %1$d (LATEST)</string>
+    <string name="timeline_meta_single">1 snapshot, Day %1$d</string>
+    <string name="timeline_meta_multiple">%1$d snapshots, Day %2$d</string>
     <string name="timeline_meta_rhythm">Every %1$dd</string>
     <string name="timeline_meta_rhythm_off">Manual</string>
     <string name="timeline_meta_none">No photos yet</string>
@@ -171,7 +200,7 @@
     <string name="label_growth_journal">Growth Timeline</string>
     <string name="btn_snap_photo">+ Snap Photo</string>
     <string name="timeline_journal_empty">Capture a first photo to begin tracking its growth from Day 1.</string>
-    <string name="timeline_entry_day_date">Day %1$d · %2$s</string>
+    <string name="timeline_entry_day_date">Day %1$d, %2$s</string>
     <string name="timeline_entry_latest_tag">Latest</string>
     <string name="timeline_entry_origin_tag">Origin</string>
     <string name="timeline_entry_no_caption">No field note attached</string>
@@ -183,7 +212,7 @@
     <!-- Photo Check-In Sheet -->
     <string name="checkin_sheet_title">Growth Check-In</string>
     <string name="checkin_sheet_subtitle">Capture how %1$s looks today</string>
-    <string name="checkin_sheet_subtitle_with_rhythm">Capture %1$s · resets %2$d-day reminder</string>
+    <string name="checkin_sheet_subtitle_with_rhythm">Capture %1$s and reset your %2$d-day reminder</string>
     <string name="checkin_caption_label">Moment Note (Optional)</string>
     <string name="checkin_caption_hint">New leaf unfurling, taller stem, fresh pot…</string>
     <string name="btn_save_to_journal">Save to Growth Journal</string>
@@ -212,11 +241,11 @@
     <string name="btn_join_circle">Join with Code</string>
     <string name="empty_circles">No Garden Circles yet.\nCreate one or enter a friend\'s invite code!</string>
     <string name="circle_owner_badge">Owner</string>
-    <string name="circle_card_meta">%1$d members · %2$d shared plants</string>
-    <string name="circle_card_meta_single_member">1 member · %1$d shared plants</string>
+    <string name="circle_card_meta">%1$d members, %2$d shared plants</string>
+    <string name="circle_card_meta_single_member">1 member, %1$d shared plants</string>
     <string name="circle_card_open_journal">Open journal →</string>
-    <string name="circle_header_meta">%1$d members · Shared journal</string>
-    <string name="circle_header_meta_single">1 member · Shared journal</string>
+    <string name="circle_header_meta">%1$d members in this circle</string>
+    <string name="circle_header_meta_single">1 member in this circle</string>
     <string name="circle_invite_code_label">INVITE CODE</string>
     <string name="circle_share_message">Join my Plant Buddy Garden Circle \"%1$s\" with invite code: %2$s</string>
     <string name="circle_share_chooser_title">Share Garden Circle Code</string>
@@ -227,7 +256,7 @@
     <string name="circle_tended_by">Tended by %1$s</string>
     <string name="circle_tended_by_you">Tended by You</string>
     <string name="circle_view_only">View only</string>
-    <string name="circle_guest_attribution">Tended by %1$s · View only</string>
+    <string name="circle_guest_attribution">Tended by %1$s (View only)</string>
     <string name="content_desc_rename_circle">Rename circle</string>
     <string name="content_desc_copy_code">Copy invite code</string>
     <string name="content_desc_share_code">Share invite code</string>
@@ -275,8 +304,8 @@
     <!-- Circle Group Chat -->
     <string name="circle_tab_plants">Shared Plants</string>
     <string name="circle_tab_chat">Circle Chat</string>
-    <string name="circle_header_meta_live">%1$d members · Live Circle</string>
-    <string name="circle_header_meta_live_single">1 member · Live Circle</string>
+    <string name="circle_header_meta_live">%1$d members online</string>
+    <string name="circle_header_meta_live_single">1 member online</string>
     <string name="circle_chat_empty">No field notes in chat yet.\nSay hello or tag one of your shared plants!</string>
     <string name="circle_chat_composer_hint">Write a note to %1$s…</string>
     <string name="circle_chat_composer_hint_default">Write a note to this circle…</string>
@@ -290,9 +319,9 @@
     <string name="circle_chat_picker_open_share">Share Plants Now</string>
     <string name="circle_chat_plant_card_view">View →</string>
     <string name="circle_chat_plant_card_yours">Your plant</string>
-    <string name="circle_chat_plant_card_yours_photos">Your plant · %1$d photos</string>
+    <string name="circle_chat_plant_card_yours_photos">Your plant (%1$d photos)</string>
     <string name="circle_chat_plant_card_member">%1$s\'s plant</string>
-    <string name="circle_chat_plant_card_member_photos">%1$s\'s plant · %2$d photos</string>
+    <string name="circle_chat_plant_card_member_photos">%1$s\'s plant (%2$d photos)</string>
     <string name="circle_chat_plant_card_shared">Shared plant</string>
     <string name="circle_chat_plant_unshared_notice">This plant is no longer on the shared shelf.</string>
     <string name="circle_chat_action_delete">Delete</string>
@@ -314,8 +343,8 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_section_reminders">Reminders</string>
-    <string name="settings_watering_reminders_title">Watering Reminders</string>
-    <string name="settings_watering_reminders_sub">Alerts when a plant is due for water</string>
+    <string name="settings_watering_reminders_title">Soil Check Reminders</string>
+    <string name="settings_watering_reminders_sub">Alerts when a plant is ready for a soil check</string>
     <string name="settings_photo_reminders_title">Photo Check-In Reminders</string>
     <string name="settings_photo_reminders_sub">Gentle prompts for growth snapshots</string>
     <string name="settings_system_notifications_title">System Notification Settings</string>
@@ -332,12 +361,12 @@
 
     <!-- Dashboard Grid, Filters & Batch Watering -->
     <string name="content_desc_toggle_grid_mode">Switch between grid and list view</string>
-    <string name="filter_all_count">All · %1$d</string>
-    <string name="filter_needs_water_count">Needs Water · %1$d</string>
-    <string name="filter_snapshot_due_count">Snapshot Due · %1$d</string>
-    <string name="water_all_banner_title">%1$d plants need water</string>
-    <string name="water_all_banner_sub">Hydrate your whole shelf in one tap</string>
-    <string name="btn_water_all">Water All</string>
+    <string name="filter_all_count">All (%1$d)</string>
+    <string name="filter_needs_water_count">Check Soil (%1$d)</string>
+    <string name="filter_snapshot_due_count">Photo Due (%1$d)</string>
+    <string name="water_all_banner_title">%1$d plants ready for a soil check</string>
+    <string name="water_all_banner_sub">Already checked them? Mark all watered in one tap</string>
+    <string name="btn_water_all">Mark All Watered</string>
     <string name="msg_batch_watered">Watered %1$d plants!</string>
     <string name="msg_batch_watered_single">Watered 1 plant!</string>
     <string name="empty_filter_plants">No plants match this filter right now.</string>
@@ -348,7 +377,7 @@
     <string name="journal_word_count">%1$d words</string>
     <string name="journal_word_count_single">1 word</string>
     <string name="journal_word_count_empty">Empty</string>
-    <string name="journal_open_meta">%1$s · Open journal</string>
+    <string name="journal_open_meta">Open %1$s journal</string>
     <string name="journal_btn_write">Write</string>
     <string name="journal_read_more">Read full journal →</string>
     <string name="journal_show_less">Show less ↑</string>
@@ -360,10 +389,10 @@
 
     <!-- Before / After Growth Slider -->
     <string name="btn_compare_growth">Compare</string>
-    <string name="compare_growth_span_days">%1$d days of growth · Drag slider to compare</string>
-    <string name="compare_growth_span_single">Growth snapshot comparison · Drag slider</string>
-    <string name="compare_badge_before">DAY %1$d · BEFORE</string>
-    <string name="compare_badge_latest">DAY %1$d · LATEST</string>
+    <string name="compare_growth_span_days">%1$d days of growth — drag slider to compare</string>
+    <string name="compare_growth_span_single">Drag slider to compare snapshots</string>
+    <string name="compare_badge_before">DAY %1$d BEFORE</string>
+    <string name="compare_badge_latest">DAY %1$d LATEST</string>
     <string name="compare_caption_before_prefix">Day %1$d: %2$s</string>
     <string name="compare_caption_latest_prefix">Day %1$d: %2$s</string>
     <string name="compare_caption_fallback">No note recorded</string>
@@ -381,9 +410,9 @@
     <!-- Per-Member Horizontal Wooden Shelves -->
     <string name="circle_shelf_owner_you">Your Shelf</string>
     <string name="circle_shelf_owner_named">%1$s\'s Shelf</string>
-    <string name="circle_shelf_count_single">· 1 plant</string>
-    <string name="circle_shelf_count_plural">· %1$d plants</string>
-    <string name="circle_shelf_see_all_swipe">Swipe · See all ›</string>
+    <string name="circle_shelf_count_single">1 plant</string>
+    <string name="circle_shelf_count_plural">%1$d plants</string>
+    <string name="circle_shelf_see_all_swipe">See all ›</string>
     <string name="circle_shelf_see_all">View ›</string>
     <string name="shelf_photo_count_one">1 photo</string>
     <string name="shelf_photo_count_many">%1$d photos</string>

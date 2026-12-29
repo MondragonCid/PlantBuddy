@@ -1,5 +1,6 @@
 package com.system.plantbuddy.feature.addplant
 
+import com.system.plantbuddy.data.model.SoilPreference
 import com.system.plantbuddy.domain.formatter.GrowthTimelineFormatter
 
 interface AddPlantContract {
@@ -18,6 +19,7 @@ interface AddPlantContract {
             imageUri: String,
             description: String = "",
             photoIntervalDays: Int = GrowthTimelineFormatter.DEFAULT_PHOTO_INTERVAL_DAYS,
+            soilPreference: SoilPreference = SoilPreference.DEFAULT,
             photoBytesProvider: suspend () -> ByteArray? = { null },
         )
     }

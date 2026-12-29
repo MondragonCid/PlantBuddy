@@ -57,6 +57,31 @@ object PlantIntervalValidator {
         return NameValidationResult.Valid(sanitized)
     }
 
+    fun validateIntervalDays(rawDays: String): IntervalValidationResult {
+        val trimmed = rawDays.trim()
+        if (trimmed.isEmpty()) {
+            return IntervalValidationResult.Invalid(IntervalValidationError.EMPTY)
+        }
+        val days = parseNonNegativeField(trimmed)
+        if (days < 0L) {
+            return IntervalValidationResult.Invalid(
+                if (days == PARSE_ERROR_OVERFLOW) {
+                    IntervalValidationError.EXCEEDS_MAX
+                } else {
+                    IntervalValidationError.INVALID_VALUE
+                },
+            )
+        }
+        if (days == 0L) {
+            return IntervalValidationResult.Invalid(IntervalValidationError.INVALID_VALUE)
+        }
+        if (days > MAX_INTERVAL_DAYS) {
+            return IntervalValidationResult.Invalid(IntervalValidationError.EXCEEDS_MAX)
+        }
+        val totalMinutes = days * HOURS_PER_DAY * MINUTES_PER_HOUR
+        return IntervalValidationResult.Valid(totalMinutes.toInt())
+    }
+
     fun validateInterval(rawHours: String, rawMinutes: String): IntervalValidationResult {
         val trimmedHours = rawHours.trim()
         val trimmedMinutes = rawMinutes.trim()

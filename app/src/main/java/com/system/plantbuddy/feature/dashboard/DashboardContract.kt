@@ -16,6 +16,7 @@ data class PlantUiState(
     val isWatered: Boolean,
     val canUndoWatering: Boolean,
     val photoStatus: PhotoCheckInStatus = PhotoCheckInStatus.Disabled,
+    val snoozeDays: Int = 2,
 )
 
 interface DashboardContract {
@@ -30,6 +31,14 @@ interface DashboardContract {
         fun onBatchWatered(count: Int) = Unit
         fun showCircles(circles: List<GardenCircle>, suggestedDisplayName: String) = Unit
         fun onCircleCreatedOrJoined(circle: GardenCircle, wasCreated: Boolean) = Unit
+        fun onSoilCheckSnoozed(plantName: String, snoozeDays: Int) = Unit
+        fun onAdaptiveRhythmSuggested(
+            plantId: String,
+            plantName: String,
+            currentDays: Int,
+            suggestedDays: Int,
+        ) = Unit
+        fun onRhythmUpdated(plantName: String, newDays: Int) = Unit
     }
 
     interface Presenter {
@@ -39,6 +48,8 @@ interface DashboardContract {
         fun calculateTimeRemaining(nextWateringTimeMillis: Long): String
         fun getPlantUiState(plant: Plant): PlantUiState
         fun waterPlant(plant: Plant)
+        fun snoozeSoilCheck(plant: Plant) = Unit
+        fun applySuggestedRhythm(plantId: String, newDays: Int) = Unit
         fun waterAllDuePlants() = Unit
         fun redoWatering(plant: Plant)
         fun deletePlant(plant: Plant)
